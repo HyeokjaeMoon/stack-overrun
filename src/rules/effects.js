@@ -170,7 +170,7 @@ function summon(rt, act, a, drone) {
   if (mine.length >= act.max + a.maxAdd) rt.summons.splice(rt.summons.indexOf(mine[0]), 1);
   rt.summons.push({
     // 포탑은 로봇 옆에(왼쪽·오른쪽 번갈아) 세운다
-    x: rt.player.x + (drone ? 0 : (mine.length % 2 ? -26 : 26)), y: rt.player.y - (drone ? 0 : 6), a, drone, slot: mine.length, age: 0,
+    x: rt.player.x + (drone ? 0 : (mine.length % 2 ? -44 : 44)), y: rt.player.y - (drone ? 0 : 16), a, drone, slot: mine.length, age: 0,
     life: Math.round(act.dur * a.dur * 60), dmg: act.dps * 0.5 * a.scale,
   });
 }

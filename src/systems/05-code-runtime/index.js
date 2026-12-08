@@ -127,7 +127,29 @@ export default {
       for (const f of rt.fx) {
         const k = f.age / f.life;
         if (f.type === 'ring') {
-          ring(ground, f.x, f.y, f.r * Math.min(1, 0.45 + k * 1.2), f.col, k < 0.5 ? 3 : 6);
+          // 터지는 모양은 블록마다 다르다
+          const r = f.r * Math.min(1, 0.45 + k * 1.2);
+          if (f.via === 'm22' || f.via === 'm15') {            // 처치 폭발: 별 모양 불꽃살
+            for (let i = 0; i < 8; i++) {
+              const a = i * (Math.PI / 4) + 0.39;
+              line(over, f.x + Math.cos(a) * r * 0.35, f.y + Math.sin(a) * r * 0.35, f.x + Math.cos(a) * r, f.y + Math.sin(a) * r, k < 0.35 ? 'white' : f.col, 3, k < 0.6 ? 'd2' : 'd1');
+            }
+          } else if (f.id === 'a04') {                         // 지뢰: X 자 폭발
+            for (let i = 0; i < 4; i++) {
+              const a = i * (Math.PI / 2) + Math.PI / 4;
+              line(over, f.x, f.y, f.x + Math.cos(a) * r * 1.2, f.y + Math.sin(a) * r * 1.2, k < 0.4 ? 'white' : f.col, 2, 'd3');
+            }
+          } else if (f.id === 'a09') {                         // 전기 펄스: 톱니 고리
+            const n = 24;
+            for (let i = 0; i < n; i++) {
+              const a0 = (i / n) * Math.PI * 2, a1 = ((i + 1) / n) * Math.PI * 2;
+              const r0 = i % 2 ? r : r - 6, r1 = i % 2 ? r - 6 : r;
+              line(ground, f.x + Math.cos(a0) * r0, f.y + Math.sin(a0) * r0, f.x + Math.cos(a1) * r1, f.y + Math.sin(a1) * r1, f.col, 2.5, 'd1');
+            }
+          } else if (f.id === 'a05') {                         // 원형 파동: 굵은 두 겹 실선
+            ring(ground, f.x, f.y, r, f.col, 2, 0, 'd2');
+            ring(ground, f.x, f.y, r - 5, f.col, 2.5, 0, 'd1');
+          } else ring(ground, f.x, f.y, r, f.col, k < 0.5 ? 3 : 6);
         } else if (f.type === 'boom') {
           ring(over, f.x, f.y, f.r * Math.min(1, k * 2), f.col, 3, 0, 'd3');
           ring(over, f.x, f.y, f.r * Math.min(1, k * 2) * 0.65, 'white', 4);
@@ -149,9 +171,11 @@ export default {
           }
         } else if (f.type === 'strike') {
           line(over, f.x + 6, f.y - 40, f.x, f.y, f.age < 3 ? 'white' : f.col, 2, 'd2', 5);
-        } else if (f.type === 'muzzle') {
-          over.push('d3', f.x, f.y);
-          ring(over, f.x, f.y, 2 + f.age, 'white', 4, 0, 'd1');
+        } else if (f.type === 'tracer') {
+          // 포탑·드론의 사격선: 쏜 곳에서 맞은 곳까지
+          line(over, f.x, f.y, f.tx, f.ty, f.age < 4 ? 'white' : f.col, f.age < 7 ? 2 : 5, f.age < 4 ? 'd2' : 'd1');
+          ring(over, f.x, f.y, 2 + f.age * 0.4, f.col, 3, 0, 'd1');
+          ring(over, f.tx, f.ty, 3 + f.age * 0.6, f.col, 3, 0, 'd2');
         } else if (f.type === 'spark') {
           const d = 2 + f.age;
           for (let i = 0; i < 4; i++) dot(over, f.x + (i < 2 ? -d : d), f.y + (i % 2 ? -d : d), f.col, 'd1');

@@ -15,8 +15,8 @@ export function attackSprites() {
   add('d3', ['.x.', 'xxx', '.x.'], { x: PAL.white });
   for (const [col, hex] of Object.entries(COLORS)) {
     const key = { o: PAL.ink, c: hex, w: PAL.white };
-    add(`shot-${col}`, ['.ooo.', 'ocwco', 'owwco', 'occco', '.ooo.'], key);
-    add(`mini-${col}`, ['.oo.', 'owco', 'occo', '.oo.'], key);
+    add(`shot-${col}`, ['..ooo..', '.occco.', 'ocwwcco', 'ocwwcco', 'occccco', '.occco.', '..ooo..'], key);
+    add(`mini-${col}`, ['.ooo.', 'ocwco', 'owwco', 'occco', '.ooo.'], key);
     add(`big-${col}`, ['ooooooooo', 'occcccccO', 'ocwwccccO', 'ocwccccco', 'occcocccO', 'occoooccO', 'occcocccO', 'occccccco', 'ooooooooo'].map((r) => r.replace(/O/g, 'o')), key);
     add(`blade-${col}-0`, ['...o...', '..oco..', '.occco.', 'occwcco', '.occco.', '..oco..', '...o...'], key);
     add(`blade-${col}-1`, ['oo...oo', 'oco.oco', '.occco.', '..cwc..', '.occco.', 'oco.oco', 'oo...oo'], key);

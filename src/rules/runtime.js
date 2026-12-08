@@ -50,8 +50,10 @@ export function createRuntime({ rng, events, world, player, run }) {
     const keep = rt.lines;
     rt.lines = out.map((ids, i) => {
       const old = keep[i];
-      // 줄 내용이 그대로면 박자를 이어 가고, 바뀌면 처음부터 센다
-      const state = old && old.line.ids.join() === ids.join() ? old.state : newState();
+      // 블록을 더 끼우기만 했으면 박자와 횟수를 이어 간다. 블록을 빼거나 바꿨으면 처음부터 센다.
+      const grown = old && old.line.ids[0] === ids[0] && isSubsequence(old.line.ids, ids);
+      const state = grown ? old.state : newState();
+      if (grown && old.line.ids.length !== ids.length) { state.hit = {}; state.cd = {}; }
       const line = compileLine(ids);
       for (const m of line.unused) events.log('block-unused', { line: i, block: m });
       return { line, state };
@@ -60,6 +62,7 @@ export function createRuntime({ rng, events, world, player, run }) {
     events.log('stack', { lines: out.map((ids) => ids.join('+')) });
     return out;
   };
+  const isSubsequence = (small, big) => { let i = 0; for (const v of big) if (v === small[i]) i++; return i === small.length; };
   /* 스택에서 뺀 블록이 남긴 것(장판, 소환, 레이저 ...)은 바로 사라진다 */
   const dropRemoved = (ids) => {
     for (const k of ['fields', 'orbits', 'mines', 'bombs', 'summons', 'lasers']) rt[k] = rt[k].filter((o) => ids.has(o.a.id));
@@ -141,7 +144,7 @@ export function createRuntime({ rng, events, world, player, run }) {
       if (slow) world.slow(e, slow, slowTime);
       if (dmg > 0) rt.damage(e, dmg, a);
     }
-    if (fx) rt.addFx('ring', { x, y, r, col: a.col, life: 10 });
+    if (fx) rt.addFx('ring', { x, y, r, col: a.col, id: a.id, via: a.via, life: 10 });
     return found.length;
   };
 
@@ -502,12 +505,12 @@ export function createRuntime({ rng, events, world, player, run }) {
         s.x += (player.x + Math.cos(ang) * 26 - s.x) * 0.12;
         s.y += (player.y - 14 + Math.sin(ang) * 14 - s.y) * 0.12;
       }
+      // 사격은 대상까지 바로 닿는 사격선이다(어디서 나온 피해인지 보이게)
       if (s.age % 30 === 5) {
         const e = rt.target(s.a, s.x, s.y);
         if (e && Math.hypot(e.x - s.x, e.y - s.y) < 170) {
-          const ang = Math.atan2(e.y - s.y, e.x - s.x);
-          rt.addFx('muzzle', { x: s.x + Math.cos(ang) * 8, y: s.y - 4 + Math.sin(ang) * 8, col: s.a.col, life: 6 });
-          rt.addBullet({ x: s.x, y: s.y - 4, vx: Math.cos(ang) * 230, vy: Math.sin(ang) * 230, life: 50, dmg: s.dmg, r: 2, a: s.a, pierce: s.a.pierce, bounce: s.a.bounce, small: true });
+          rt.addFx('tracer', { x: s.x, y: s.y - 5, tx: e.x, ty: e.y, col: s.a.col, life: 12 });
+          rt.damage(e, s.dmg, s.a);
         }
       }
       if (s.age < s.life) rt.summons[n++] = s;

@@ -45,12 +45,23 @@
 - 물은 것: 다섯 종류(빨강 개미, 파랑 딱정, 주황 지네, 회색 날파리, 노랑 말벌)가 벌레처럼 보이고 서로 구별되는지. 350마리가 겹친 장면에서 정예 테두리가 바로 보이는지.
 - 답(2026-12-08): ① 버그마다 콜라이더를 두고 겹치지 않게 → 날것만 기는 버그 위로 지나가는 방식으로 결정. ② 가시성이 떨어진다 → 일반 버그 색·다리를 어둡게, 로봇에 청록 테두리, 화면 최대 수는 200으로 낮추기로 했다가 곧바로 "350 유지"로 다시 결정. ③ 로봇도 콜라이더를 가져 모든 버그와 겹치지 않고, 닿으면 피해, 피해 쿨타임 0.5초.
 
-## 클라우드로 옮긴 뒤 이어서 할 때 (2026-12-08)
+## 집 컴퓨터에서 이어서 할 때 (2026-12-08, 클라우드 이동은 취소)
 
-- 저장소가 곧 기준이다. 작업 단위마다 main 에 커밋하고 push 한다(사람이 승인). 커밋 이메일은 GitHub noreply 주소를 쓴다.
-- 다음 할 일: 5번 3라운드. `npm run frames -- --input tools/inputs/<stack-order-a|stack-order-b|stack-limits|stack-conditions>.json --round r3`, stack-order-a 는 r3repeat 로 한 번 더 찍어 events.json 이 같은지 확인 → critic-play. `node tools/test-stack.mjs` 로 블록 규칙을 화면 없이 확인.
-- 처음 한 번: `npm install && npx playwright install chromium`. GPU 가 없으면 캡처 도구에 `--software` 를 붙인다.
-- refs/ 이미지는 저장소에 없다. refs/SOURCES.md 의 출처에서 다시 받는다(받기는 2026-12-08에 승인됨).
-- 성능 측정(npm run perf)의 기준 수치는 이 PC(AMD Radeon 820M) 것이다. 클라우드의 소프트웨어 렌더 수치는 판정에 쓰지 않고, 사람 PC에서 다시 잰다.
-- 사람 확인 지점은 그대로다: 5·6번 첫 구현 후 직접 10분 해 보기(사람 PC에서 `git pull` 후 `npm run serve`), 7번 후, 11번 전.
+### 사람이 한 번 할 것
+1. Node.js(LTS), Git, GitHub CLI 설치 후 `gh auth login`
+2. `gh repo clone HyeokjaeMoon/stack-overrun`
+3. 폴더 안에서 `npm install` → `npx playwright install chromium` → `npm run serve`
+4. Claude 에서 이 폴더를 열고 아래를 차례로 입력
+   - `CLAUDE.md 와 STATUS.md 를 읽고 "집 컴퓨터에서 이어서 할 때" 절부터 이어서 만들어 줘`
+   - `/goal 이 폴더를 npm run serve 로 열면 부팅부터 15분 생존과 마지막 거대 버그 처치, 결과 화면과 리더보드 등록까지의 한 판을 콘솔 에러 없이 할 수 있고, npm run check 와 npm run perf 가 통과하며, STATUS.md 의 모든 시스템이 통과 기준(7/10 + 주요 0건)을 충족했거나 4라운드를 마쳤고, README 에 시스템별 최종 점수와 남은 문제가 기록되어 있다.`
+5. 리모트 컨트롤을 켜고, 컴퓨터가 절전에 들어가지 않게 설정
 
+### 만드는 에이전트가 할 것
+- 작업 단위마다 main 에 커밋하고 push 한다(사람이 승인). 먼저 `git config user.email "352757658+HyeokjaeMoon@users.noreply.github.com"` 을 이 저장소에만 설정한다.
+- 저장소 공개 전환과 배포는 따로 묻는다. 지금은 비공개.
+- refs/ 이미지는 저장소에 없다. refs/SOURCES.md 의 출처에서 다시 받는다(받기는 2026-12-08에 승인됨). 비평가를 부르기 전에 한다.
+- 다음 할 일: 5번 3라운드. tools/inputs/ 의 stack-order-a, stack-order-b, stack-limits, stack-conditions 를 `--round r3` 로 찍고, stack-order-a 는 `r3repeat` 로 한 번 더 찍어 events.json 이 같은지 확인한 뒤 critic-play. 화면 없는 규칙 시험은 `node tools/test-stack.mjs`.
+- 비평가 답은 critique/<시스템>-rK.md 에 그대로 저장한다. 1~5번의 지난 비평은 critique/ 에 있다.
+- 성능 기록의 수치는 작업 PC(AMD Radeon 820M) 것이다. 집 컴퓨터 첫 측정은 GPU 이름과 함께 새 줄로 남긴다.
+- 사람 확인 지점: 5·6번 첫 구현 후 직접 10분 해 보기(블록 조립이 재미있는지, 블록 92개 목록을 바꿀지), 7번 후(15분 길이와 가격), 11번 전(Firebase 프로젝트와 저장소 설정), 전부 통과 후 한 판.
+- 사람이 추가 지시를 하면 PROMPT.md 끝 "추가된 지시"에 원문 그대로 덧붙인다. 대답은 한국어로.

@@ -1,0 +1,109 @@
+/* 4번 시스템: 버그 무리. 규칙은 src/rules/enemies.js, 여기서는 연결과 그리기만 한다.
+ * ctx.enemies = 버그 세계(spawn, hit, query, nearest, list ...). ctx.run.t = 판 시간(초).
+ * 고정 카메라: start 는 실제 게임처럼 자연 등장, 나머지는 비평용 장면(등장 멈춤, 로봇은 맞지만 죽지 않음). */
+import { createEnemyWorld, WINDUP_TICKS, MAX_BUGS } from '../../rules/enemies.js';
+import { bugSprites } from './sprites.js';
+import { scenario } from './scenarios.js';
+
+const ANIM = { ant: 4, beetle: 8, fly: 2, wasp: 3, centipede: 5, queen: 16 };
+const FLASH = [1, 1, 1, 1];
+
+export default {
+  name: '04-enemies',
+
+  init(ctx) {
+    const { gfx, events } = ctx;
+    const atlas = gfx.buildAtlas(bugSprites(), 1024);
+    const shadows = gfx.layer(atlas, 400, { layer: 1, name: 'bug-shadows' });
+    const crawl = gfx.layer(atlas, 800, { layer: 2, name: 'bugs' });
+    const air = gfx.layer(atlas, 400, { layer: 2.4, name: 'bugs-air' });
+    const elite = gfx.layer(atlas, 120, { layer: 2.7, name: 'bugs-elite' });
+    const fx = gfx.layer(atlas, 700, { layer: 4, name: 'bug-fx' });
+
+    const world = createEnemyWorld({ rng: ctx.rng.fork('enemies'), events });
+    ctx.enemies = world;
+    ctx.run = ctx.run || { t: 0 };
+    this.world = world;
+    this.tick = 0;
+
+    gfx.onPlace(() => {
+      const t = this.tick, p = ctx.player;
+      const L = gfx.center.x - gfx.W / 2 - 48, R = gfx.center.x + gfx.W / 2 + 48;
+      const T = gfx.center.y - gfx.H / 2 - 48, B = gfx.center.y + gfx.H / 2 + 48;
+      const on = (x, y) => x > L && x < R && y > T && y < B;
+      shadows.begin(); crawl.begin(); air.begin(); elite.begin(); fx.begin();
+
+      for (const e of world.list) {
+        // 정예 표식: 발밑 분홍 원(몸 아래)과 머리 위 왕관(가장 위)
+        if (e.elite && on(e.x, e.y)) {
+          shadows.push(`elite-aura-${Math.floor(t / 12) % 2}`, e.x, e.y);
+          fx.push('crown', e.x, e.y - 22 - (Math.floor(t / 16) % 2), { z: 2 });
+        }
+        const f = Math.floor((t + e.phase) / ANIM[e.kind]) % 2;
+        const blink = Math.floor((t + e.phase) / 8) % 2;
+        const suffix = e.elite ? `-e${blink}` : '';
+        const tint = e.flash > 0 ? FLASH : null;
+        const opts = tint ? { tint } : undefined;
+        if (e.segs) {
+          const layer = e.elite ? elite : crawl;
+          for (let i = e.segs.length - 1; i >= 0; i--) {
+            const s = e.segs[i];
+            if (!on(s.x, s.y)) continue;
+            const part = s.tail ? 'pedeTail' : 'pedeSeg';
+            // 마디마다 다리 박자를 어긋나게 해서 물결처럼 움직인다. 앞 마디가 위에 온다.
+            // 맞아 번쩍이는 것은 머리만(몸 전체가 하얗게 뭉개지지 않게)
+            layer.push(`${part}-${s.dir}-${(f + i) % 2}${suffix}`, s.x, s.y, { z: (e.segs.length - i) * 0.05 });
+            if (e.elite) layer.push(`${part}-${s.dir}-${(f + i) % 2}-b${blink}`, s.x, s.y, { z: -1.5 });
+          }
+          if (on(e.x, e.y)) {
+            layer.push(`pedeHead-${e.dir}-${f}${suffix}`, e.x, e.y, { tint, z: 1 });
+            if (e.elite) layer.push(`pedeHead-${e.dir}-${f}-b${blink}`, e.x, e.y, { z: -1.5 });
+          }
+          continue;
+        }
+        if (!on(e.x, e.y)) continue;
+        if (e.kind === 'wasp') {
+          const wind = e.state === 'windup';
+          // 예비 동작: 몸이 번쩍인다(줄무늬는 남는다)
+          const charge = wind ? { tint: Math.floor(e.stateT / 4) % 2 ? [1, 1, 1, 0.45] : null } : opts;
+          (e.elite ? elite : air).push(`wasp-${e.dir}-${(wind ? 2 : 0) + f}${suffix}`, e.x, e.y, charge);
+          if (wind && p) {
+            // 경고 고리 + 쏠 방향 점선
+            fx.push(`warn-${Math.floor(e.stateT / 5) % 2}`, e.x, e.y);
+            const a = Math.atan2(p.y - e.y, p.x - e.x);
+            // 짧은 점선: 쏠 방향만 알려 준다(점이 하나씩 늘어난다)
+            const n = 1 + Math.floor((e.stateT / WINDUP_TICKS) * 4);
+            for (let i = 0; i < n; i++) fx.push('aim', e.x + Math.cos(a) * (18 + i * 8), e.y + Math.sin(a) * (18 + i * 8));
+          }
+        } else if (e.kind === 'fly') {
+          (e.elite ? elite : air).push(`fly-${e.dir}-${f}${suffix}`, e.x, e.y + (f ? -1 : 0), opts);
+        } else {
+          (e.elite ? elite : crawl).push(`${e.kind}-${e.dir}-${f}${suffix}`, e.x, e.y, opts);
+        }
+      }
+      for (const s of world.stings) if (on(s.x, s.y)) fx.push(`sting-${s.dir}`, s.x, s.y);
+      for (const q of world.pops) fx.push(q.age < 6 ? 'pop-0' : 'pop-1', q.x, q.y);
+      shadows.end(); crawl.end(); air.end(); elite.end(); fx.end();
+    });
+  },
+
+  onCamera(ctx, name) {
+    const world = this.world;
+    world.clear();
+    if (ctx.player) { world.focus.x = ctx.player.x; world.focus.y = ctx.player.y; }
+    const live = name === 'start';
+    world.spawning = live;
+    if (ctx.player) ctx.player.god = !live;
+    if (!live) scenario(world, name, ctx.player, ctx.rng.fork(`scene-${name}`));
+    ctx.run.t = 0;
+    ctx.gfx.markHud();
+  },
+
+  update(ctx, dt) {
+    this.tick++;
+    this.world.update(dt, ctx.player);
+    if (this.world.spawning) ctx.run.t = this.world.t;
+  },
+
+  limits: { MAX_BUGS },
+};

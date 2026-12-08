@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stack Overrun</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  canvas#view { display: block; width: 100vw; height: 100vh; }
+  #boot {
+    position: fixed; inset: 0; display: grid; place-items: center;
+    color: #ddd; font: 500 14px/1.4 system-ui, sans-serif; letter-spacing: .08em;
+    background: #000; transition: opacity .6s;
+  }
+  #boot.done { opacity: 0; pointer-events: none; }
+  #boot .err { color: #f88; max-width: 36em; text-align: center; }
+</style>
+<!-- three.js는 CDN에서 버전을 고정해 불러온다. 버전을 바꾸면 네 줄을 함께 바꾼다. -->
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+    "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js",
+    "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="boot">Stack Overrun</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

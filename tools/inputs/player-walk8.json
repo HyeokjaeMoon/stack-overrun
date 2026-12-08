@@ -1,0 +1,17 @@
+{
+  "camera": "start",
+  "frames": 190,
+  "every": 2,
+  "keys": [
+    { "f": 6, "key": "KeyD", "down": true },
+    { "f": 26, "key": "KeyS", "down": true },
+    { "f": 46, "key": "KeyD", "down": false },
+    { "f": 66, "key": "KeyA", "down": true },
+    { "f": 86, "key": "KeyS", "down": false },
+    { "f": 106, "key": "KeyW", "down": true },
+    { "f": 126, "key": "KeyA", "down": false },
+    { "f": 146, "key": "KeyD", "down": true },
+    { "f": 166, "key": "KeyD", "down": false },
+    { "f": 166, "key": "KeyW", "down": false }
+  ]
+}

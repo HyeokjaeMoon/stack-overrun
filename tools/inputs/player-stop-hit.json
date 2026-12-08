@@ -1,0 +1,15 @@
+{
+  "camera": "start",
+  "frames": 90,
+  "every": 1,
+  "keys": [
+    { "f": 4, "key": "KeyD", "down": true },
+    { "f": 24, "key": "KeyD", "down": false },
+    { "f": 32, "key": "KeyH", "down": true },
+    { "f": 33, "key": "KeyH", "down": false },
+    { "f": 44, "key": "KeyH", "down": true },
+    { "f": 45, "key": "KeyH", "down": false },
+    { "f": 76, "key": "KeyH", "down": true },
+    { "f": 77, "key": "KeyH", "down": false }
+  ]
+}

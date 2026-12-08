@@ -1,0 +1,15 @@
+{
+  "camera": "start",
+  "frames": 240,
+  "every": 4,
+  "keys": [
+    { "f": 10, "key": "KeyW", "down": true },
+    { "f": 120, "key": "ShiftLeft", "down": true },
+    { "f": 200, "key": "ShiftLeft", "down": false },
+    { "f": 220, "key": "KeyW", "down": false }
+  ],
+  "look": [
+    { "f": 60, "dx": 160, "dy": 0 },
+    { "f": 150, "dx": -240, "dy": 20 }
+  ]
+}

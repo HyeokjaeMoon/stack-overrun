@@ -1,0 +1,20 @@
+{
+  "name": "stack-overrun",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "버그 무리가 쏟아지는 낡은 컴퓨터 속 회로판에서, 레벨업마다 받은 코드 블록을 쌓아 나만의 무기를 짜며 15분을 버티고, 구글 로그인으로 리더보드에 기록을 올리는 탑다운 픽셀 생존 게임을 만든다.",
+  "scripts": {
+    "serve": "node tools/serve.mjs",
+    "shoot": "node tools/shoot.mjs",
+    "frames": "node tools/frames.mjs",
+    "perf": "node tools/perf.mjs",
+    "check": "node tools/check-assets.mjs",
+    "setup": "npx playwright install chromium",
+    "doctor": "node tools/doctor.mjs",
+    "sim": "node tools/sim.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.50.0"
+  }
+}

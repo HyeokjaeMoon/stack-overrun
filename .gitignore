@@ -1,0 +1,11 @@
+node_modules/
+critique/shots/
+critique/frames/
+critique/perf/
+critique/sim/
+refs/*
+!refs/SOURCES.md
+docs/balance/__pycache__/
+.DS_Store
+Thumbs.db
+*.log

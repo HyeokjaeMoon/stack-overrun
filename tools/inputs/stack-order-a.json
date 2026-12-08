@@ -1,0 +1,10 @@
+{
+  "camera": "core",
+  "frames": 300,
+  "every": 5,
+  "stack": [["s01", "m01", "a02", "a09"], ["s07", "a13"]],
+  "keys": [
+    { "f": 100, "key": "KeyD", "down": true },
+    { "f": 180, "key": "KeyD", "down": false }
+  ]
+}

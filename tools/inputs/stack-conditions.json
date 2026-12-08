@@ -1,0 +1,13 @@
+{
+  "camera": "core",
+  "frames": 360,
+  "every": 6,
+  "stack": [["s01", "c07", "a01"], ["s01", "c04", "a09"], ["s01", "c09", "a05", "c05", "a04"]],
+  "keys": [
+    { "f": 120, "key": "KeyD", "down": true },
+    { "f": 240, "key": "KeyD", "down": false }
+  ],
+  "actions": [
+    { "f": 300, "stack": [["s01", "a32", "a34", "a01"], ["s01", "a25", "m01", "a09"]] }
+  ]
+}

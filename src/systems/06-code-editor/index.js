@@ -29,7 +29,7 @@ export default {
 
     const style = document.createElement('style');
     style.textContent = `${CSS}\n#ui .modal { background-image: ${boardBackground()}; }
-#ui .board { background-image: ${boardTraces()}, linear-gradient(90deg, transparent 44px, #14271c 44px), linear-gradient(transparent 44px, #14271c 44px); background-size: 1840px 584px, 48px 48px, 48px 48px; background-position: 0 0; background-repeat: no-repeat, repeat, repeat; }`;
+#ui .board { background-image: ${boardTraces()}, linear-gradient(90deg, transparent 44px, #14271c 44px), linear-gradient(transparent 44px, #14271c 44px); background-size: 4400px 2400px, 48px 48px, 48px 48px; background-position: 0 0; background-repeat: no-repeat, repeat, repeat; }`;
     const root = document.createElement('div');
     root.id = 'ui';
     document.head.append(style);
@@ -104,7 +104,7 @@ export default {
       const key = `${p.x},${p.y},${p.s}`;
       if (key === placed) return;
       placed = key;
-      root.style.transform = `translate(${p.x}px, ${p.y}px) scale(${p.s * gfx.W / 1920})`;
+      root.style.transform = `translate(${p.x}px, ${p.y}px) scale(${p.s * gfx.W / 3840})`;
     };
 
     this.setLive = (name) => {

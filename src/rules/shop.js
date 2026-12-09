@@ -6,7 +6,11 @@ import { MAX_LINES, SLOTS, MEMORY, memoryOf, uniqueTaken, toLine } from './stack
 
 export const STORAGE = 5;   // 시작에 이어지지 않은 블록을 가질 수 있는 수
 /* 조립판 크기(화면 설계 px). 블록 한 칸과 칸 사이 */
-export const BOARD_W = 1840, BOARD_H = 584;
+export const BOARD_W = 4400, BOARD_H = 2400;
+/* 마인드맵: 내 로봇은 맨 왼쪽 가운데, 시작 블록 자리 4개가 위에서 아래로 뻗는다(맨 위부터 채운다) */
+export const CHAR_X = 48, CHAR_Y = BOARD_H / 2 - 56;
+export const START_X = 520;
+export const START_YS = [0, 1, 2, 3].map((i) => 304 + i * 560);
 export const NODE_W = 232, NODE_H = 112, GAP_X = 72, GAP_Y = 24;
 export const REROLL_PRICE = 15;
 export const PRICE_GROWTH = 1.07;
@@ -75,8 +79,10 @@ export function createShop({ rng, events, run, getTime = () => 0, onStack = () =
   /* 블록 id 줄들을 판 위에 펼쳐 놓는다 */
   const layout = (lines) => {
     const nodes = [];
-    let row = 0;
+    let row = 0, li = 0;
     for (const raw of lines) {
+      const y0 = START_YS[Math.min(li++, START_YS.length - 1)];
+      row = 0;
       const { ids, up } = toLine(raw);
       const made = [], depth = [], rowOf = [], branches = [];
       ids.forEach((id, i) => {
@@ -84,7 +90,7 @@ export function createShop({ rng, events, run, getTime = () => 0, onStack = () =
         depth[i] = p < 0 ? 0 : depth[p] + 1;
         rowOf[i] = p < 0 ? row : branches[p] ? ++row : rowOf[p];
         if (p >= 0) branches[p] = true;
-        made[i] = makeNode(id, 0, { tray: false, from: p < 0 ? null : made[p].key, x: 24 + depth[i] * (NODE_W + GAP_X), y: 24 + rowOf[i] * (NODE_H + GAP_Y) });
+        made[i] = makeNode(id, 0, { tray: false, from: p < 0 ? null : made[p].key, x: START_X + depth[i] * (NODE_W + GAP_X), y: y0 + rowOf[i] * (NODE_H + GAP_Y) });
       });
       nodes.push(...made);
       row++;
@@ -265,7 +271,14 @@ export function createShop({ rng, events, run, getTime = () => 0, onStack = () =
     const n = byKey(nodes, op.key);
     if (!n) return { reason: 'unknown' };
     if (op.type === 'place') {
-      Object.assign(n, freeSpot(nodes, n, op.x, op.y), { tray: false });
+      if (isStart(n)) {
+        // 시작 블록은 맨 위 빈 자리부터. 이어진 블록들도 같이 옮긴다
+        const slot = START_YS.find((y) => !nodes.some((o) => o !== n && !o.tray && isStart(o) && o.y === y));
+        if (slot == null) return { reason: 'lines' };
+        const dx = START_X - n.x, dy = slot - n.y;
+        if (!n.tray) for (const m of treeOf(nodes, n).nodes) { m.x += dx; m.y += dy; }
+        Object.assign(n, { x: START_X, y: slot, tray: false });
+      } else Object.assign(n, freeSpot(nodes, n, op.x, op.y), { tray: false });
     } else if (op.type === 'link') {
       const p = byKey(nodes, op.parent);
       if (!p || p.tray || p === n) return { reason: 'same' };

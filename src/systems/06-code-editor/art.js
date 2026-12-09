@@ -14,6 +14,7 @@ const ICONS = {
   storm: ['....####....', '..########..', '.##########.', '############', '.##########.', '............', '....##...#..', '...##...#...', '..####.###..', '....##...#..', '...##...#...', '..#.........'],
   mod: ['....#..#....', '.#..####..#.', '..########..', '..###..###..', '####....####', '.##......##.', '.##......##.', '####....####', '..###..###..', '..########..', '.#..####..#.', '....#..#....'],
   cond: ['...######...', '..##....##..', '..##....##..', '........##..', '.......##...', '......##....', '.....##.....', '.....##.....', '............', '.....##.....', '.....##.....', '............'],
+  robot: ['..##....##..','..##....##..','.##########.','.#........#.','.#.##..##.#.','.#.##..##.#.','.#........#.','.##########.','..#.####.#..','.##########.','.#.#....#.#.','.##......##.'],
   coin: ['....####....', '..##.....#..', '.#..####..#.', '.#.##..##.#.', '#..##......#', '#..#####...#', '#...#####..#', '#......##..#', '.#.##..##.#.', '.#..####..#.', '..##....##..', '....####....'],
 };
 const TYPE_ICON = { proj: 'proj', chain: 'chain', beam: 'beam', beamzone: 'beam', area: 'area', zone: 'zone', slow: 'zone', summon: 'summon', heal: 'guard', shield: 'guard', storm: 'storm', copy: 'summon' };
@@ -62,8 +63,8 @@ export function boardBackground() {
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }
 
-/* 조립판 바닥: 빈 곳이 단색으로 보이지 않게 깔아 두는 옅은 배선과 납땜 자리, 칩 그림자(1840x584) */
-export function boardTraces() {
+/* 조립판 바닥(3600x2400): 흩어 놓은 칩과 배선. 놓을 곳을 가리지 않게 어둡게 둔다. */
+export function boardTraces(W = 4400, H = 2400) {
   const o = [];
   const line = (pts) => o.push(`<polyline points="${pts}" fill="none" stroke="#245235" stroke-width="8"/>`);
   const pad = (x, y) => o.push(`<rect x="${x - 12}" y="${y - 12}" width="24" height="24" fill="#33703f"/><rect x="${x - 4}" y="${y - 4}" width="8" height="8" fill="#0c1812"/>`);
@@ -71,13 +72,18 @@ export function boardTraces() {
     for (let i = 16; i < w - 8; i += 32) o.push(`<rect x="${x + i}" y="${y - 12}" width="12" height="${h + 24}" fill="#2a5a38"/>`);
     o.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#173626"/><rect x="${x + 8}" y="${y + 8}" width="${w - 16}" height="${h - 16}" fill="#112a1d"/>`);
   };
-  for (let k = 0; k < 4; k++) {
-    line(`1000,${340 + k * 24} ${1240},${340 + k * 24} ${1320},${420 + k * 24} ${1840},${420 + k * 24}`);
-    pad(1000, 340 + k * 24);
-    line(`700,${540 - k * 24} ${900},${540 - k * 24} ${980},${460 - k * 24}`);
-    pad(980, 460 - k * 24);
+  for (let gy = 0; gy < 4; gy++) {
+    for (let gx = 0; gx < 6; gx++) {
+      const x = 900 + gx * 560 + (gy % 2) * 120, y = 120 + gy * 600 + ((gx * 7) % 3) * 60;
+      if (x + 400 > W) continue;
+      chip(x, y, 240 + ((gx + gy) % 3) * 40, 120 + (gy % 2) * 40);
+      for (let k = 0; k < 4; k++) {
+        const ly = y + 260 + k * 24;
+        line(`${x - 120},${ly} ${x + 120},${ly} ${x + 200},${ly + 80} ${x + 420},${ly + 80}`);
+        pad(x - 120, ly);
+      }
+    }
   }
-  chip(1360, 80, 360, 160); chip(960, 80, 240, 120); chip(560, 400, 280, 120);
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1840" height="584" shape-rendering="crispEdges">${o.join('')}</svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" shape-rendering="crispEdges">${o.join('')}</svg>`;
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }

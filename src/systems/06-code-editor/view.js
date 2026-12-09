@@ -3,7 +3,7 @@
  * 상점(종류 2택, 블록 3택)은 고르는 것만 크게 보이고, 조립판은 블록을 원하는 곳에 놓고 선으로 잇는다. */
 import { BY_ID, CATS, RARITY } from '../../blocks/table.js';
 import { compileLine, linePeriod, memoryOf, whyUnused, MEMORY, MAX_LINES } from '../../rules/stack.js';
-import { STORAGE, REROLL_PRICE, PRICE_GROWTH, NODE_W, NODE_H, BOARD_W, BOARD_H } from '../../rules/shop.js';
+import { STORAGE, REROLL_PRICE, PRICE_GROWTH, NODE_W, NODE_H, BOARD_W, BOARD_H, CHAR_X, CHAR_Y, START_X, START_YS } from '../../rules/shop.js';
 import { PAL } from '../01-pixel-render/palette.js';
 import { icon, iconOf, CAT_ICON } from './art.js';
 
@@ -77,19 +77,23 @@ export function createView({ root, shop, run, events, actions }) {
   let selected = null;   // 고른 블록 key
   let drag = null;       // { key, mode: 'move' | 'wire', x, y, dx, dy, ghost }
   let hover = null;      // 설명을 보여 줄 블록 key
-  let modal = null, board = null, detail = null, svg = null;
+  let modal = null, board = null, detail = null, svg = null, viewport = null, host = null;
+  let cam = null;       // 화이트보드 카메라 { x, y, z }: 판 좌표 (0,0)이 보이는 틀 안 (x, y) 에 오고 z 배로 보인다
+  let pan = null;       // 빈 곳을 끌어 옮기는 중
+  const DW = 3840;
 
   const bits = () => Math.floor(run.bits);
   const price = (cat, rar) => Math.round(CATS[cat].price * RARITY[rar].price * PRICE_GROWTH ** shop.bought);
 
   /* 설계 좌표(1920x1080)로 */
   const local = (e) => {
-    const box = root.getBoundingClientRect(), k = box.width / 1920;
+    const box = root.getBoundingClientRect(), k = box.width / DW;
     return { x: (e.clientX - box.left) / k, y: (e.clientY - box.top) / k };
   };
   const onBoard = (e) => {
     const box = board.getBoundingClientRect(), k = box.width / BOARD_W;
-    return { x: (e.clientX - box.left) / k, y: (e.clientY - box.top) / k, inside: e.clientX >= box.left && e.clientX <= box.right && e.clientY >= box.top && e.clientY <= box.bottom };
+    const vb = viewport.getBoundingClientRect();
+    return { x: (e.clientX - box.left) / k, y: (e.clientY - box.top) / k, inside: e.clientX >= vb.left && e.clientX <= vb.right && e.clientY >= vb.top && e.clientY <= vb.bottom };
   };
 
   function button(label, key, cls, fn, disabled) {
@@ -101,8 +105,8 @@ export function createView({ root, shop, run, events, actions }) {
   }
 
   function header(title, sub) {
-    modal.append(el('div', 'title', title), el('div', 'wallet', icon('coin', 48, PAL.gold), '내 돈', pix(`${bits()} 비트`, PAL.gold)));
-    if (sub) modal.append(el('div', 'subtitle', sub));
+    host.append(el('div', 'title', title), el('div', 'wallet', icon('coin', 48, PAL.gold), '내 돈', pix(`${bits()} 비트`, PAL.gold)));
+    if (sub) host.append(el('div', 'subtitle', sub));
   }
 
   /* ---------- 상점 ---------- */
@@ -162,16 +166,16 @@ export function createView({ root, shop, run, events, actions }) {
   function renderShop() {
     if (shop.phase === 'category') {
       header(shop.source === 'chest' ? '상자 상점' : '레벨 업!', '어떤 종류를 살까요? 고르면 그 종류의 블록 3개가 나옵니다.');
-      modal.append(el('div', 'cards two', ...shop.cats.map(catCard)));
+      host.append(el('div', 'cards two', ...shop.cats.map(catCard)));
     } else {
       header(`${CATS[shop.cat].name} 블록 사기`, '하나만 살 수 있습니다. 산 블록은 바로 조립판에 이어 붙입니다.');
-      modal.append(el('div', 'cards three', ...shop.offers.map(offerCard)));
+      host.append(el('div', 'cards three', ...shop.offers.map(offerCard)));
     }
     const btns = el('div', 'btns bottom');
     if (shop.phase === 'offer') btns.append(button(shop.rerolled ? '다시 뽑기 이미 씀' : `다시 뽑기 [R] ${REROLL_PRICE}비트`, 'reroll', '', actions.reroll, shop.rerolled || run.bits < REROLL_PRICE));
     btns.append(button('건너뛰기 [Space]', 'skip', '', actions.close));
-    modal.append(status(), btns);
-    if (shop.message) modal.append(el('div', 'msg shopMsg', WHY[shop.message] || shop.message));
+    host.append(status(), btns);
+    if (shop.message) host.append(el('div', 'msg shopMsg', WHY[shop.message] || shop.message));
   }
 
   /* ---------- 조립판 ---------- */
@@ -188,13 +192,36 @@ export function createView({ root, shop, run, events, actions }) {
     return n;
   };
 
+  const applyCam = () => { if (board && cam) board.style.transform = `translate(${cam.x}px, ${cam.y}px) scale(${cam.z})`; };
+
   function renderBoard() {
+    viewport = el('div', 'viewport');
     board = el('div', 'board');
     svg = document.createElementNS(SVG, 'svg');
     svg.setAttribute('width', BOARD_W);
     svg.setAttribute('height', BOARD_H);
     board.append(svg);
+    viewport.append(board);
+    viewport.addEventListener('wheel', onWheel, { passive: false });
+    modal.append(viewport);
+    if (!cam) {
+      const rr = root.getBoundingClientRect(), vb = viewport.getBoundingClientRect(), k = rr.width / DW;
+      const z = 0.85;
+      cam = { z, x: 24, y: vb.height / k / 2 - (BOARD_H / 2) * z };
+    }
+    applyCam();
     const trees = shop.trees();
+    // 내 로봇(맨 왼쪽 가운데)과 시작 블록 자리 4개: 마인드맵처럼 뻗는다
+    const hero = at(el('div', 'hero', icon('robot', 72), el('b', '', '내 로봇')), CHAR_X, CHAR_Y);
+    board.append(hero);
+    const usedY = new Set(shop.nodes.filter((n) => !n.tray && BY_ID[n.id].cat === 'start').map((n) => n.y));
+    START_YS.forEach((y, i) => {
+      const filled = usedY.has(y);
+      const d = wirePath(CHAR_X + NODE_W, CHAR_Y + NODE_H / 2, START_X, y + NODE_H / 2);
+      path(d, 'wireBack');
+      path(d, filled ? 'wire' : 'wire ghostwire');
+      if (!filled) board.append(at(el('div', 'slotGhost', icon('clock', 36), el('span', '', `시작 자리 ${i + 1}`)), START_X, y));
+    });
     const live = new Map(); // key -> { tree, i, compiled }
     for (const tree of trees) {
       const compiled = compileLine(tree.ids, tree.up);
@@ -232,17 +259,7 @@ export function createView({ root, shop, run, events, actions }) {
         board.append(cut);
       }
     }
-    // 아직 안 쓴 줄 자리: 점선 틀로 '여기에 시작 블록을 놓으면 새 줄'을 보인다
-    const taken = shop.nodes.filter((n) => !n.tray);
-    for (let k = 0, made = 0; k < 2 && made < MAX_LINES - trees.length; k++) {
-      const gx = 24, gy = 24 + k * (NODE_H + 160);
-      if (taken.some((n) => Math.abs(n.x - gx) < NODE_W + 24 && Math.abs(n.y - gy) < NODE_H + 40)) continue;
-      made++;
-      const ghost = at(el('div', 'slotGhost', icon('clock', 36), el('span', '', '새 줄 자리')), gx, gy);
-      board.append(ghost);
-    }
-    if (trees.length < MAX_LINES) board.append(el('div', 'boardHint', `시작 블록을 빈 곳에 놓으면 새 줄 (${trees.length}/${MAX_LINES})`));
-    modal.append(board);
+    if (trees.length < MAX_LINES) viewport.append(el('div', 'boardHint', `시작 블록 ${trees.length}/${MAX_LINES} · 빈 곳을 끌면 이동, 휠로 확대·축소`));
   }
 
   function renderTray() {
@@ -325,7 +342,8 @@ export function createView({ root, shop, run, events, actions }) {
     const how = el('div', 'howto',
       el('span', '', el('b', '', '1'), '블록을 끌어 원하는 곳에 놓기'),
       el('span', '', el('b', '', '2'), '오른쪽 네모를 끌어 다음 블록에 잇기'),
-      el('span', '', el('b', '', '3'), '시작에서 이어진 블록만 작동'));
+      el('span', '', el('b', '', '3'), '시작에서 이어진 블록만 작동'),
+      el('span', '', el('b', '', '4'), '빈 곳을 끌어 이동 · 휠로 확대/축소'));
     const btns = el('div', 'btns top');
     if (shop.phase === 'place') btns.append(button('계속하기 [Space]', 'continue', 'go', actions.close));
     else btns.append(button('닫기 [Tab]', 'close', 'go', actions.close));
@@ -338,7 +356,7 @@ export function createView({ root, shop, run, events, actions }) {
 
   function render() {
     root.querySelector('.modal')?.remove();
-    modal = board = detail = svg = null;
+    modal = board = detail = svg = viewport = host = null;
     root.classList.toggle('open', !!shop.phase);
     if (!shop.phase) { selected = null; return; }
     if (selected != null && !shop.node(selected)) selected = null;
@@ -347,7 +365,8 @@ export function createView({ root, shop, run, events, actions }) {
 
     modal = el('div', 'modal');
     root.append(modal);
-    if (shop.phase === 'category' || shop.phase === 'offer') { renderShop(); modal.addEventListener('pointerdown', onCard); return; }
+    host = modal;
+    if (shop.phase === 'category' || shop.phase === 'offer') { host = el('div', 'stage'); modal.append(host); renderShop(); modal.addEventListener('pointerdown', onCard); return; }
     renderEditor();
     modal.addEventListener('pointerdown', onDown);
     modal.addEventListener('pointerover', onOver);
@@ -356,7 +375,7 @@ export function createView({ root, shop, run, events, actions }) {
     if (selected != null) modal.querySelector(`.node[data-key="${selected}"]`)?.classList.add('picked');
     // 안내 한 줄: 거절 이유 > 놓을 곳 안내
     const refused = shop.message ? WHY[shop.message] || shop.message : '';
-    if (refused || hint) board.append(el('div', `msg${refused ? '' : ' hintMsg'}`, refused || hint));
+    if (refused || hint) viewport.append(el('div', `msg${refused ? '' : ' hintMsg'}`, refused || hint));
   }
 
   function onCard(e) {
@@ -411,16 +430,32 @@ export function createView({ root, shop, run, events, actions }) {
       if (n && !(shop.phase === 'place' && shop.justBought === n.key)) { events.log('ui-click', { target: 'sell' }); edit({ type: 'sell', key: n.key }); }
       return;
     }
-    if (selected != null && e.target.closest('.board')) {
-      const p = onBoard(e);
-      events.log('ui-click', { target: 'board' });
-      edit({ type: 'place', key: selected, x: p.x - NODE_W / 2, y: p.y - NODE_H / 2 });
+    if (e.target.closest('.viewport')) {
+      e.preventDefault();
+      pan = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, moved: false };
+      viewport.classList.add('panning');
     }
+  }
+
+  function onWheel(e) {
+    e.preventDefault();
+    const rr = root.getBoundingClientRect(), vb = viewport.getBoundingClientRect(), k = rr.width / DW;
+    const mx = (e.clientX - vb.left) / k, my = (e.clientY - vb.top) / k;
+    const wx = (mx - cam.x) / cam.z, wy = (my - cam.y) / cam.z;
+    const z = Math.max(0.3, Math.min(2.5, cam.z * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
+    cam = { z, x: mx - wx * z, y: my - wy * z };
+    applyCam();
   }
 
   const under = (e, selector) => document.elementsFromPoint(e.clientX, e.clientY).find((n) => n.matches?.(selector));
 
   addEventListener('pointermove', (e) => {
+    if (pan && viewport) {
+      const k = root.getBoundingClientRect().width / DW;
+      if (Math.hypot(e.clientX - pan.x, e.clientY - pan.y) > 6) pan.moved = true;
+      if (pan.moved) { cam = { ...cam, x: pan.cx + (e.clientX - pan.x) / k, y: pan.cy + (e.clientY - pan.y) / k }; applyCam(); }
+      return;
+    }
     if (!drag || !modal) return;
     if (!drag.ghost && !drag.line && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
     for (const o of modal.querySelectorAll('.over')) o.classList.remove('over');
@@ -440,16 +475,30 @@ export function createView({ root, shop, run, events, actions }) {
     }
     if (!drag.ghost) {
       drag.ghost = el('div', 'ghost', block(shop.node(drag.key).id));
+      drag.z = shop.node(drag.key).tray ? 1 : cam.z;
+      drag.ghost.style.transformOrigin = '0 0';
+      drag.ghost.style.transform = `scale(${drag.z})`;
       root.append(drag.ghost);
       mark(drag.key);
     }
     const p = local(e);
-    at(drag.ghost, p.x - drag.dx, p.y - drag.dy);
+    at(drag.ghost, p.x - drag.dx * drag.z, p.y - drag.dy * drag.z);
     const target = under(e, '.cut') || under(e, '.node[data-key]') || under(e, '.sell');
     if (target && +target.dataset.key !== drag.key) target.classList.add('over');
   });
 
   addEventListener('pointerup', (e) => {
+    if (pan) {
+      const was = pan;
+      pan = null;
+      viewport?.classList.remove('panning');
+      if (!was.moved && selected != null && modal && viewport) {
+        const p = onBoard(e);
+        events.log('ui-click', { target: 'board' });
+        edit({ type: 'place', key: selected, x: p.x - NODE_W / 2, y: p.y - NODE_H / 2 });
+      }
+      return;
+    }
     if (!drag) return;
     const d = drag;
     drag = null;

@@ -26,12 +26,13 @@ const shapes = (sel, h, d) => `
 #ui ${sel}.c-none { --shape: ${stair(h, 0, FLAT, FLAT)}; }`;
 
 export const CSS = `
-#ui { position: fixed; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; pointer-events: none; will-change: transform;
+#ui { position: fixed; left: 0; top: 0; width: 3840px; height: 2160px; transform-origin: 0 0; pointer-events: none; will-change: transform;
   color: #f4f6f8; font: 400 24px/32px MonaS12, "Malgun Gothic", system-ui, sans-serif; user-select: none; word-break: keep-all; }
 #ui * { box-sizing: border-box; }
 #ui .icon { display: inline-block; flex: none; line-height: 0; }
 #ui .px { display: inline-block; white-space: nowrap; }
-#ui .modal { position: absolute; inset: 0; pointer-events: auto; background-color: #07090d; background-size: 1920px 1080px; }
+#ui .modal { position: absolute; inset: 0; pointer-events: auto; background-color: #07090d; background-size: 3840px 2160px; }
+#ui .stage { position: absolute; left: 960px; top: 540px; width: 1920px; height: 1080px; }
 #ui .warnText { color: #ffd24a; }
 #ui .badText { color: #ff9a9a; }
 
@@ -97,11 +98,15 @@ ${shapes('.body', 112, 28)}
 #ui .btn.go { background: #1d7a3c; border-bottom-color: #0f3f20; font-weight: 700; }
 
 /* ───── 조립판 ───── */
-#ui .howto { position: absolute; left: 40px; right: 40px; top: 112px; display: flex; justify-content: space-between; white-space: nowrap; color: #c8d2dc; }
+#ui .howto { position: absolute; left: 40px; right: 40px; top: 108px; display: flex; gap: 96px; white-space: nowrap; color: #c8d2dc; }
 #ui .howto b { display: inline-block; width: 44px; text-align: center; margin-right: 12px; background: #48e0ff; color: #0d0f14; }
-#ui .board { position: absolute; left: 40px; top: 172px; width: ${1840}px; height: ${584}px; background-color: #0c1812; background-position: 0 0, 0 0, 0 0;
-  background-image: linear-gradient(90deg, transparent 44px, #14271c 44px), linear-gradient(transparent 44px, #14271c 44px); background-size: 48px 48px;
+#ui .viewport { position: absolute; left: 40px; right: 40px; top: 156px; bottom: 332px; overflow: hidden; background: #08100c; cursor: grab;
   box-shadow: 0 0 0 4px #0d0f14, 0 0 0 12px #9a6a14, 0 0 0 16px #f2c23a, 0 0 0 20px #0d0f14; }
+#ui .viewport.panning { cursor: grabbing; }
+#ui .board { position: absolute; left: 0; top: 0; width: 4400px; height: 2400px; transform-origin: 0 0; background-color: #0c1812; }
+#ui .hero { position: absolute; width: 232px; height: 112px; display: flex; align-items: center; gap: 16px; padding: 0 16px; background: #1a1d24; border: 4px solid #48e0ff; box-shadow: 0 0 0 4px #0d0f14; color: #48e0ff; pointer-events: none; }
+#ui .hero b { color: #f4f6f8; }
+#ui .wire.ghostwire { stroke: #2f6a3f; stroke-dasharray: 16 8; }
 #ui .board svg { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
 #ui .wireBack { fill: none; stroke: #0d0f14; stroke-width: 16; }
 #ui .wire { fill: none; stroke: #f2c23a; stroke-width: 8; }
@@ -133,19 +138,18 @@ ${shapes('.body', 112, 28)}
 #ui .cut:hover { opacity: 1; }
 #ui .cut.can { opacity: 1; background: #1d7a3c; border-color: #5cff7a; color: #fff; font-size: 36px; font-weight: 700; }
 #ui .cut.over { opacity: 1; background: #fff; color: #0d0f14; }
-#ui .slotGhost { position: absolute; width: 232px; height: 112px; border: 4px dashed #2f6a3f; color: #4a8a5a; display: flex; align-items: center; justify-content: center; gap: 12px; pointer-events: none; white-space: nowrap; }
-#ui .slotGhost .arrow { position: absolute; left: 248px; top: 32px; font-style: normal; letter-spacing: 8px; color: #2f6a3f; }
-#ui .boardHint { position: absolute; right: 16px; bottom: 8px; color: #9db8a8; background: #0c1812; white-space: nowrap; pointer-events: none; }
-#ui .msg { position: absolute; left: 16px; bottom: 8px; max-width: 1200px; background: #0d0f14; color: #ff9a9a; padding: 4px 16px; white-space: nowrap; z-index: 5; pointer-events: none; }
+#ui .slotGhost { position: absolute; width: 232px; height: 112px; border: 4px dashed #3f8a54; color: #5aa06c; display: flex; align-items: center; justify-content: center; gap: 12px; pointer-events: none; white-space: nowrap; }
+#ui .boardHint { position: absolute; right: 16px; bottom: 8px; z-index: 6; color: #9db8a8; background: #0c1812; white-space: nowrap; pointer-events: none; }
+#ui .msg { position: absolute; left: 16px; bottom: 8px; max-width: 2400px; z-index: 6; background: #0d0f14; color: #ff9a9a; padding: 4px 16px; white-space: nowrap; z-index: 5; pointer-events: none; }
 #ui .msg.hintMsg { color: #5cff7a; }
 #ui .msg.shopMsg { left: 0; right: 0; margin: 0 auto; width: max-content; bottom: auto; top: 972px; background: none; padding: 0; }
-#ui .tray { position: absolute; left: 40px; top: 784px; width: 1840px; height: 120px; }
+#ui .tray { position: absolute; left: 40px; bottom: 188px; width: 1840px; height: 120px; }
 #ui .trayName { position: absolute; left: 0; top: 0; width: 208px; height: 112px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #1a1d24; border: 4px solid #f2c23a; color: #fff2b0; }
 #ui .cell { position: absolute; width: 232px; height: 112px; }
 #ui .cell .empty { width: 232px; height: 112px; display: flex; align-items: center; justify-content: center; background: #151a25; border: 4px dashed #343b49; color: #6a7486; }
 #ui .sell { position: absolute; left: 1612px; top: 0; width: 228px; height: 112px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 0 8px; background: #3a1418; border: 4px solid #a02030; color: #ff9a9a; cursor: pointer; }
 #ui .sell.over { background: #7a2430; color: #fff; }
-#ui .detail { position: absolute; left: 40px; top: 920px; width: 1840px; height: 148px; background: #11151e; border: 4px solid #2b303a; padding: 4px 24px; overflow: hidden; }
+#ui .detail { position: absolute; left: 40px; right: 40px; bottom: 16px; height: 148px; background: #11151e; border: 4px solid #2b303a; padding: 4px 24px; overflow: hidden; }
 #ui .detail .line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 44px; }
 #ui .detail .head { display: flex; align-items: center; gap: 16px; color: #fff2b0; }
 #ui .detail .head .meta { color: #48e0ff; }

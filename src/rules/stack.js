@@ -6,7 +6,7 @@
  * 줄 전체형 바꾸기(최적화 컴파일러, 무한 재귀)는 위치와 상관없다. */
 import { BY_ID, RARITY } from '../blocks/table.js';
 
-export const MAX_LINES = 3;
+export const MAX_LINES = 4;
 export const SLOTS = 6;
 export const MEMORY = 12;
 

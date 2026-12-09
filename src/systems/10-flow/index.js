@@ -185,6 +185,7 @@ export default {
 
     const endRun = (win) => {
       if (flow.state === 'result') return;
+      flash.style.opacity = '0';
       buildResult(win);
       origLog('run-end', { win, score: flow.score, survive: Math.floor(ctx.enemies.t), kills, stack: ctx.stack.stackLines().map((l) => l.ids.join('>')), fresh: [...boughtNow] });
       setState('result');
@@ -230,7 +231,7 @@ export default {
     this.tut = tut;
     this.tutTick = () => {
       if (!tut.on) return;
-      player.hp = player.maxHp;
+      player.hp = player.maxHp; player.invuln = 30; // 튜토리얼에서는 맞지 않는다
       const ph = ctx.api.shopState?.().phase || null;
       const next = () => { tut.step++; tut.hold = 0; showTut(); };
       switch (tut.step) {
@@ -315,8 +316,9 @@ export default {
     // 화면 배율에 맞춰 HTML 층을 게임 화면 위에 놓는다
     let placed = '';
     this.place = () => {
-      const s = Math.min(innerWidth / 3840, innerHeight / 2160), x = (innerWidth - 3840 * s) / 2, y = (innerHeight - 2160 * s) / 2, key = `${x},${y},${s}`;
+      const s = Math.min(innerWidth / 3840, innerHeight / 2160), x = (innerWidth - 3840 * s) / 2, y = (innerHeight - 2160 * s) / 2, v = ctx.gfx.view, key = `${x},${y},${s},${v.y}`;
       if (key === placed) return; placed = key;
+      clock.style.top = `${Math.max(0, (v.y / v.dpr - y) / s) + 24}px`; // 그래픽 크기를 줄여도 시계는 게임 화면 안에
       root.style.transform = `translate(${x}px, ${y}px) scale(${s})`;
     };
     // 가운데 정렬용 무대

@@ -219,6 +219,9 @@ export function createShop({ rng, events, run, getTime = () => 0, onStack = () =
     return reason ? { reason } : { lines: kept, storage };
   };
 
+  /* 옮긴 뒤의 줄들(블록 id). 못 옮기면 null */
+  shop.preview = (from, to) => { const p = plan(from, to); return p.reason ? null : p.lines.map((l) => l.map((b) => b.id)); };
+
   /* 옮길 수 있는가: '' 이면 가능 */
   shop.moveError = (from, to) => plan(from, to).reason || '';
 

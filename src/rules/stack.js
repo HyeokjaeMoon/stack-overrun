@@ -34,6 +34,7 @@ export function compileLine(ids) {
   const lineMods = [];
   let mods = [], conds = [];
   const unused = [];   // 붙을 동작이 없거나 맞지 않아 아무 일도 하지 않는 블록
+  const unusedAt = []; // 그 블록들이 있는 칸 번호
   for (let slot = 1; slot < ids.length; slot++) {
     const b = BY_ID[ids[slot]];
     if (b.cat === 'cond') conds.push({ b, slot });
@@ -42,7 +43,7 @@ export function compileLine(ids) {
       else mods.push({ b, slot });
     } else if (b.cat === 'action') {
       const applies = (m) => m.b.on === 'any' || m.b.on.includes(b.type);
-      unused.push(...mods.filter((m) => !applies(m)).map((m) => m.b.id));
+      for (const m of mods.filter((x) => !applies(x))) { unused.push(m.b.id); unusedAt.push(m.slot); }
       units.push({ act: b, slot, mods: mods.filter(applies).map((m) => m.b), conds: conds.map((c) => c.b) });
       mods = []; conds = [];
     }
@@ -57,8 +58,19 @@ export function compileLine(ids) {
   for (const u of units) {
     for (const c of u.conds) if (c.test === 'balance' && kinds >= c.need_kinds) cycleMult = c.cycle_mult;
   }
-  unused.push(...mods.map((m) => m.b.id), ...conds.map((c) => c.b.id));
-  return { ids, unused, start, units, lineMods, normals, kinds, weight: Math.max(0, weight), cycleMult };
+  for (const m of [...mods, ...conds]) { unused.push(m.b.id); unusedAt.push(m.slot); }
+  return { ids, unused, unusedAt, start, units, lineMods, normals, kinds, weight: Math.max(0, weight), cycleMult };
+}
+
+const TYPE_NAME = { proj: '탄', chain: '번개', beam: '빔', beamzone: '빔', area: '범위', zone: '장판', slow: '감속', summon: '소환' };
+
+/* ids 줄의 slot 번째 블록이 작동하지 않는 이유(화면 문장) */
+export function whyUnused(ids, slot) {
+  const b = BY_ID[ids[slot]];
+  const next = ids.slice(slot + 1).map((id) => BY_ID[id]).find((x) => x.cat === 'action');
+  if (!next) return `${b.name}: 아래에 동작 블록이 있어야 작동합니다`;
+  const kinds = [...new Set((Array.isArray(b.on) ? b.on : []).map((t) => TYPE_NAME[t] || t))].join('·');
+  return `${b.name}: ${next.name}에는 붙지 않습니다 (${kinds} 동작에만)`;
 }
 
 /* 이 줄의 실행 간격(초). 사건형 시작 블록은 최소 간격이다. */

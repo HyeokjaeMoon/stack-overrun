@@ -1,7 +1,7 @@
 /* 상점·스택 화면의 DOM. 글꼴은 Mona S(src/fonts/).
  * 규칙은 src/rules/shop.js 가 갖고, 여기서는 상태를 그리고 클릭·끌기를 규칙 호출로 바꾼다. */
 import { BY_ID, CATS, RARITY } from '../../blocks/table.js';
-import { compileLine, linePeriod, memoryOf, SLOTS, MEMORY, MAX_LINES } from '../../rules/stack.js';
+import { compileLine, linePeriod, memoryOf, whyUnused, SLOTS, MEMORY, MAX_LINES } from '../../rules/stack.js';
 import { STORAGE, REROLL_PRICE } from '../../rules/shop.js';
 import { PAL } from '../01-pixel-render/palette.js';
 
@@ -60,6 +60,8 @@ export function createView({ root, shop, run, events, actions }) {
   let selected = null;   // 고른 블록의 자리(ref)
   let drag = null;       // { ref, x, y, ghost, moved }
   let hover = null;      // 설명을 보여 줄 블록 id
+  let auto = false;      // selected 가 방금 산 블록을 자동으로 고른 것인가
+  let hint = null;       // 고른 블록을 어디에 둘 수 있는지의 안내
   let detail = null;
 
   const refKey = (r) => (r.z === 's' ? `s:${r.i}` : r.z === 'l' ? `l:${r.line}:${r.i}` : 'sell');
@@ -92,7 +94,7 @@ export function createView({ root, shop, run, events, actions }) {
       const bar = el('div', 'membar');
       for (let i = 0; i < MEMORY; i++) bar.append(el('i', i < mem ? 'on' : ''));
       col.append(bar);
-      const unused = new Set(compiled?.unused);
+      const unused = new Set(compiled?.unusedAt);
       for (let i = 0; i < SLOTS; i++) {
         const ref = { z: 'l', line: li, i };
         if (!line?.[i]) {
@@ -103,7 +105,7 @@ export function createView({ root, shop, run, events, actions }) {
         const b = BY_ID[line[i].id];
         // 바꾸기·조건은 들여 써서 '바로 아래 동작에 붙는다'를 보인다
         const linked = b.cat === 'mod' || b.cat === 'cond';
-        col.append(slot(ref, chip(b.id, `${linked ? ' link' : ''}${unused.has(b.id) ? ' unused' : ''}`)));
+        col.append(slot(ref, chip(b.id, `${linked ? ' link' : ''}${unused.has(i) ? ' unused' : ''}`)));
       }
       modal.append(col);
     }
@@ -118,7 +120,8 @@ export function createView({ root, shop, run, events, actions }) {
     }
     const sell = el('div', 'sell', '끌어다 팔기(반값)');
     sell.dataset.ref = 'sell';
-    if (selected && shop.get(selected)) sell.textContent = `눌러서 팔기 +${Math.floor(shop.get(selected).paid / 2)} 비트`;
+    // 방금 산 블록이 자동으로 골라진 상태에서는 한 번 눌러 팔 수 없다(실수 방지)
+    if (selected && !auto && shop.get(selected)) sell.textContent = `눌러서 팔기 +${Math.floor(shop.get(selected).paid / 2)} 비트`;
     store.append(sell);
     modal.append(store);
   }
@@ -133,7 +136,9 @@ export function createView({ root, shop, run, events, actions }) {
       el('span', 'meta', `${RARITY[b.rar].name} · 메모리 ${RARITY[b.rar].mem}`),
       col && el('span', 'attack', band(col, ''), `${COLOR_NAME[b.col]} 공격`),
       el('span', 'price', o.price === 0 ? pix('무료', PAL.green) : pix(`${o.price} 비트`, o.price > run.bits ? PAL.red : PAL.gold)));
-    const text = el('div', '', b.desc, b.limit && el('span', 'limit', ` (제한: ${b.limit})`));
+    const idle = b.cat === 'mod' && Array.isArray(b.on) && !shop.lines.some((l) => l.some((x) => { const a = BY_ID[x.id]; return a.cat === 'action' && b.on.includes(a.type); }))
+      && !shop.storage.some((x) => { const a = BY_ID[x.id]; return a.cat === 'action' && b.on.includes(a.type); });
+    const text = el('div', '', b.desc, b.limit && el('span', 'limit', ` (제한: ${b.limit})`), idle && el('span', 'idle', ' — 지금 가진 동작에는 붙지 않음'));
     const row = el('div', `blk offer c-${b.cat} r-${b.rar}${poor ? ' poor' : ''}`, el('div', 'in', head, text));
     row.dataset.offer = String(i);
     return row;
@@ -177,17 +182,48 @@ export function createView({ root, shop, run, events, actions }) {
     if (line) detail.append(el('p', '', `이 줄은 지금 ${linePeriod(compileLine(line.map((x) => x.id))).toFixed(2)}초 간격`));
   }
 
-  /* 고른 블록이 들어갈 수 있는 칸을 초록으로 */
+  /* 고른 블록을 둘 칸을 초록으로. 바꾸기·조건은 '실제로 작동하는 자리'만 밝힌다.
+   * 반환: 화면에 띄울 안내 문장 */
   function mark(modal, ref) {
+    const item = ref && shop.get(ref);
+    const cat = item && BY_ID[item.id].cat;
+    const linked = cat === 'mod' || cat === 'cond';
+    const legal = [];
     for (const s of modal.querySelectorAll('[data-ref]')) {
+      s.classList.remove('can');
       const to = parseRef(s.dataset.ref);
-      const ok = ref && to.z !== 'sell' && refKey(to) !== refKey(ref) && !shop.moveError(ref, to)
-        // 빈 칸은 '바로 다음 칸' 하나만 밝힌다
-        && !(to.z === 'l' && to.i > (shop.lines[to.line]?.length ?? 0))
-        && !(to.z === 's' && ref.z === 's')
-        && !(to.z === 's' && !shop.storage[to.i] && to.i > shop.storage.length);
-      s.classList.toggle('can', !!ok);
+      if (!ref || to.z === 'sell' || refKey(to) === refKey(ref) || shop.moveError(ref, to)) continue;
+      if (to.z === 'l' && to.i > (shop.lines[to.line]?.length ?? 0)) continue; // 빈 칸은 바로 다음 칸만
+      if (to.z === 's' && (ref.z === 's' || (!shop.storage[to.i] && to.i > shop.storage.length))) continue;
+      legal.push({ s, to });
     }
+    let good = legal;
+    if (linked) {
+      good = legal.filter(({ to }) => {
+        if (to.z !== 'l') return ref.z === 'l';
+        const lines = shop.preview(ref, to);
+        const ids = lines?.[to.line];
+        if (!ids) return false;
+        const at = Math.min(to.i, ids.length - 1);
+        return !compileLine(ids).unusedAt.includes(at);
+      });
+    }
+    for (const { s } of good) s.classList.add('can');
+    if (!item || ref.z !== 's') return null;
+    if (linked && !good.length) return `${BY_ID[item.id].name}: 지금은 붙을 동작이 없습니다. 보관함에 두세요`;
+    return cat === 'start' ? '초록 칸의 시작 블록과 바꾸거나, 새 줄을 엽니다' : '초록 블록을 누르면 그 위에 끼워지고 아래로 밀립니다';
+  }
+
+  /* 안내 한 줄: 거절 이유 > 옮기기 안내 > 작동하지 않는 블록의 이유 */
+  function messageLine() {
+    if (shop.message) return [WHY[shop.message] || shop.message, '#ff9a9a'];
+    if (hint) return [hint, '#5cff7a'];
+    for (const line of shop.lines) {
+      const ids = line.map((x) => x.id);
+      const at = compileLine(ids).unusedAt;
+      if (at.length) return [`✕ ${whyUnused(ids, at[0])}`, '#ffd24a'];
+    }
+    return null;
   }
 
   function render() {
@@ -197,7 +233,8 @@ export function createView({ root, shop, run, events, actions }) {
     if (!shop.phase) { selected = null; return; }
     if (selected && !shop.get(selected)) selected = null;
     // 방금 산 블록은 바로 골라 둔다: 초록 칸 한 번 누르면 끼워진다
-    if (shop.phase === 'place' && shop.justBought >= 0) selected = { z: 's', i: shop.justBought };
+    auto = false;
+    if (shop.phase === 'place' && shop.justBought >= 0) { selected = { z: 's', i: shop.justBought }; auto = true; }
 
     const modal = el('div', 'modal');
     const titles = {
@@ -220,19 +257,20 @@ export function createView({ root, shop, run, events, actions }) {
       modal.append(detail, guide, ...legend(392));
     }
     const btns = el('div', 'btns');
-    if (shop.phase === 'offer') btns.append(button(`다시 뽑기 [R] ${REROLL_PRICE}비트`, 'reroll', '', actions.reroll, shop.rerolled || run.bits < REROLL_PRICE));
+    if (shop.phase === 'offer') btns.append(button(shop.rerolled ? '다시 뽑기 이미 씀' : `다시 뽑기 [R] ${REROLL_PRICE}비트`, 'reroll', '', actions.reroll, shop.rerolled || run.bits < REROLL_PRICE));
     if (shop.phase === 'category' || shop.phase === 'offer') btns.append(button('건너뛰기 [Space]', 'skip', '', actions.close));
     if (shop.phase === 'place') btns.append(button('계속하기 [Space]', 'continue', 'go', actions.close));
     if (shop.phase === 'stack') btns.append(button('닫기 [Tab]', 'close', 'go', actions.close));
     modal.append(btns);
-    if (shop.message) modal.append(el('div', 'msg', WHY[shop.message] || shop.message));
     stackArea(modal);
 
     modal.addEventListener('pointerdown', onDown);
     modal.addEventListener('pointerover', onOver);
     root.append(modal);
     describe(hover && shop.phase !== 'category' ? hover : selected ? shop.get(selected)?.id : null);
-    mark(modal, selected);
+    hint = mark(modal, selected);
+    const msg = shop.phase === 'category' || shop.phase === 'offer' ? (shop.message ? messageLine() : null) : messageLine();
+    if (msg) { const n = el('div', 'msg', msg[0]); n.style.color = msg[1]; modal.append(n); }
     if (selected) modal.querySelector(`.slot[data-ref="${refKey(selected)}"]`)?.classList.add('picked');
   }
 
@@ -256,10 +294,11 @@ export function createView({ root, shop, run, events, actions }) {
     const ref = parseRef(s.dataset.ref);
     e.preventDefault();
     // 고른 블록이 있고 초록 칸(또는 팔기)을 눌렀으면 옮긴다
-    if (selected && (s.classList.contains('can') || ref.z === 'sell')) {
+    if (selected && (s.classList.contains('can') || (ref.z === 'sell' && !auto))) {
       events.log('ui-click', { target: refKey(ref) });
       const from = selected;
       selected = null;
+      hover = null;
       actions.move(from, ref);
       return;
     }
@@ -292,6 +331,7 @@ export function createView({ root, shop, run, events, actions }) {
       const t = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-ref]');
       events.log('ui-drag', { from: refKey(d.ref), to: t?.dataset.ref || 'nowhere' });
       selected = null;
+      hover = null;
       if (t && t.dataset.ref !== refKey(d.ref)) actions.move(d.ref, parseRef(t.dataset.ref));
       else render();
     } else {
@@ -305,16 +345,20 @@ export function createView({ root, shop, run, events, actions }) {
   /* 플레이 중 왼쪽 위에 보이는 내 스택(이름표) */
   let mini = null, miniKey = '';
   function renderMini(ids) {
-    const key = JSON.stringify(ids);
+    const key = JSON.stringify([ids, shop.storage.length]);
     if (key === miniKey && mini) return;
     miniKey = key;
     mini?.remove();
-    mini = el('div', 'mini', ...ids.map((line) => el('div', 'ln', ...line.map((id) => {
-      const b = BY_ID[id];
-      const col = attackColor(b);
-      const inner = el('div', 'in', col && band(col), b.name);
-      return el('div', `blk m c-${b.cat} r-${b.rar}`, inner);
-    }))));
+    mini = el('div', 'mini', ...ids.map((line) => {
+      const unused = new Set(compileLine(line).unusedAt);
+      return el('div', 'ln', ...line.map((id, i) => {
+        const b = BY_ID[id];
+        const col = attackColor(b);
+        const off = unused.has(i);
+        const inner = el('div', 'in', off && el('span', 'ico', '✕'), col && band(col), b.name);
+        return el('div', `blk m c-${b.cat} r-${b.rar}${off ? ' unused' : ''}`, inner);
+      }));
+    }), shop.storage.length > 0 && el('div', 'kept', `보관함 ${shop.storage.length} · Tab`));
     root.prepend(mini);
   }
 

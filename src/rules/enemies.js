@@ -45,6 +45,7 @@ export function createEnemyWorld({ rng, events }) {
   const pops = [];         // 독침이 부딪힌 자리(그리기용)
   const grid = new Map();
   const killListeners = [];
+  const hitListeners = [];
   let nextId = 1;
   let frame = 0;
 
@@ -64,6 +65,7 @@ export function createEnemyWorld({ rng, events }) {
     },
 
     onKill(fn) { killListeners.push(fn); },
+    onHit(fn) { hitListeners.push(fn); },
 
     spawn(kind, x, y, { elite = false, quiet = false } = {}) {
       const def = KINDS[kind];
@@ -98,7 +100,8 @@ export function createEnemyWorld({ rng, events }) {
       if (e.dead) return 0;
       const dealt = ignoreArmor ? amount : Math.max(amount * 0.25, amount - e.armor);
       e.hp -= dealt;
-      e.flash = 2;
+      e.flash = 1; // 번쩍임은 1프레임
+      for (const fn of hitListeners) fn(e, dealt, source);
       onDealt?.(dealt); // 처치 기록보다 먼저 남긴다
       if (e.hp <= 0) {
         e.dead = true;

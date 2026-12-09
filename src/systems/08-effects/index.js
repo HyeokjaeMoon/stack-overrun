@@ -1,0 +1,100 @@
+/* 8번 시스템: 타격감. 맞은 버그는 1프레임 흰색으로 번쩍이고 밀려나며(규칙은 src/rules/enemies.js),
+ * 여기서는 맞은 자리의 불꽃, 처치 때의 터짐, 떠오르는 피해 숫자, 큰 버그가 죽을 때의 화면 흔들림을 더한다.
+ * 불꽃은 로봇(층 3) 아래 층(2.5)에 그려서 이펙트가 아무리 많아도 로봇이 가장 위에 보인다. */
+import { PAL, rgb } from '../01-pixel-render/palette.js';
+import { drawText } from '../01-pixel-render/font.js';
+
+const MAX_PARTS = 900, MAX_NUMS = 28;
+const SHAKE = [4, -4, 3, -3, 2, -2, 1, -1];
+const hex = (h) => [...rgb(h).map((v) => v / 255), 1];
+const TINT = { white: hex(PAL.white), yellow: hex(PAL.yellow), orange: hex('#ff8a3a'), red: hex('#ff4a4a'), green: hex(PAL.green) };
+
+export default {
+  name: '08-effects',
+
+  init(ctx) {
+    const { gfx, events } = ctx;
+    const atlas = gfx.buildAtlas([
+      { name: 'd1', rows: ['x'], key: { x: PAL.white } },
+      { name: 'd2', rows: ['xx', 'xx'], key: { x: PAL.white } },
+      { name: 'd3', rows: ['.x.', 'xxx', '.x.'], key: { x: PAL.white } },
+      { name: 'd4', rows: ['.xx.', 'xxxx', 'xxxx', '.xx.'], key: { x: PAL.white } },
+      { name: 'ring', rows: ['..xxxx..', '.x....x.', 'x......x', 'x......x', 'x......x', 'x......x', '.x....x.', '..xxxx..'], key: { x: PAL.white } },
+      { name: 'pring', rows: ['....xxxxxxxx....', '..xxx......xxx..', '.xx..........xx.', '.x............x.', 'xx............xx', 'x..............x', 'x..............x', 'x..............x', 'x..............x', 'x..............x', 'xx............xx', '.x............x.', '.xx..........xx.', '..xxx......xxx..', '....xxxxxxxx....'], key: { x: PAL.sky } },
+      { name: 'blob', rows: ['..xxxxx..', '.xxxxxxx.', 'xxxxxxxxx', 'xxxxxxxxx', 'xxxxxxxxx', 'xxxxxxxxx', 'xxxxxxxxx', '.xxxxxxx.', '..xxxxx..'], key: { x: PAL.white } },
+      { name: 'big', rows: ['.xxx.', 'xxxxx', 'xxxxx', 'xxxxx', '.xxx.'], key: { x: PAL.white } },
+      { name: 'mark', rows: ['xxxxx', '.xxx.', '..x..'], key: { x: PAL.sky } },
+    ], 64);
+    const layer = gfx.layer(atlas, MAX_PARTS + 50, { layer: 2.5, name: 'hit-fx' });
+    const top = gfx.layer(atlas, 8, { layer: 3.6, name: 'player-mark' });
+    const parts = [], nums = [];
+    let tick = 0, kick = 0;
+    this.parts = parts;
+    ctx.api = Object.assign(ctx.api || {}, { fxInfo: () => ({ parts: parts.length, nums: nums.map((n) => [Math.round(n.x), Math.round(n.y), n.text]), sample: parts.slice(0, 3).map((q) => [Math.round(q.x), Math.round(q.y), q.size]) }), center: () => ({ ...gfx.center }) });
+
+    const burst = (x, y, n, speed, life, cols, size = 'd2') => {
+      for (let i = 0; i < n && parts.length < MAX_PARTS; i++) {
+        const a = (i / n) * Math.PI * 2 + ((tick * 0.7 + i * 1.3) % 1) * 0.6;
+        const v = speed * (0.6 + ((i * 37 + tick) % 7) / 10);
+        parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.8, age: 0, life: life + (i % 3), col: cols[i % cols.length], size });
+      }
+    };
+
+    ctx.enemies.onHit((e, dealt) => {
+      burst(e.x, e.y - 2, e.elite ? 8 : 6, 1.6, 9, ['white', 'yellow'], 'd4');
+      parts.push({ x: e.x, y: e.y, vx: 0, vy: 0, age: 0, life: 3, col: 'white', size: 'blob' });
+      if (dealt >= 1 && nums.length < MAX_NUMS) nums.push({ x: e.x + ((e.id * 7) % 13) - 6, y: e.y - 30, text: String(Math.round(dealt)), age: 0 });
+    });
+    ctx.enemies.onKill((e) => {
+      const big = e.elite || e.kind === 'queen' || e.kind === 'centipede';
+      burst(e.x, e.y, big ? 16 : 8, big ? 1.8 : 1.3, big ? 14 : 10, big ? ['orange', 'yellow', 'white'] : ['orange', 'white'], big ? 'big' : 'd4');
+      parts.push({ x: e.x, y: e.y, vx: 0, vy: 0, age: 0, life: 4, col: 'white', size: 'blob' });
+      parts.push({ x: e.x, y: e.y, vx: 0, vy: 0, age: 0, life: 9, col: 'orange', size: 'ring' });
+      if (big) { kick = SHAKE.length; events.log('kill-shake', { kind: e.kind }); }
+    });
+    ctx.fxShake = { get x() { return kick > 0 ? SHAKE[SHAKE.length - kick] : 0; } };
+
+    this.step = () => {
+      tick++;
+      let k = 0;
+      for (const p of parts) {
+        p.x += p.vx; p.y += p.vy; p.vx *= 0.9; p.vy *= 0.9; p.age++;
+        if (p.age < p.life) parts[k++] = p;
+      }
+      parts.length = k;
+      k = 0;
+      for (const n of nums) { n.age++; if (n.age < 36) nums[k++] = n; }
+      nums.length = k;
+      if (kick > 0) kick--;
+    };
+
+    gfx.onPlace(() => {
+      layer.begin();
+      const L = gfx.center.x - gfx.W / 2 - 8, R = gfx.center.x + gfx.W / 2 + 8;
+      const T = gfx.center.y - gfx.H / 2 - 8, B = gfx.center.y + gfx.H / 2 + 8;
+      for (const p of parts) if (p.x > L && p.x < R && p.y > T && p.y < B) layer.push(p.size, p.x, p.y, { tint: p.age > p.life * 0.6 ? TINT.red : TINT[p.col] });
+      layer.end();
+      // 로봇 머리 위 표식: 이펙트와 버그 무리 속에서도 내 위치를 알려 준다(가장 위 층)
+      top.begin();
+      const pl = ctx.player;
+      if (pl && !pl.dead) { top.push('pring', pl.x, pl.y + 4); top.push('mark', pl.x, pl.y - 26 - (Math.floor(tick / 10) % 2)); }
+      top.end();
+    });
+
+    gfx.onHud((h) => {
+      for (const n of nums) {
+        const s = gfx.worldToScreen(n.x, n.y - n.age * 0.6);
+        const w = n.text.length * 6;
+        h.save(); h.translate(Math.round(s.x - w), s.y - 6); h.scale(2, 2);
+        for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) drawText(h, n.text, dx, dy, PAL.ink);
+        drawText(h, n.text, 0, 0, n.age < 8 ? PAL.yellow : PAL.white);
+        h.restore();
+      }
+    }, () => (nums.length ? `n${tick}` : ''));
+  },
+
+  update(ctx) {
+    if (ctx.paused) return;
+    this.step();
+  },
+};

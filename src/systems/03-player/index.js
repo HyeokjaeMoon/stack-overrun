@@ -58,7 +58,7 @@ export default {
     };
     // 카메라가 따라가는 점: 평소엔 로봇, 맞은 직후에는 몇 픽셀 흔들린다
     const shake = () => { const i = ctx.time.frame - p.hitAt - 1; return i >= 0 && i < SHAKE.length ? SHAKE[i] : 0; };
-    const cameraTarget = { get x() { return p.x + shake(); }, get y() { return p.y; } };
+    const cameraTarget = { get x() { return p.x + shake() + (ctx.fxShake ? ctx.fxShake.x : 0); }, get y() { return p.y; } };
     ctx.player = p;
     gfx.followTarget = cameraTarget;
     if (gfx.calib) gfx.calib.visible = false; // 임시 보정 그림은 여기서 끝낸다

@@ -1,0 +1,16 @@
+{
+  "camera": "core",
+  "frames": 420,
+  "every": 20,
+  "stack": [["s01", "a01", "a01"], ["s07", "a13"]],
+  "keys": [
+    { "f": 200, "key": "KeyD", "down": true }, { "f": 240, "key": "KeyD", "down": false }
+  ],
+  "actions": [
+    { "f": 5, "call": ["giveBits", 40] },
+    { "f": 120, "call": ["openShop", "levelup"] },
+    { "f": 150, "click": "[data-cat=\"0\"]" },
+    { "f": 180, "click": "[data-offer=\"1\"]" },
+    { "f": 210, "click": "[data-act=\"continue\"]" }
+  ]
+}

@@ -18,6 +18,7 @@ import enemies from './04-enemies/index.js';
 import codeRuntime from './05-code-runtime/index.js';
 import codeEditor from './06-code-editor/index.js';
 import effects from './08-effects/index.js';
+import sound from './09-sound/index.js';
 
 export const SYSTEMS = [
   pixelRender,
@@ -27,4 +28,5 @@ export const SYSTEMS = [
   codeRuntime,
   codeEditor,
   effects,
+  sound,
 ];

@@ -29,10 +29,11 @@ function gpuFlags() {
   const common = [
     '--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--enable-unsafe-webgpu',
     '--disable-background-timer-throttling', '--autoplay-policy=no-user-gesture-required',
+    '--mute-audio', // 검사 중에는 사람 컴퓨터에서 소리가 나지 않게 한다
     // 측정할 때 모니터 주사율(60Hz)에 묶이지 않게 한다. 묶이면 p99가 예산 근처에서 흔들려 판정이 무의미해진다.
     '--disable-gpu-vsync', '--disable-frame-rate-limit',
   ];
-  if (args.software) return ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-gpu-vsync', '--disable-frame-rate-limit'];
+  if (args.software) return ['--mute-audio', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-gpu-vsync', '--disable-frame-rate-limit'];
   if (process.platform === 'win32') return [...common, '--use-angle=d3d11'];
   if (process.platform === 'darwin') return [...common, '--use-angle=metal'];
   return [...common, '--use-angle=vulkan', '--enable-features=Vulkan,VulkanFromANGLE'];

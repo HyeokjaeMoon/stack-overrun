@@ -1,0 +1,10 @@
+{
+  "camera": "horde",
+  "frames": 240,
+  "every": 10,
+  "stack": [["s01", "a01", "a01"], ["s07", "a13"], ["s01", "m01", "a02"]],
+  "keys": [
+    { "f": 60, "key": "KeyD", "down": true },
+    { "f": 140, "key": "KeyD", "down": false }
+  ]
+}

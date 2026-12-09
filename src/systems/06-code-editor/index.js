@@ -119,6 +119,7 @@ export default {
 
     ctx.api = Object.assign(ctx.api || {}, {
       openShop: (source) => actions.open(source),
+      giveXp: (n) => { run.xp += n; }, // 검사용: 경험치를 줘서 레벨업을 일으킨다
       giveBits: (n) => { run.bits += n; events.log('give-bits', { n }); },
       giveBlock: (id) => { shop.give(id); refresh(); },
       shopState: () => ({ phase: shop.phase, lines: shop.ids(), storage: shop.loose().map((b) => b.id), bits: run.bits, level: run.level }),

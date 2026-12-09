@@ -19,7 +19,9 @@ const RARS = ['N', 'R', 'E', 'L'];
 
 /* 레벨 k 가 되기 위한 데이터 조각(docs/balance/sim.py 와 같은 곡선. 7번에서 맞춘다) */
 export const XP_SCALE = 1.9;
-export const xpNeed = (k) => Math.round((6 + 4 * k ** 1.35) * XP_SCALE);
+/* 초반 레벨업을 앞당긴다(사람 플레이 후 '초반이 루즈하다'): 1~3 레벨은 필요 경험치를 깎는다 */
+const EARLY = [1, 0.5, 0.65, 0.8];
+export const xpNeed = (k) => Math.round((6 + 4 * k ** 1.35) * XP_SCALE * (EARLY[k] ?? 1));
 
 /* 등급 출현 확률(%): 0~5분 / 5~10분 / 10~15분 */
 export const oddsAt = (t) => (t < 300 ? [60, 28, 10, 2] : t < 600 ? [48, 30, 17, 5] : [38, 30, 22, 10]);

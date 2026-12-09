@@ -460,8 +460,8 @@ export function createEnemyWorld({ rng, events }) {
 
   /* 판이 시작할 때: 화면이 넓어 가장자리에서 오면 한참 걸리므로, 첫 무리 몇 개는 중간 거리에서 걸어 들어온다 */
   function openingGroups(p) {
-    for (let g = 0; g < 4; g++) {
-      const a = (g / 4) * Math.PI * 2 + rng.range(-0.4, 0.4);
+    for (let g = 0; g < 6; g++) {
+      const a = (g / 6) * Math.PI * 2 + rng.range(-0.4, 0.4);
       const ux = Math.cos(a), uy = Math.sin(a);
       for (let i = 0; i < 4; i++) world.spawn('ant', p.x + ux * (210 + i * 11), p.y + uy * (170 + i * 11));
     }
@@ -470,7 +470,9 @@ export function createEnemyWorld({ rng, events }) {
   function spawnTick(dt, p) {
     if (world.t <= dt) openingGroups(p);
     const wave = waveAt(world.t);
-    world.acc += (BASE.spawn0 + world.t * BASE.spawnK) * dt;
+    // 초반 2분은 더 빽빽하게(처음 2.1배 → 2분에 1배): 사람 플레이에서 초반이 루즈하다고 함
+    const early = 1 + 1.1 * Math.max(0, 1 - world.t / 120);
+    world.acc += (BASE.spawn0 + world.t * BASE.spawnK) * early * dt;
     while (world.acc >= 1) {
       const kind = pickKind(wave.mix);
       const q = ringPoint(p);

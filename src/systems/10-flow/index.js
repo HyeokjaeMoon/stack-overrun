@@ -55,6 +55,7 @@ const CSS = `
 #flow .new { color: #62e08a; }
 #flow .tut { position: absolute; left: 50%; top: 96px; transform: translateX(-50%); max-width: 2600px; padding: 20px 48px; background: rgba(5, 12, 9, .9); border: 4px solid #62e08a; font: 700 54px/72px MonaS12, sans-serif; text-align: center; pointer-events: none; display: none; white-space: pre-line; }
 #flow .tut.on { display: block; }
+#flow .tut.sim { font-size: 42px; line-height: 54px; top: 72px; padding: 8px 40px; }
 #flow .tut small { display: block; font: 400 33px/42px MonaS12, sans-serif; color: #8a93a2; }
 #flow .flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
 #flow .clock { position: absolute; left: 0; right: 0; top: 24px; text-align: center; font: 700 48px/60px MonaS12, sans-serif; color: #f4f6f8; text-shadow: 3px 3px 0 #000; pointer-events: none; display: none; }
@@ -113,7 +114,7 @@ export default {
       flow.state = s; ctx.flowHold = s !== 'play'; origLogSafe('flow-screen', { screen: s });
       open(s); clock.classList.toggle('on', s === 'play');
       ctx.gfx.setZoom(s === 'play' ? settings.size / 10 : 1); // 메뉴 화면은 늘 꽉 차게, 그래픽 크기는 플레이 중에만
-      if (typeof tut !== 'undefined') tutEl.classList.toggle('on', tut.on && s === 'play');
+      if (typeof tut !== 'undefined') tutEl.classList.toggle('on', (tut.on || sim.on) && s === 'play');
       const hud = document.getElementById('ui'); if (hud) hud.style.visibility = s === 'play' ? '' : 'hidden'; // 메인·결과 화면 뒤에 게임 HUD 를 숨김
       ctx.gfx.markHud?.();
     };
@@ -124,6 +125,7 @@ export default {
     const buildMenu = () => {
       menu.innerHTML = `<div class="panel"><h1>STACK OVERRUN</h1><div class="sub">낡은 컴퓨터 속, 15분의 버그 소탕</div>
         <div class="btn" data-flow="start">시작 <small>(Enter)</small></div>
+        <div class="btn" data-flow="sim">시뮬레이션 <small>모든 블록으로 덱 짜 보기</small></div>
         <div class="btn" data-flow="tutorial">튜토리얼 <small>해 보면서 배우기</small></div>
         <div class="btn" data-flow="collection">컬렉션 <small>${collection.size} / ${BLOCKS.length}</small></div>
         <div class="btn" data-flow="settings">환경설정</div>
@@ -204,6 +206,7 @@ export default {
       if (k === 'setback') { this.leaveSettings(); return; }
       if (k === 'start') startBoot();
       else if (k === 'tutorial') startTutorial();
+      else if (k === 'sim') startSim();
       else if (k === 'collection') { buildCollection(); setState('collection'); }
       else if (k === 'back') { buildMenu(); setState('menu'); }
       else if (k === 'resume') setState('play');
@@ -224,12 +227,19 @@ export default {
       ['튜토리얼 끝! 잠시 뒤 메인 화면으로 돌아갑니다', '메인 화면의 시작으로 진짜 한 판을 해 보세요'],
     ];
     const showTut = () => { const [a, b] = STEPS[tut.step]; tutEl.innerHTML = `${a}${b ? `<small>${b}</small>` : ''}`; tutEl.classList.add('on'); origLog('tutorial-step', { step: tut.step }); };
+    const sim = { on: false };
+    const startSim = () => {
+      sim.on = true; player.god = true; ctx.api.sandbox(true); setState('play');
+      tutEl.innerHTML = '시뮬레이션 · Tab 으로 조립판, 오른쪽 블록 창고에서 담기<small>쓰러지지 않습니다 · Esc 로 메인 화면</small>'; tutEl.classList.add('on', 'sim');
+      origLog('sim-start', {});
+    };
     const startTutorial = () => {
       Object.assign(tut, { on: true, step: 0, x0: player.x, y0: player.y, bought: false, hold: 0, k0: kills });
       player.god = true; kills = 0; setState('play'); showTut(); origLog('tutorial-start', {});
     };
-    this.tut = tut;
+    this.tut = tut; this.sim = sim;
     this.tutTick = () => {
+      if (sim.on) tutEl.style.display = ctx.api.shopState?.().phase ? 'none' : ''; // 조립판이 열리면 안내를 가린다
       if (!tut.on) return;
       player.hp = player.maxHp; player.invuln = 30; // 튜토리얼에서는 맞지 않는다
       const ph = ctx.api.shopState?.().phase || null;
@@ -247,7 +257,8 @@ export default {
     };
 
     // ── 시작 상태 ──
-    if (params.has('tutorial')) startTutorial();
+    if (params.has('sim')) startSim();
+    else if (params.has('tutorial')) startTutorial();
     else if (params.has('autostart')) startBoot();
     else if (forced === 'menu' || (!direct && forced !== 'play')) { setState('menu'); }
     else setState('play');
@@ -330,6 +341,7 @@ export default {
     this.tutTick();
     if (this.flow.state !== 'play') return;
     this.clock.textContent = mmss(enemies.t);
+    if (this.sim.on) { player.hp = player.maxHp; player.invuln = 30; return; } // 시뮬레이션에는 끝 조건이 없다
     if (this.tut.on) return; // 튜토리얼에는 끝 조건이 없다
     if (!enemies.spawning) return; // 비평용 고정 장면에서는 끝 조건을 보지 않는다
     if (input.justPressed('Escape') && !ctx.capture) { this.pauseOn(); return; }

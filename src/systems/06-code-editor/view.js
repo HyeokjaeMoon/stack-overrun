@@ -1,7 +1,7 @@
 /* 상점·조립판 화면의 DOM. 글꼴은 Mona S(src/fonts/).
  * 규칙은 src/rules/shop.js 가 갖고, 여기서는 상태를 그리고 클릭·끌기를 규칙 호출로 바꾼다.
  * 상점(종류 2택, 블록 3택)은 고르는 것만 크게 보이고, 조립판은 블록을 원하는 곳에 놓고 선으로 잇는다. */
-import { BY_ID, CATS, RARITY } from '../../blocks/table.js';
+import { BLOCKS, BY_ID, CATS, RARITY } from '../../blocks/table.js';
 import { compileLine, linePeriod, memoryOf, whyUnused, MEMORY, MAX_LINES } from '../../rules/stack.js';
 import { STORAGE, REROLL_PRICE, PRICE_GROWTH, NODE_W, NODE_H, BOARD_W, BOARD_H, CHAR_X, CHAR_Y, START_X, START_YS } from '../../rules/shop.js';
 import { PAL } from '../01-pixel-render/palette.js';
@@ -257,8 +257,9 @@ export function createView({ root, shop, run, events, actions }) {
         const d = wirePath(p.x + NODE_W, p.y + NODE_H / 2, n.x, n.y + NODE_H / 2);
         path(d, 'wireBack');
         path(d, info ? 'wire' : 'wire dead');
+        path(d, 'wirehit').dataset.cut = String(n.key); // 선 자체를 눌러도 끊긴다(아무것도 고르지 않았을 때)
         const m = mid(p, n);
-        const cut = at(el('div', 'cut', '✕'), m.x - 20, m.y - 20);
+        const cut = at(el('div', 'cut', '✕'), m.x - 28, m.y - 28);
         cut.dataset.cut = String(n.key);
         cut.title = '선 끊기';
         board.append(cut);
@@ -342,6 +343,24 @@ export function createView({ root, shop, run, events, actions }) {
     detail.append(el('div', `line ${why ? 'badText' : 'how'}`, why || CAT_HOW[b.cat]));
   }
 
+  let palCat = 'start';
+  /* 시뮬레이션 전용 블록 창고: 92개 전부를 눌러서 보관함에 담는다(돈 0) */
+  function renderPalette() {
+    const box = el('div', 'palette');
+    box.append(el('div', 'palTitle', '블록 창고', el('small', '', '눌러서 보관함에 담고, 보관함에서 판에 끌어 놓기')));
+    const tabs = el('div', 'palTabs');
+    for (const [k, c] of Object.entries(CATS)) { const t = el('div', `palTab c-${k}${k === palCat ? ' on' : ''}`, c.name); t.dataset.palCat = k; tabs.append(t); }
+    box.append(tabs);
+    const list = el('div', 'palList');
+    for (const b of BLOCKS.filter((x) => x.cat === palCat)) {
+      const row = el('div', `palRow c-${b.cat}`, el('b', '', b.name), el('i', '', RARITY[b.rar].name), el('span', '', b.desc));
+      row.dataset.pal = b.id;
+      list.append(row);
+    }
+    box.append(list);
+    modal.append(box);
+  }
+
   function renderEditor() {
     header(shop.phase === 'place' ? '산 블록 붙이기' : '블록 조립판');
     const how = el('div', 'howto',
@@ -355,6 +374,7 @@ export function createView({ root, shop, run, events, actions }) {
     modal.append(how, btns);
     renderBoard();
     renderTray();
+    if (shop.sandbox && shop.phase === 'stack') renderPalette();
     detail = el('div', 'detail');
     modal.append(detail);
   }
@@ -414,10 +434,15 @@ export function createView({ root, shop, run, events, actions }) {
       drag = { key: +port.dataset.port, mode: 'wire', x: e.clientX, y: e.clientY, line: null };
       return;
     }
+    const palTab = e.target.closest('[data-pal-cat]');
+    if (palTab) { palCat = palTab.dataset.palCat; events.log('ui-click', { target: `palcat:${palCat}` }); render(); return; }
+    const palRow = e.target.closest('[data-pal]');
+    if (palRow) { events.log('ui-click', { target: `pal:${palRow.dataset.pal}` }); actions.give(palRow.dataset.pal); return; }
     const cut = e.target.closest('[data-cut]');
     if (cut) {
       const child = +cut.dataset.cut;
       const insert = selected != null && cut.classList.contains('can');
+      if (selected != null && !insert && cut.classList.contains('wirehit')) return; // 고른 블록이 있으면 선 클릭은 무시
       events.log('ui-click', { target: insert ? 'wire-plus' : 'wire-cut' });
       edit(insert ? { type: 'insert', key: selected, child } : { type: 'unlink', key: child });
       return;

@@ -1,0 +1,10 @@
+{
+  "camera": "core",
+  "frames": 40,
+  "every": 10,
+  "keys": [],
+  "actions": [
+    { "f": 3, "call": ["shopAct", "openStack"] },
+    { "f": 15, "click": ".cut[data-cut]" }
+  ]
+}

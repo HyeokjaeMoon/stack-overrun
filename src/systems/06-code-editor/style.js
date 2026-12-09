@@ -140,7 +140,21 @@ ${shapes('.body', 112, 28)}
 #ui .node.can { filter: drop-shadow(0 0 0 #5cff7a) drop-shadow(6px 0 0 #5cff7a) drop-shadow(-6px 0 0 #5cff7a) drop-shadow(0 6px 0 #5cff7a) drop-shadow(0 -6px 0 #5cff7a); cursor: pointer; z-index: 3; }
 #ui .node.picked { filter: drop-shadow(6px 0 0 #fff2b0) drop-shadow(-6px 0 0 #fff2b0) drop-shadow(0 6px 0 #fff2b0) drop-shadow(0 -6px 0 #fff2b0); z-index: 3; }
 #ui .node.over { filter: drop-shadow(6px 0 0 #fff) drop-shadow(-6px 0 0 #fff) drop-shadow(0 6px 0 #fff) drop-shadow(0 -6px 0 #fff); }
-#ui .cut { position: absolute; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; background: #1a1d24; border: 4px solid #f2c23a; color: #ff9a9a; cursor: pointer; opacity: 0; z-index: 4; line-height: 40px; }
+#ui .palette { position: absolute; right: 48px; top: 168px; width: 800px; height: 1400px; background: rgba(8, 11, 16, .96); border: 4px solid #f2c23a; z-index: 6; display: flex; flex-direction: column; pointer-events: auto; }
+#ui .palTitle { padding: 8px 24px; font: 700 42px/56px MonaS12, system-ui; color: #fff2b0; }
+#ui .palTitle small { display: block; font: 400 27px/36px MonaS12, system-ui; color: #9aa3b0; }
+#ui .palTabs { display: flex; gap: 8px; padding: 0 16px 8px; }
+#ui .palTab { flex: 1; text-align: center; padding: 4px 0; background: var(--cat); color: #fff; cursor: pointer; opacity: .55; border: 4px solid #0d0f14; }
+#ui .palTab.on { opacity: 1; border-color: var(--lite); }
+#ui .palList { flex: 1; overflow-y: auto; padding: 0 16px 16px; pointer-events: auto; }
+#ui .palRow { padding: 6px 16px; margin-bottom: 8px; background: #161b26; border-left: 12px solid var(--cat); cursor: pointer; line-height: 40px; }
+#ui .palRow:hover { background: #222a3a; }
+#ui .palRow b { color: var(--lite); margin-right: 16px; font-size: 33px; }
+#ui .palRow i { font-style: normal; color: #48e0ff; margin-right: 16px; font-size: 27px; }
+#ui .palRow span { display: block; color: #c8d2dc; font-size: 27px; line-height: 36px; }
+#ui .wirehit { fill: none; stroke: transparent; stroke-width: 44px; pointer-events: stroke; cursor: pointer; }
+#ui .wirehit:hover { stroke: rgba(255, 154, 154, .25); }
+#ui .cut { position: absolute; width: 56px; height: 56px; display: flex; align-items: center; justify-content: center; background: #1a1d24; border: 4px solid #f2c23a; color: #ff9a9a; cursor: pointer; opacity: .55; z-index: 4; line-height: 48px; font-size: 33px; }
 #ui .cut:hover { opacity: 1; }
 #ui .cut.can { opacity: 1; background: #1d7a3c; border-color: #5cff7a; color: #fff; font-size: 45px; font-weight: 700; }
 #ui .cut.over { opacity: 1; background: #fff; color: #0d0f14; }

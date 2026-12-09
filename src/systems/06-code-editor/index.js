@@ -49,6 +49,7 @@ export default {
       close: act(() => { view.clearSelection(); shop.close(); }, 'close'),
       edit: act((op) => shop.apply(op), 'edit'),
       openStack: act(() => { shop.sync(rt.stackLines()); view.clearSelection(); shop.openStack(); }, 'openStack'),
+      give: act((id) => { if (!shop.give(id, 0)) { shop.message = 'storage-full'; events.log('buy-rejected', { block: id, reason: 'storage-full' }); shop.version++; } else events.log('sandbox-give', { block: id }); }),
       open: act((source) => { shop.sync(rt.stackLines()); view.clearSelection(); shop.open(source); }),
     };
     const view = createView({ root, shop, run, events, actions });
@@ -110,6 +111,7 @@ export default {
 
     ctx.api = Object.assign(ctx.api || {}, {
       openShop: (source) => actions.open(source),
+      sandbox: (on) => { shop.sandbox = !!on; refresh(); }, // 시뮬레이션: 블록 창고를 연다
       giveXp: (n) => { run.xp += n; }, // 검사용: 경험치를 줘서 레벨업을 일으킨다
       giveBits: (n) => { run.bits += n; events.log('give-bits', { n }); },
       giveBlock: (id) => { shop.give(id); refresh(); },

@@ -1,0 +1,11 @@
+{
+  "camera": "core",
+  "frames": 90,
+  "every": 3,
+  "keys": [],
+  "actions": [
+    { "f": 5, "call": ["giveBits", 100] },
+    { "f": 6, "call": ["openShop", "levelup"] },
+    { "f": 40, "click": "[data-cat=\"0\"]" }
+  ]
+}

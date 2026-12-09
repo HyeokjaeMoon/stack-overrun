@@ -359,17 +359,22 @@ export function createView({ root, shop, run, events, actions }) {
     modal.append(detail);
   }
 
+  let wasOpen = false, lastPhase = null;
   function render() {
     demoStop();
     root.querySelector('.modal')?.remove();
     modal = board = detail = svg = viewport = host = null;
     root.classList.toggle('open', !!shop.phase);
-    if (!shop.phase) { selected = null; return; }
+    if (!shop.phase) { selected = null; wasOpen = false; lastPhase = null; return; }
     if (selected != null && !shop.node(selected)) selected = null;
     // 방금 산 블록은 바로 골라 둔다: 초록 자리를 한 번 누르면 붙는다
     if (shop.phase === 'place' && shop.justBought != null) selected = shop.justBought;
 
     modal = el('div', 'modal');
+    // 열릴 때는 어둡게 번지며 카드가 아래에서 올라오고, 종류→블록 단계가 바뀔 때는 카드만 다시 올라온다
+    if (!wasOpen) modal.classList.add('enter');
+    else if (shop.phase !== lastPhase && (shop.phase === 'category' || shop.phase === 'offer')) modal.classList.add('swap');
+    wasOpen = true; lastPhase = shop.phase;
     root.append(modal);
     host = modal;
     if (shop.phase === 'category' || shop.phase === 'offer') { host = el('div', 'stage'); modal.append(host); renderShop(); modal.addEventListener('pointerdown', onCard); return; }

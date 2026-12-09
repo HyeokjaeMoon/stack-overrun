@@ -32,6 +32,12 @@ export const CSS = `
 #ui .icon { display: inline-block; flex: none; line-height: 0; }
 #ui .px { display: inline-block; white-space: nowrap; }
 #ui .modal { position: absolute; inset: 0; pointer-events: auto; background-color: #07090d; background-size: 3840px 2160px; }
+@keyframes uiFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes uiRise { from { opacity: 0; transform: translateY(120px); } to { opacity: 1; transform: none; } }
+#ui .modal.enter { animation: uiFade .3s steps(5) both; }
+#ui .modal.enter .card, #ui .modal.swap .card { animation: uiRise .4s steps(6) both; }
+#ui .modal .card:nth-child(2) { animation-delay: .08s; }
+#ui .modal .card:nth-child(3) { animation-delay: .16s; }
 #ui .stage { position: absolute; left: 960px; top: 540px; width: 1920px; height: 1080px; }
 #ui .warnText { color: #ffd24a; }
 #ui .badText { color: #ff9a9a; }

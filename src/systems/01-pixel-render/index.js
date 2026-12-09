@@ -5,7 +5,8 @@
  * - 카메라 위치는 ctx.camera(프리셋 원근 카메라)의 x, z 를 정수로 반올림해 따라간다.
  *   그래서 카메라 프리셋 이름과 window.__game.setCamera 약속은 그대로다.
  * - 화면 UI 는 480x270 2D 캔버스(픽셀 글꼴)로 같은 타깃 위에 그린다.
- * - 화면에는 정수 배(1920x1080 이면 4배)로 최근접 확대하고, 남는 곳은 검은 띠로 둔다.
+ * - 화면에는 16:9 를 지키며 창에 꽉 차게 확대한다(1920x1080 이면 4배). 정수 배가 아닐 때도 픽셀 크기가
+ *   들쭉날쭉하지 않게, 픽셀 경계의 화면 1칸만 섞는다(정수 배에서는 최근접 확대와 똑같다). 남는 곳은 검은 띠.
  * 다른 시스템은 ctx.gfx 를 쓴다. */
 import { PAL } from './palette.js';
 import { buildAtlas, SpriteLayer, nearest, pixelCanvas } from './pixel.js';
@@ -24,7 +25,7 @@ export default {
     ctx.useFreeCamera = false;
 
     const rt = new THREE.WebGLRenderTarget(W, H, {
-      minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter,
+      minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter,
       generateMipmaps: false, depthBuffer: true, samples: 0,
     });
     rt.texture.colorSpace = THREE.NoColorSpace;
@@ -47,7 +48,21 @@ export default {
     const blitScene = new THREE.Scene();
     const blitCam = new THREE.OrthographicCamera(-1, 1, 1, -1, -1, 1);
     blitScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2),
-      new THREE.MeshBasicMaterial({ map: rt.texture, depthTest: false, depthWrite: false })));
+      new THREE.ShaderMaterial({
+        depthTest: false, depthWrite: false,
+        uniforms: { map: { value: rt.texture }, size: { value: new THREE.Vector2(W, H) }, scale: { value: 4 } },
+        vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+        fragmentShader: `
+          uniform sampler2D map; uniform vec2 size; uniform float scale; varying vec2 vUv;
+          void main() {
+            vec2 p = vUv * size;
+            vec2 d = fract(p) - 0.5;
+            float flatPart = 0.5 - 0.5 / scale;
+            vec2 f = (d - clamp(d, -flatPart, flatPart)) * scale + 0.5;
+            gl_FragColor = texture2D(map, (floor(p) + f) / size);
+          }`,
+      })));
+    const blitMat = blitScene.children[0].material;
 
     const view = { scale: 4, x: 0, y: 0, w: W * 4, h: H * 4, bufW: 1, bufH: 1, dpr: 1 };
     function resize() {
@@ -55,8 +70,10 @@ export default {
       const bw = Math.max(1, Math.floor(innerWidth * dpr)), bh = Math.max(1, Math.floor(innerHeight * dpr));
       renderer.setPixelRatio(1);
       renderer.setSize(bw, bh, false);
-      const s = Math.max(1, Math.floor(Math.min(bw / W, bh / H)));
-      Object.assign(view, { scale: s, w: W * s, h: H * s, x: Math.floor((bw - W * s) / 2), y: Math.floor((bh - H * s) / 2), bufW: bw, bufH: bh, dpr });
+      const s = Math.max(1, Math.min(bw / W, bh / H));
+      const w = Math.round(W * s), h = Math.round(H * s);
+      blitMat.uniforms.scale.value = s;
+      Object.assign(view, { scale: s, w, h, x: Math.floor((bw - w) / 2), y: Math.floor((bh - h) / 2), bufW: bw, bufH: bh, dpr });
     }
     addEventListener('resize', resize);
     resize();

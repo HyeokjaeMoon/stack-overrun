@@ -113,3 +113,5 @@ CLAUDE.md 의 "비평 루프" 절차를 따른다. 비평가는 결과물만 보
 폰트는 https://github.com/MonadABXY/mona-font 이폰트를 사용해줘. mona s로
 
 깃허브에 올려서 페이지로 만들면 해볼게
+
+화면이 왜 이렇게 작아?

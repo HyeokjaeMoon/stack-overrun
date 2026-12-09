@@ -1,0 +1,10 @@
+{
+  "camera": "core",
+  "frames": 30,
+  "every": 10,
+  "keys": [],
+  "actions": [
+    { "f": 3, "call": ["shopAct", "openStack"] },
+    { "f": 10, "hover": ".node" }
+  ]
+}

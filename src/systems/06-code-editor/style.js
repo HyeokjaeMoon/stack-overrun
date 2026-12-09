@@ -104,7 +104,7 @@ ${shapes('.body', 112, 28)}
 #ui .btn.go { background: #1d7a3c; border-bottom-color: #0f3f20; font-weight: 700; }
 
 /* ───── 조립판 ───── */
-#ui .howto { position: absolute; left: 40px; right: 40px; top: 108px; display: flex; gap: 96px; white-space: nowrap; color: #c8d2dc; }
+#ui .howto { position: absolute; left: 40px; right: 40px; top: 92px; display: flex; gap: 96px; white-space: nowrap; color: #c8d2dc; }
 #ui .howto b { display: inline-block; width: 44px; text-align: center; margin-right: 12px; background: #48e0ff; color: #0d0f14; }
 #ui .viewport { position: absolute; left: 40px; right: 40px; top: 156px; bottom: 332px; overflow: hidden; background: #08100c; cursor: grab;
   box-shadow: 0 0 0 4px #0d0f14, 0 0 0 12px #9a6a14, 0 0 0 16px #f2c23a, 0 0 0 20px #0d0f14; }
@@ -156,7 +156,7 @@ ${shapes('.body', 112, 28)}
 #ui .sell { position: absolute; left: 1612px; top: 0; width: 228px; height: 112px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 0 8px; background: #3a1418; border: 4px solid #a02030; color: #ff9a9a; cursor: pointer; }
 #ui .sell.over { background: #7a2430; color: #fff; }
 #ui .detail { position: absolute; left: 40px; right: 40px; bottom: 16px; height: 148px; background: #11151e; border: 4px solid #2b303a; padding: 4px 24px; overflow: hidden; }
-#ui .detail .line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 55px; }
+#ui .detail .line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 42px; }
 #ui .detail .head { display: flex; align-items: center; gap: 16px; color: #fff2b0; }
 #ui .detail .head .meta { color: #48e0ff; }
 #ui .detail .how { color: #9aa3b0; }

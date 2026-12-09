@@ -1,0 +1,8 @@
+{
+  "camera": "core",
+  "frames": 150,
+  "every": 1,
+  "stack": [["s01", "a01"]],
+  "actions": [{ "f": 0, "call": ["keepBig"] }],
+  "keys": []
+}

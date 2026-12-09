@@ -25,22 +25,23 @@ export default {
       { name: 'big', rows: ['.xxx.', 'xxxxx', 'xxxxx', 'xxxxx', '.xxx.'], key: { x: PAL.white } },
       { name: 'mark', rows: ['xxxxx', '.xxx.', '..x..'], key: { x: PAL.sky } },
     ], 64);
-    const layer = gfx.layer(atlas, MAX_PARTS + 50, { layer: 2.5, name: 'hit-fx' });
+    const layer = gfx.layer(atlas, MAX_PARTS + 50, { layer: 2.8, name: 'hit-fx' });
     const top = gfx.layer(atlas, 8, { layer: 3.6, name: 'player-mark' });
-    const parts = [], nums = [];
+    const parts = [], nums = [], bars = new Map();
     let tick = 0, kick = 0;
     this.parts = parts;
-    ctx.api = Object.assign(ctx.api || {}, { fxInfo: () => ({ parts: parts.length, nums: nums.map((n) => [Math.round(n.x), Math.round(n.y), n.text]), sample: parts.slice(0, 3).map((q) => [Math.round(q.x), Math.round(q.y), q.size]) }), center: () => ({ ...gfx.center }) });
+    ctx.api = Object.assign(ctx.api || {}, { fxInfo: () => ({ parts: parts.length, nums: nums.map((n) => [Math.round(n.x), Math.round(n.y), n.text]), sample: parts.slice(0, 3).map((q) => [Math.round(q.x), Math.round(q.y), q.size]) }), center: () => ({ ...gfx.center }), keepBig: () => { for (const e of ctx.enemies.list) if (!e.elite && e.kind !== 'centipede' && e.kind !== 'queen') e.dead = true; ctx.enemies.list.splice(0, ctx.enemies.list.length, ...ctx.enemies.list.filter((e) => !e.dead)); } });
 
-    const burst = (x, y, n, speed, life, cols, size = 'd2') => {
+    const burst = (x, y, n, speed, life, cols, size = 'd2', to = parts) => {
       for (let i = 0; i < n && parts.length < MAX_PARTS; i++) {
         const a = (i / n) * Math.PI * 2 + ((tick * 0.7 + i * 1.3) % 1) * 0.6;
         const v = speed * (0.6 + ((i * 37 + tick) % 7) / 10);
-        parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.8, age: 0, life: life + (i % 3), col: cols[i % cols.length], size });
+        to.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.8, age: 0, life: life + (i % 3), col: cols[i % cols.length], size });
       }
     };
 
     ctx.enemies.onHit((e, dealt) => {
+      if (e.elite || e.kind === 'centipede') bars.set(e, 100);
       burst(e.x, e.y - 2, e.elite ? 8 : 6, 1.6, 9, ['white', 'yellow'], 'd4');
       parts.push({ x: e.x, y: e.y, vx: 0, vy: 0, age: 0, life: 3, col: 'white', size: 'blob' });
       if (dealt >= 1 && nums.length < MAX_NUMS) nums.push({ x: e.x + ((e.id * 7) % 13) - 6, y: e.y - 30, text: String(Math.round(dealt)), age: 0 });
@@ -63,6 +64,7 @@ export default {
       }
       parts.length = k;
       k = 0;
+      for (const [e, t] of bars) { if (t <= 1 || e.dead) bars.delete(e); else bars.set(e, t - 1); }
       for (const n of nums) { n.age++; if (n.age < 36) nums[k++] = n; }
       nums.length = k;
       if (kick > 0) kick--;
@@ -82,6 +84,14 @@ export default {
     });
 
     gfx.onHud((h) => {
+      // 큰 버그 체력 막대: 맞은 뒤 1.5초 동안 머리 위에 나온다(검은 틀, 붉은 칸, 줄어든 만큼 어두운 칸)
+      for (const e of bars.keys()) {
+        const s = gfx.worldToScreen(e.x, e.y - e.r - 12);
+        const w = 26, x = Math.round(s.x - w / 2), y = s.y;
+        h.fillStyle = PAL.ink; h.fillRect(x - 1, y - 1, w + 2, 5);
+        h.fillStyle = '#5a1a1a'; h.fillRect(x, y, w, 3);
+        h.fillStyle = PAL.red || '#ff4a4a'; h.fillRect(x, y, Math.max(1, Math.round(w * Math.max(0, e.hp) / e.maxHp)), 3);
+      }
       for (const n of nums) {
         const s = gfx.worldToScreen(n.x, n.y - n.age * 0.6);
         const w = n.text.length * 6;
@@ -90,7 +100,7 @@ export default {
         drawText(h, n.text, 0, 0, n.age < 8 ? PAL.yellow : PAL.white);
         h.restore();
       }
-    }, () => (nums.length ? `n${tick}` : ''));
+    }, () => (nums.length || bars.size ? `n${tick}` : ''));
   },
 
   update(ctx) {

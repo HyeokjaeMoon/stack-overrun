@@ -101,6 +101,12 @@ export function createEnemyWorld({ rng, events }) {
       const dealt = ignoreArmor ? amount : Math.max(amount * 0.25, amount - e.armor);
       e.hp -= dealt;
       e.flash = 1; // 번쩍임은 1프레임
+      if (!e.dead && e.hp > 0 && e.kind !== 'queen') { // 맞으면 쏜 쪽 반대로 밀려난다(큰 버그일수록 덜)
+        const dx = e.x - world.focus.x, dy = e.y - world.focus.y, d = Math.hypot(dx, dy) || 1;
+        const k = e.kind === 'centipede' ? 1.2 : e.elite ? 3.5 : 5;
+        e.kx += (dx / d) * k; e.ky += (dy / d) * k;
+        if (e.kind !== 'centipede') world.slow(e, 0.95, 0.08); // 맞는 순간 잠깐 멈칫(히트스톱)
+      }
       for (const fn of hitListeners) fn(e, dealt, source);
       onDealt?.(dealt); // 처치 기록보다 먼저 남긴다
       if (e.hp <= 0) {

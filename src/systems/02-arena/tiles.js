@@ -267,10 +267,21 @@ export const ZONES = [
   { id: 'sector', name: '손상된 섹터', paint: sector, hot: '#8a3aa0' },
 ];
 
+const BG_SAT = 0.75, BG_LIGHT = 0.85; // 채도 25%·명도 15% 낮춤(너무 낮추면 구역 색 구별이 약해짐)
+
 export function paintZone(zone, rand) {
   const base = pixelCanvas(TILE, TILE), glow = pixelCanvas(TILE, TILE);
   glow.g.fillStyle = '#000000'; glow.g.fillRect(0, 0, TILE, TILE);
   zone.paint(base.g, rand, glow.g);
+  // 가시성 리포트 1순위: 배경 선·칩의 채도와 명도를 낮춰 벌레·탄·로봇과 시선을 다투지 않게 한다.
+  const img = base.g.getImageData(0, 0, TILE, TILE), d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const gray = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11;
+    d[i] = (gray + (d[i] - gray) * BG_SAT) * BG_LIGHT;
+    d[i + 1] = (gray + (d[i + 1] - gray) * BG_SAT) * BG_LIGHT;
+    d[i + 2] = (gray + (d[i + 2] - gray) * BG_SAT) * BG_LIGHT;
+  }
+  base.g.putImageData(img, 0, 0);
   return { base: base.canvas, glow: glow.canvas };
 }
 

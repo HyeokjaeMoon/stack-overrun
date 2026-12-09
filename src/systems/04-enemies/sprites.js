@@ -322,5 +322,7 @@ export function bugSprites() {
   }
   list.push({ name: 'pop-0', rows: ['w...w', '.w.w.', '..r..', '.w.w.', 'w...w'], key: { w: '#ffffff', r: '#ff4a6a' } });
   list.push({ name: 'pop-1', rows: ['r.....r', '.......', '.......', '.......', 'r.....r'], key: { r: '#ff4a6a' } });
+  // 가시성 리포트 3순위: 몸 스프라이트마다 1px 어두운 테두리(효과 그림은 제외)
+  for (const s of list) if (/^(ant|beetle|fly|wasp|pede)/.test(s.name) && !s.name.includes('-b')) s.outline = INK;
   return list;
 }

@@ -103,8 +103,9 @@ export function createEnemyWorld({ rng, events }) {
       e.flash = 1; // 번쩍임은 1프레임
       if (!e.dead && e.hp > 0 && e.kind !== 'queen') { // 맞으면 쏜 쪽 반대로 밀려난다(큰 버그일수록 덜)
         const dx = e.x - world.focus.x, dy = e.y - world.focus.y, d = Math.hypot(dx, dy) || 1;
-        const k = e.kind === 'centipede' ? 1.2 : e.elite ? 3.5 : 5;
+        const k = e.kind === 'centipede' ? 1.6 : e.elite ? 5 : 5;
         e.kx += (dx / d) * k; e.ky += (dy / d) * k;
+        e.x += (dx / d) * k * 1.2; e.y += (dy / d) * k * 1.2; // 맞은 순간 바로 한 걸음 밀린다
         if (e.kind !== 'centipede') world.slow(e, 0.95, 0.08); // 맞는 순간 잠깐 멈칫(히트스톱)
       }
       for (const fn of hitListeners) fn(e, dealt, source);

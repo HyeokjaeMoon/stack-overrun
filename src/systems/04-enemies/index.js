@@ -101,6 +101,7 @@ export default {
 
   update(ctx, dt) {
     this.tick++;
+    if (ctx.hitStop > 0) { ctx.hitStop--; for (const e of this.world.list) if (e.flash > 0) e.flash--; return; } // 큰 버그를 맞힌 순간 2틱 멈칫(히트스톱)
     this.world.update(dt, ctx.player);
     if (this.world.spawning) ctx.run.t = this.world.t;
   },

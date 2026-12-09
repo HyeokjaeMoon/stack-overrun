@@ -5,7 +5,7 @@ import { PAL, rgb } from '../01-pixel-render/palette.js';
 import { drawText } from '../01-pixel-render/font.js';
 
 const MAX_PARTS = 900, MAX_NUMS = 28;
-const SHAKE = [4, -4, 3, -3, 2, -2, 1, -1];
+const SHAKE = [4, 4, -3, -3, 3, 3, -2, -2, 1, 1, -1, 0];
 const hex = (h) => [...rgb(h).map((v) => v / 255), 1];
 const TINT = { white: hex(PAL.white), yellow: hex(PAL.yellow), orange: hex('#ff8a3a'), red: hex('#ff4a4a'), green: hex(PAL.green) };
 
@@ -41,19 +41,18 @@ export default {
     };
 
     ctx.enemies.onHit((e, dealt) => {
-      if (e.elite || e.kind === 'centipede') bars.set(e, 100);
+      if (e.elite || e.kind === 'centipede') { bars.set(e, { t: 130, prev: e.hp + dealt, at: tick }); if (dealt >= 1) { kick = SHAKE.length; ctx.hitStop = 2; kick = SHAKE.length + 1; } }
       burst(e.x, e.y - 2, e.elite ? 8 : 6, 1.6, 9, ['white', 'yellow'], 'd4');
-      parts.push({ x: e.x, y: e.y, vx: 0, vy: 0, age: 0, life: 3, col: 'white', size: 'blob' });
-      if (dealt >= 1 && nums.length < MAX_NUMS) nums.push({ x: e.x + ((e.id * 7) % 13) - 6, y: e.y - 30, text: String(Math.round(dealt)), age: 0 });
+      if (dealt >= 1 && nums.length < MAX_NUMS) nums.push({ x: e.x + ((e.id * 7) % 13) - 6, y: e.y - (e.elite ? e.r + 24 : 30), text: String(Math.round(dealt)), age: 0 });
     });
     ctx.enemies.onKill((e) => {
       const big = e.elite || e.kind === 'queen' || e.kind === 'centipede';
       burst(e.x, e.y, big ? 16 : 8, big ? 1.8 : 1.3, big ? 14 : 10, big ? ['orange', 'yellow', 'white'] : ['orange', 'white'], big ? 'big' : 'd4');
       parts.push({ x: e.x, y: e.y, vx: 0, vy: 0, age: 0, life: 4, col: 'white', size: 'blob' });
       parts.push({ x: e.x, y: e.y, vx: 0, vy: 0, age: 0, life: 9, col: 'orange', size: 'ring' });
-      if (big) { kick = SHAKE.length; events.log('kill-shake', { kind: e.kind }); }
+      if (big) { kick = SHAKE.length + 1; events.log('kill-shake', { kind: e.kind }); }
     });
-    ctx.fxShake = { get x() { return kick > 0 ? SHAKE[SHAKE.length - kick] : 0; } };
+    ctx.fxShake = { get x() { return kick > 0 ? SHAKE[Math.min(SHAKE.length, kick + 4) - 1 - 0] * 0 + SHAKE[SHAKE.length - Math.min(kick, SHAKE.length)] : 0; } };
 
     this.step = () => {
       tick++;
@@ -64,7 +63,7 @@ export default {
       }
       parts.length = k;
       k = 0;
-      for (const [e, t] of bars) { if (t <= 1 || e.dead) bars.delete(e); else bars.set(e, t - 1); }
+      for (const [e, b] of bars) { if (b.t <= 1 || e.dead) bars.delete(e); else b.t--; }
       for (const n of nums) { n.age++; if (n.age < 36) nums[k++] = n; }
       nums.length = k;
       if (kick > 0) kick--;
@@ -85,12 +84,16 @@ export default {
 
     gfx.onHud((h) => {
       // 큰 버그 체력 막대: 맞은 뒤 1.5초 동안 머리 위에 나온다(검은 틀, 붉은 칸, 줄어든 만큼 어두운 칸)
-      for (const e of bars.keys()) {
-        const s = gfx.worldToScreen(e.x, e.y - e.r - 12);
-        const w = 26, x = Math.round(s.x - w / 2), y = s.y;
+      for (const [e, b] of bars) {
+        const s = gfx.worldToScreen(e.x, e.y - e.r - 16);
+        const w = 40, x = Math.round(s.x - w / 2), y = s.y;
         h.fillStyle = PAL.ink; h.fillRect(x - 1, y - 1, w + 2, 5);
-        h.fillStyle = '#5a1a1a'; h.fillRect(x, y, w, 3);
-        h.fillStyle = PAL.red || '#ff4a4a'; h.fillRect(x, y, Math.max(1, Math.round(w * Math.max(0, e.hp) / e.maxHp)), 3);
+        h.fillStyle = '#9aa0b0'; h.fillRect(x, y, w, 3);
+        const cur = Math.max(1, Math.round(w * Math.max(0, e.hp) / e.maxHp));
+        const old = Math.max(cur + 2, Math.round(w * Math.min(e.maxHp, b.prev) / e.maxHp)); // 방금 잃은 만큼은 흰 칸(최소 2px)
+        if (tick - b.at < 60) { h.fillStyle = PAL.white; h.fillRect(x, y, Math.min(w, old), 3); }
+        h.fillStyle = PAL.red; h.fillRect(x, y, cur, 3);
+        h.fillStyle = PAL.ink; for (const q of [0.25, 0.5, 0.75]) h.fillRect(x + Math.round(w * q), y, 1, 3); // 4등분 눈금
       }
       for (const n of nums) {
         const s = gfx.worldToScreen(n.x, n.y - n.age * 0.6);

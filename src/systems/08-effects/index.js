@@ -43,7 +43,7 @@ export default {
     ctx.enemies.onHit((e, dealt) => {
       if (e.elite || e.kind === 'centipede') { bars.set(e, { t: 130, prev: e.hp + dealt, at: tick }); if (dealt >= 1) { kick = SHAKE.length; ctx.hitStop = 2; kick = SHAKE.length + 1; } }
       burst(e.x, e.y - 2, e.elite ? 8 : 6, 1.6, 9, ['white', 'yellow'], 'd4');
-      if (dealt >= 1 && nums.length < MAX_NUMS) nums.push({ x: e.x + ((e.id * 7) % 13) - 6, y: e.y - (e.elite ? e.r + 24 : 30), text: String(Math.round(dealt)), age: 0 });
+      if (dealt >= 1 && nums.length < MAX_NUMS && ctx.settings?.nums !== false) nums.push({ x: e.x + ((e.id * 7) % 13) - 6, y: e.y - (e.elite ? e.r + 24 : 30), text: String(Math.round(dealt)), age: 0 });
     });
     ctx.enemies.onKill((e) => {
       const big = e.elite || e.kind === 'queen' || e.kind === 'centipede';
@@ -52,7 +52,7 @@ export default {
       parts.push({ x: e.x, y: e.y, vx: 0, vy: 0, age: 0, life: 9, col: 'orange', size: 'ring' });
       if (big) { kick = SHAKE.length + 1; events.log('kill-shake', { kind: e.kind }); }
     });
-    ctx.fxShake = { get x() { return kick > 0 ? SHAKE[Math.min(SHAKE.length, kick + 4) - 1 - 0] * 0 + SHAKE[SHAKE.length - Math.min(kick, SHAKE.length)] : 0; } };
+    ctx.fxShake = { get x() { return kick > 0 && ctx.settings?.shake !== false ? SHAKE[Math.min(SHAKE.length, kick + 4) - 1 - 0] * 0 + SHAKE[SHAKE.length - Math.min(kick, SHAKE.length)] : 0; } };
 
     this.step = () => {
       tick++;

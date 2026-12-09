@@ -6,7 +6,7 @@ import { createSynth } from './synth.js';
 const MAP = {
   cast: 'cast', hit: 'hit', 'level-up': 'levelup', 'player-hit': 'hurt', buy: 'buy',
   'buy-rejected': 'deny', 'insert-rejected': 'deny', 'give-bits': 'bits',
-  'player-dead': 'dead', 'queen-lay': 'queen', 'attack-windup': 'warn',
+  'ui-click': 'open', 'player-dead': 'dead', 'queen-lay': 'queen', 'attack-windup': 'warn',
 };
 const COOLDOWN = { cast: 2, hit: 1, kill: 0, bits: 3, warn: 6, levelup: 30 }; // 틱 (처치는 보상 신호라 막지 않는다)
 const PER_TICK = 3;   // 같은 소리 틱당 상한
@@ -19,6 +19,7 @@ export default {
     const { events, time } = ctx;
     const synth = createSynth({ silent: ctx.capture });
     this.synth = synth;
+    ctx.synth = synth;
     const last = new Map();
     let tickOf = -1, total = 0, per = new Map();
 
@@ -44,7 +45,7 @@ export default {
     };
 
     if (!ctx.capture) {
-      const wake = () => { synth.resume(); synth.music(true); };
+      const wake = () => { synth.resume(); synth.music(ctx.settings?.music !== false); };
       window.addEventListener('pointerdown', wake);
       window.addEventListener('keydown', (e) => {
         if (e.code === 'KeyM' && !e.repeat) { synth.resume(); synth.toggleMute(); } else wake();

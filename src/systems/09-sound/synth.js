@@ -4,7 +4,7 @@ const NOTE = (n) => 440 * 2 ** ((n - 69) / 12);
 
 export function createSynth({ silent }) {
   let ac = null, master = null, noiseBuf = null, muted = false, musicOn = false, timer = null, step = 0, nextT = 0;
-  const volume = 0.28;
+  let volume = 0.28;
 
   function ensure() {
     if (silent || ac) return ac;
@@ -82,6 +82,7 @@ export function createSynth({ silent }) {
       if (on && ac && !timer) { nextT = ac.currentTime + 0.1; timer = setInterval(schedule, 120); }
       if (!on && timer) { clearInterval(timer); timer = null; }
     },
+    setVolume(v) { volume = v; if (master && !muted) master.gain.value = v; },
     toggleMute() {
       muted = !muted;
       if (master) master.gain.value = muted ? 0 : volume;

@@ -41,34 +41,25 @@ export default {
       if (shop.version !== seen) { seen = shop.version; view.render(); }
       view.renderMini(rt.stackLines());
     };
-    const act = (fn) => (...a) => { fn(...a); refresh(); };
+    const act = (fn, name) => (...a) => { if (name) ctx.flowRecord?.(name, a); fn(...a); refresh(); };
     const actions = {
-      pickCategory: act((i) => shop.pickCategory(i)),
-      buy: act((i) => shop.buy(i)),
-      reroll: act(() => shop.reroll()),
-      close: act(() => { view.clearSelection(); shop.close(); }),
-      edit: act((op) => shop.apply(op)),
-      openStack: act(() => { shop.sync(rt.stackLines()); view.clearSelection(); shop.openStack(); }),
+      pickCategory: act((i) => shop.pickCategory(i), 'pickCategory'),
+      buy: act((i) => shop.buy(i), 'buy'),
+      reroll: act(() => shop.reroll(), 'reroll'),
+      close: act(() => { view.clearSelection(); shop.close(); }, 'close'),
+      edit: act((op) => shop.apply(op), 'edit'),
+      openStack: act(() => { shop.sync(rt.stackLines()); view.clearSelection(); shop.openStack(); }, 'openStack'),
       open: act((source) => { shop.sync(rt.stackLines()); view.clearSelection(); shop.open(source); }),
     };
     const view = createView({ root, shop, run, events, actions });
     this.actions = actions;
+    ctx.shopActions = actions;
     this.refresh = refresh;
 
     const hint = document.createElement('div');
     hint.className = 'hint';
     hint.textContent = 'WASD 이동 · 공격은 자동 · 버그를 잡으면 블록을 삽니다 · Tab 조립판';
     root.append(hint);
-
-    // 임시 쓰러짐 화면(결과 화면은 10번 시스템)
-    this.dead = () => {
-      if (this.deadBox || !player.dead) return;
-      const box = document.createElement('div');
-      box.className = 'dead';
-      box.append('쓰러졌습니다', `생존 ${Math.floor(ctx.enemies.t)}초 · 처치 ${run.kills} · 레벨 ${run.level}`, 'Enter 를 누르면 처음부터');
-      root.append(box);
-      this.deadBox = box;
-    };
 
     // 처치 → 비트와 데이터 조각
     ctx.enemies.onKill((e) => {
@@ -131,9 +122,7 @@ export default {
   update(ctx) {
     const { input, run, events, player } = ctx;
     if (player.dead) {
-      this.dead();
-      if (input.justPressed('Enter') && !ctx.capture) location.reload();
-      return;
+      return; // 쓰러진 뒤의 화면은 10번 시스템(결과 화면)이 맡는다
     }
     if (input.justPressed('Tab')) { this.actions.openStack(); return; }
     if (this.isLive()) {
@@ -154,6 +143,7 @@ export default {
   updatePaused(ctx) {
     const { input } = ctx;
     const shop = this.shop, a = this.actions;
+    if (!shop.phase) return; // 메인 화면·결과 화면 등 상점이 아닐 때는 상점 키를 받지 않는다
     const digit = [1, 2, 3].findIndex((n) => input.justPressed(`Digit${n}`));
     if (digit >= 0) {
       if (shop.phase === 'category') a.pickCategory(digit);

@@ -19,6 +19,7 @@ import codeRuntime from './05-code-runtime/index.js';
 import codeEditor from './06-code-editor/index.js';
 import effects from './08-effects/index.js';
 import sound from './09-sound/index.js';
+import flow from './10-flow/index.js';
 
 export const SYSTEMS = [
   pixelRender,
@@ -29,4 +30,5 @@ export const SYSTEMS = [
   codeEditor,
   effects,
   sound,
+  flow,
 ];

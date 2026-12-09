@@ -1,0 +1,35 @@
+{
+ "camera": "start",
+ "query": {
+  "flow": "menu"
+ },
+ "frames": 645,
+ "every": 20,
+ "keys": [],
+ "actions": [
+  {
+   "f": 5,
+   "click": "[data-flow=start]"
+  },
+  {
+   "f": 170,
+   "call": [
+    "god",
+    true
+   ]
+  },
+  {
+   "f": 175,
+   "call": [
+    "flowJump",
+    838
+   ]
+  },
+  {
+   "f": 385,
+   "call": [
+    "hitQueen"
+   ]
+  }
+ ]
+}

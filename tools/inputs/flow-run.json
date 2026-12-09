@@ -1,0 +1,63 @@
+{
+ "camera": "start",
+ "query": {
+  "flow": "menu"
+ },
+ "frames": 720,
+ "every": 20,
+ "keys": [],
+ "actions": [
+  {
+   "f": 10,
+   "click": "[data-flow=settings]"
+  },
+  {
+   "f": 40,
+   "click": "[data-flow=setback]"
+  },
+  {
+   "f": 60,
+   "click": "[data-flow=start]"
+  },
+  {
+   "f": 225,
+   "call": [
+    "giveBits",
+    200
+   ]
+  },
+  {
+   "f": 230,
+   "call": [
+    "openShop",
+    "levelup"
+   ]
+  },
+  {
+   "f": 260,
+   "click": "[data-cat=\"0\"]"
+  },
+  {
+   "f": 290,
+   "click": "[data-offer=\"1\"]"
+  },
+  {
+   "f": 320,
+   "click": "[data-act=\"continue\"]"
+  },
+  {
+   "f": 500,
+   "call": [
+    "flowEnd",
+    true
+   ]
+  },
+  {
+   "f": 600,
+   "call": [
+    "flowShow",
+    "collection"
+   ]
+  }
+ ]
+}

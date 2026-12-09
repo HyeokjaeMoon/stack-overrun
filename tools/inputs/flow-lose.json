@@ -1,0 +1,22 @@
+{
+ "camera": "start",
+ "query": {
+  "flow": "menu"
+ },
+ "frames": 700,
+ "every": 20,
+ "keys": [],
+ "actions": [
+  {
+   "f": 10,
+   "click": "[data-flow=start]"
+  },
+  {
+   "f": 200,
+   "call": [
+    "setHp",
+    3
+   ]
+  }
+ ]
+}

@@ -1,0 +1,55 @@
+{
+ "camera": "start",
+ "query": {
+  "flow": "menu"
+ },
+ "frames": 360,
+ "every": 20,
+ "keys": [],
+ "actions": [
+  {
+   "f": 5,
+   "click": "[data-flow=settings]"
+  },
+  {
+   "f": 25,
+   "click": "[data-set=\"vol-\"]"
+  },
+  {
+   "f": 30,
+   "click": "[data-set=\"vol-\"]"
+  },
+  {
+   "f": 40,
+   "click": "[data-set=music]"
+  },
+  {
+   "f": 50,
+   "click": "[data-set=shake]"
+  },
+  {
+   "f": 60,
+   "click": "[data-set=nums]"
+  },
+  {
+   "f": 65,
+   "click": "[data-set=\"size-\"]"
+  },
+  {
+   "f": 66,
+   "click": "[data-set=\"size-\"]"
+  },
+  {
+   "f": 67,
+   "click": "[data-set=\"size-\"]"
+  },
+  {
+   "f": 80,
+   "click": "[data-flow=setback]"
+  },
+  {
+   "f": 95,
+   "click": "[data-flow=start]"
+  }
+ ]
+}

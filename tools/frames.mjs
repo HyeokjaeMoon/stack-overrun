@@ -24,7 +24,7 @@ const outDir = path.join(ROOT, 'critique', 'frames', `${name}-${args.round || 'r
 fs.rmSync(outDir, { recursive: true, force: true });
 fs.mkdirSync(outDir, { recursive: true });
 
-const game = await openGame({ capture: 1 });
+const game = await openGame({ capture: 1, ...(spec.query || {}) });
 const { page } = game;
 if (spec.camera) await page.evaluate((n) => window.__game.setCamera(n), spec.camera);
 await page.evaluate(() => window.__game.events.splice(0));

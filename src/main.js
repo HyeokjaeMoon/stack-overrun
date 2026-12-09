@@ -128,7 +128,8 @@ async function start() {
   function tick() {
     if (ctx.useFreeCamera !== false) freeCamera(STEP);
     // 상점·스택 화면이 열려 있으면(ctx.paused) 세계는 멈추고 화면 입력만 받는다. 틱 번호는 계속 센다.
-    const paused = ctx.paused;
+    ctx.preTick?.(); // 한 판 흐름: 입력 기록·재생
+    const paused = ctx.paused || ctx.flowHold;
     for (const s of SYSTEMS) (paused ? s.updatePaused : s.update)?.call(s, ctx, STEP);
     input.endTick();
     time.frame++;
@@ -159,6 +160,8 @@ async function start() {
     look: (dx, dy) => input.lookDelta(dx, dy),
     frameTimes,
     /* 캡처 모드 전용: n 틱 진행하고 한 번 그린 뒤, 화면에 나갈 때까지 기다린다. */
+    /* 그리지 않고 n 틱만 진행(재생 검사용) */
+    sim(n) { for (let i = 0; i < n; i++) tick(); return time.frame; },
     async step(n = 1) {
       for (let i = 0; i < n; i++) tick();
       render();

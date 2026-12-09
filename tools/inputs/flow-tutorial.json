@@ -1,0 +1,62 @@
+{
+ "camera": "start",
+ "query": {
+  "flow": "menu"
+ },
+ "frames": 700,
+ "every": 40,
+ "keys": [
+  {
+   "f": 10,
+   "key": "KeyD",
+   "down": true
+  },
+  {
+   "f": 110,
+   "key": "KeyD",
+   "down": false
+  }
+ ],
+ "actions": [
+  {
+   "f": 5,
+   "click": "[data-flow=tutorial]"
+  },
+  {
+   "f": 200,
+   "call": [
+    "fakeKills",
+    5
+   ]
+  },
+  {
+   "f": 280,
+   "click": "[data-cat=\"0\"]"
+  },
+  {
+   "f": 320,
+   "click": "[data-offer=\"1\"]"
+  },
+  {
+   "f": 360,
+   "call": [
+    "shopAct",
+    "close"
+   ]
+  },
+  {
+   "f": 400,
+   "call": [
+    "shopAct",
+    "openStack"
+   ]
+  },
+  {
+   "f": 440,
+   "call": [
+    "shopAct",
+    "close"
+   ]
+  }
+ ]
+}

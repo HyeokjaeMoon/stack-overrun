@@ -6,6 +6,7 @@ import { compileLine, linePeriod, memoryOf, whyUnused, MEMORY, MAX_LINES } from 
 import { STORAGE, REROLL_PRICE, PRICE_GROWTH, NODE_W, NODE_H, BOARD_W, BOARD_H, CHAR_X, CHAR_Y, START_X, START_YS } from '../../rules/shop.js';
 import { PAL } from '../01-pixel-render/palette.js';
 import { icon, iconOf, CAT_ICON } from './art.js';
+import { createDemo } from './demo.js';
 
 const WHY = {
   'storage-full': `안 쓰는 블록은 ${STORAGE}개까지입니다. 하나를 팔거나 선으로 이으세요`,
@@ -81,6 +82,10 @@ export function createView({ root, shop, run, events, actions }) {
   let cam = null;       // 화이트보드 카메라 { x, y, z }: 판 좌표 (0,0)이 보이는 틀 안 (x, y) 에 오고 z 배로 보인다
   let pan = null;       // 빈 곳을 끌어 옮기는 중
   const DW = 3840;
+  /* 블록에 마우스를 2초 올리면 예시 화면 */
+  const demo = createDemo(root);
+  let demoId = null, demoTimer = 0;
+  const demoStop = () => { clearTimeout(demoTimer); demoId = null; demo.hide(); };
 
   const bits = () => Math.floor(run.bits);
   const price = (cat, rar) => Math.round(CATS[cat].price * RARITY[rar].price * PRICE_GROWTH ** shop.bought);
@@ -355,6 +360,7 @@ export function createView({ root, shop, run, events, actions }) {
   }
 
   function render() {
+    demoStop();
     root.querySelector('.modal')?.remove();
     modal = board = detail = svg = viewport = host = null;
     root.classList.toggle('open', !!shop.phase);
@@ -450,6 +456,16 @@ export function createView({ root, shop, run, events, actions }) {
   const under = (e, selector) => document.elementsFromPoint(e.clientX, e.clientY).find((n) => n.matches?.(selector));
 
   addEventListener('pointermove', (e) => {
+    if (modal && !drag && !pan) {
+      const t = e.target.closest?.('.node[data-key], .offer[data-offer]');
+      let id = null;
+      if (t?.dataset.key != null) id = shop.node(+t.dataset.key)?.id;
+      else if (t) id = shop.offers[+t.dataset.offer]?.id;
+      if (id !== demoId) {
+        demoStop();
+        if (id) { demoId = id; const p = local(e); demoTimer = setTimeout(() => demo.show(id, p.x, p.y, DW, 2160), 2000); }
+      }
+    } else if (demoId) demoStop();
     if (pan && viewport) {
       const k = root.getBoundingClientRect().width / DW;
       if (Math.hypot(e.clientX - pan.x, e.clientY - pan.y) > 6) pan.moved = true;

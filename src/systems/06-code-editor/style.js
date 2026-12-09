@@ -154,6 +154,10 @@ ${shapes('.body', 112, 28)}
 #ui .detail .head { display: flex; align-items: center; gap: 16px; color: #fff2b0; }
 #ui .detail .head .meta { color: #48e0ff; }
 #ui .detail .how { color: #9aa3b0; }
+#ui .demo { position: absolute; z-index: 30; width: 520px; padding: 16px; background: #0d0f14; border: 4px solid #f2c23a; box-shadow: 0 0 0 4px #0d0f14, 0 16px 0 4px rgba(0, 0, 0, .5); pointer-events: none; }
+#ui .demo canvas { display: block; width: 480px; height: 288px; image-rendering: pixelated; border: 4px solid #2b303a; margin: 8px 0; }
+#ui .demoTitle { font: 700 36px/40px MonaS12, system-ui; color: #fff2b0; }
+#ui .demoCap { color: #c8d2dc; white-space: normal; }
 #ui .ghost { position: absolute; pointer-events: none; z-index: 10; opacity: .9; }
 
 /* ───── 플레이 중 ───── */

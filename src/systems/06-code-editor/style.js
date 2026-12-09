@@ -147,6 +147,8 @@ ${shapes('.body', 112, 28)}
 #ui .palTab { flex: 1; text-align: center; padding: 4px 0; background: var(--cat); color: #fff; cursor: pointer; opacity: .55; border: 4px solid #0d0f14; }
 #ui .palTab.on { opacity: 1; border-color: var(--lite); }
 #ui .palList { flex: 1; overflow-y: auto; padding: 0 16px 16px; pointer-events: auto; }
+#ui .palEmpty { padding: 48px 24px; text-align: center; color: #c8d2dc; font-size: 33px; line-height: 48px; }
+#ui .palEmpty small { display: block; color: #9aa3b0; font-size: 27px; line-height: 36px; }
 #ui .palRow { padding: 6px 16px; margin-bottom: 8px; background: #161b26; border-left: 12px solid var(--cat); cursor: pointer; line-height: 40px; }
 #ui .palRow:hover { background: #222a3a; }
 #ui .palRow b { color: var(--lite); margin-right: 16px; font-size: 33px; }

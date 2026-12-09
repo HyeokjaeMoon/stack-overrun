@@ -1,14 +1,30 @@
 {
-  "camera": "core",
-  "query": { "flow": "menu" },
-  "frames": 160,
-  "every": 20,
-  "keys": [],
-  "actions": [
-    { "f": 3, "click": "[data-flow=sim]" },
-    { "f": 40, "call": ["shopAct", "openStack"] },
-    { "f": 60, "click": "[data-pal=\"s03\"]" },
-    { "f": 70, "click": "[data-pal-cat=\"mod\"]" },
-    { "f": 80, "click": "[data-pal=\"m03\"]" }
-  ]
+ "camera": "core",
+ "query": {
+  "flow": "menu"
+ },
+ "frames": 120,
+ "every": 20,
+ "keys": [],
+ "actions": [
+  {
+   "f": 3,
+   "click": "[data-flow=sim]"
+  },
+  {
+   "f": 40,
+   "call": [
+    "shopAct",
+    "openStack"
+   ]
+  },
+  {
+   "f": 60,
+   "click": "[data-pal-cat=\"action\"]"
+  },
+  {
+   "f": 90,
+   "click": "[data-pal-cat=\"start\"]"
+  }
+ ]
 }

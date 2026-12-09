@@ -4,11 +4,11 @@
  * 컬렉션은 localStorage 에 저장한다(읽기·쓰기 실패해도 게임은 동작). */
 import { BLOCKS, BY_ID, RARITY, CATS } from '../../blocks/table.js';
 import { QUEEN_AT } from '../../rules/enemies.js';
+import { readCollection, writeCollection } from '../../rules/collection.js';
 import { loadFont } from '../../fonts/font.js';
 
 const SET_STORE = 'stack-overrun.settings.v1';
 const DEFAULTS = { volume: 6, size: 10, music: true, shake: true, nums: true };
-const KEY_STORE = 'stack-overrun.collection.v1';
 const LAST_STORE = 'stack-overrun.lastRun';
 const MOVE_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 const REC_ACTIONS = new Set(['pickCategory', 'buy', 'reroll', 'close', 'edit', 'openStack']);
@@ -62,13 +62,9 @@ const CSS = `
 #flow .clock.on { display: block; }
 `;
 
-function readCollection() {
-  try { const a = JSON.parse(localStorage.getItem(KEY_STORE) || '[]'); return new Set(Array.isArray(a) ? a.filter((id) => BY_ID[id]) : []); } catch { return new Set(); }
-}
 function readSettings() {
   try { const o = JSON.parse(localStorage.getItem(SET_STORE) || '{}'); return { ...DEFAULTS, ...Object.fromEntries(Object.entries(o).filter(([k, v]) => k in DEFAULTS && typeof v === typeof DEFAULTS[k])) }; } catch { return { ...DEFAULTS }; }
 }
-function writeCollection(set) { try { localStorage.setItem(KEY_STORE, JSON.stringify([...set])); } catch { /* 저장이 막혀도 게임은 계속 */ } }
 const mmss = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 export default {

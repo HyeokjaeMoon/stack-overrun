@@ -4,6 +4,7 @@
 import { BLOCKS, BY_ID, CATS, RARITY } from '../../blocks/table.js';
 import { compileLine, linePeriod, memoryOf, whyUnused, MEMORY, MAX_LINES } from '../../rules/stack.js';
 import { STORAGE, REROLL_PRICE, PRICE_GROWTH, NODE_W, NODE_H, BOARD_W, BOARD_H, CHAR_X, CHAR_Y, START_X, START_YS } from '../../rules/shop.js';
+import { readCollection } from '../../rules/collection.js';
 import { PAL } from '../01-pixel-render/palette.js';
 import { icon, iconOf, CAT_ICON } from './art.js';
 import { createDemo } from './demo.js';
@@ -347,12 +348,15 @@ export function createView({ root, shop, run, events, actions }) {
   /* 시뮬레이션 전용 블록 창고: 92개 전부를 눌러서 보관함에 담는다(돈 0) */
   function renderPalette() {
     const box = el('div', 'palette');
-    box.append(el('div', 'palTitle', '블록 창고', el('small', '', '눌러서 보관함에 담고, 보관함에서 판에 끌어 놓기')));
+    box.append(el('div', 'palTitle', '블록 창고', el('small', '', `컬렉션 ${readCollection().size}/${BLOCKS.length} · 눌러서 보관함에 담고 판에 끌어 놓기`)));
     const tabs = el('div', 'palTabs');
     for (const [k, c] of Object.entries(CATS)) { const t = el('div', `palTab c-${k}${k === palCat ? ' on' : ''}`, c.name); t.dataset.palCat = k; tabs.append(t); }
     box.append(tabs);
     const list = el('div', 'palList');
-    for (const b of BLOCKS.filter((x) => x.cat === palCat)) {
+    const have = readCollection(); // 컬렉션에 있는(한 번이라도 산) 블록만 보인다
+    const mine = BLOCKS.filter((x) => x.cat === palCat && have.has(x.id));
+    if (!mine.length) list.append(el('div', 'palEmpty', '이 종류는 아직 얻은 블록이 없습니다.', el('small', '', '한 판 하면서 상점에서 사면 여기에 나타납니다')));
+    for (const b of mine) {
       const row = el('div', `palRow c-${b.cat}`, el('b', '', b.name), el('i', '', RARITY[b.rar].name), el('span', '', b.desc));
       row.dataset.pal = b.id;
       list.append(row);

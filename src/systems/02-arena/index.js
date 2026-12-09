@@ -102,7 +102,7 @@ export default {
       u.center.value.set(gfx.center.x, gfx.center.y);
       u.pulse.value = pulseOf(state.zone, ctx.time.frame);
       if (state.next >= 0) {
-        u.wipe.value = (ctx.time.frame - state.wipeStart) / WIPE_TICKS * 620;
+        u.wipe.value = (ctx.time.frame - state.wipeStart) / WIPE_TICKS * 820;
         u.pulse2.value = pulseOf(state.next, ctx.time.frame);
       } else u.wipe.value = -1;
     });

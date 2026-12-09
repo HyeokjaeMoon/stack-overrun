@@ -1,10 +1,10 @@
 /* 1번 시스템: 픽셀 렌더링과 탑다운 카메라.
  *
- * - 세계(ctx.scene)는 960x540 렌더 타깃에 정사영 카메라로 그린다. 1 게임 단위 = 내부 1픽셀.
+ * - 세계(ctx.scene)는 1280x720 렌더 타깃에 정사영 카메라로 그린다. 1 게임 단위 = 내부 1픽셀.
  *   게임 좌표 (x, y) 는 세계 (x, 높이, y) 이고 화면 아래쪽이 +y 다.
  * - 카메라 위치는 ctx.camera(프리셋 원근 카메라)의 x, z 를 정수로 반올림해 따라간다.
  *   그래서 카메라 프리셋 이름과 window.__game.setCamera 약속은 그대로다.
- * - 화면 UI 는 960x540 2D 캔버스(픽셀 글꼴)로 같은 타깃 위에 그린다.
+ * - 화면 UI 는 1280x720 2D 캔버스(픽셀 글꼴)로 같은 타깃 위에 그린다.
  * - 화면에는 16:9 를 지키며 창에 꽉 차게 확대한다(1920x1080 이면 2배). 정수 배가 아닐 때도 픽셀 크기가
  *   들쭉날쭉하지 않게, 픽셀 경계의 화면 1칸만 섞는다(정수 배에서는 최근접 확대와 똑같다). 남는 곳은 검은 띠.
  * 다른 시스템은 ctx.gfx 를 쓴다. */
@@ -12,7 +12,7 @@ import { PAL } from './palette.js';
 import { buildAtlas, SpriteLayer, nearest, pixelCanvas } from './pixel.js';
 import { drawText } from './font.js';
 
-export const W = 960, H = 540;
+export const W = 1280, H = 720;
 
 export default {
   name: '01-pixel-render',
@@ -95,7 +95,7 @@ export default {
       markHud() { hudDirty = true; placeKey = ''; },
       /* 스프라이트 채우기 함수 등록. 카메라 중심이 정해진 뒤, 세계가 바뀐 화면에서만 부른다. */
       onPlace(fn) { placers.push(fn); },
-      /* 화면 좌표(CSS px) → 내부 960x540 픽셀 좌표 */
+      /* 화면 좌표(CSS px) → 내부 1280x720 픽셀 좌표 */
       toInternal(clientX, clientY) {
         const bx = clientX * view.dpr, by = clientY * view.dpr;
         return { x: Math.floor((bx - view.x) / view.scale), y: Math.floor((by - view.y) / view.scale) };

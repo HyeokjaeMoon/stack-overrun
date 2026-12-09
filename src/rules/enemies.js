@@ -375,7 +375,7 @@ export function createEnemyWorld({ rng, events }) {
     else if ((e.vx || e.vy) && (frame + e.id) % 4 === 0) e.dir = dir8(e.vx, e.vy);
 
     // 너무 멀어진 버그는 반대편 가장자리로 다시 데려온다
-    if (dist > 900 && e.kind !== 'queen' && world.spawning) {
+    if (dist > 1100 && e.kind !== 'queen' && world.spawning) {
       const q = ringPoint(p);
       if (e.trail) for (const s of e.trail) { s.x += q.x - e.x; s.y += q.y - e.y; }
       e.x = q.x; e.y = q.y;
@@ -436,7 +436,7 @@ export function createEnemyWorld({ rng, events }) {
 
   /* 화면 바로 바깥의 무작위 지점 */
   function ringPoint(p) {
-    const w = 502, h = 292;
+    const w = 662, h = 382;
     const side = rng.next() * (w + h) * 2;
     if (side < w * 2) return { x: p.x - w + side, y: p.y + (rng.next() < 0.5 ? -h : h) };
     return { x: p.x + (rng.next() < 0.5 ? -w : w), y: p.y - h + rng.next() * h * 2 };

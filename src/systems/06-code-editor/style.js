@@ -27,7 +27,7 @@ const shapes = (sel, h, d) => `
 
 export const CSS = `
 #ui { position: fixed; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; pointer-events: none; will-change: transform;
-  color: #f4f6f8; font: 400 36px/44px MonaS12, "Malgun Gothic", system-ui, sans-serif; user-select: none; word-break: keep-all; }
+  color: #f4f6f8; font: 400 24px/32px MonaS12, "Malgun Gothic", system-ui, sans-serif; user-select: none; word-break: keep-all; }
 #ui * { box-sizing: border-box; }
 #ui .icon { display: inline-block; flex: none; line-height: 0; }
 #ui .px { display: inline-block; white-space: nowrap; }
@@ -37,11 +37,11 @@ export const CSS = `
 
 /* 금테 판: 제목, 지갑 */
 #ui .title, #ui .wallet { position: absolute; top: 16px; height: 80px; background: #1a1d24; border: 4px solid #f2c23a; box-shadow: 0 0 0 4px #0d0f14, inset 0 0 0 4px #9a6a14; white-space: nowrap; display: flex; align-items: center; }
-#ui .title { left: 32px; padding: 0 40px; font: 700 48px/48px MonaS12, system-ui; color: #fff2b0; }
+#ui .title { left: 32px; padding: 0 40px; font: 700 36px/40px MonaS12, system-ui; color: #fff2b0; }
 #ui .title::before, #ui .title::after { content: ''; position: absolute; top: 30px; width: 12px; height: 12px; background: #f2c23a; }
 #ui .title::before { left: 16px; }
 #ui .title::after { right: 16px; }
-#ui .wallet { right: 32px; padding: 0 24px; gap: 16px; font-size: 48px; line-height: 48px; }
+#ui .wallet { right: 32px; padding: 0 24px; gap: 16px; font-size: 36px; line-height: 40px; }
 #ui .subtitle { position: absolute; left: 0; right: 0; top: 112px; width: max-content; margin: 0 auto; padding: 0 24px; background: #07090d; text-align: center; color: #c8d2dc; }
 
 #ui .c-start { --cat: #1c6b38; --lite: #5cff7a; }
@@ -70,12 +70,12 @@ ${shapes('.body', 112, 28)}
 #ui .card .portrait { display: flex; align-items: center; justify-content: center; color: var(--lite); background: #0d0f14; border: 4px solid var(--cat); box-shadow: 0 0 0 4px #0d0f14; margin-top: 8px; }
 #ui .catcard .portrait { width: 192px; height: 192px; }
 #ui .offer .portrait { width: 128px; height: 128px; }
-#ui .card .big { font: 700 48px/52px MonaS12, system-ui; }
+#ui .card .big { font: 700 36px/40px MonaS12, system-ui; }
 #ui .card .meta { display: flex; gap: 24px; justify-content: center; color: #48e0ff; }
 #ui .card .attack { display: flex; align-items: center; gap: 8px; color: #f4f6f8; }
 #ui .card .desc { color: #c8d2dc; }
 #ui .card > div { flex: none; max-width: 100%; }
-#ui .card .cost { margin-top: auto; background: #0d0f14; padding: 4px 32px; font-size: 48px; line-height: 56px; }
+#ui .card .cost { margin-top: auto; background: #0d0f14; padding: 4px 32px; font-size: 36px; line-height: 48px; }
 #ui .swatch { display: inline-block; width: 24px; height: 24px; border: 4px solid #0d0f14; flex: none; }
 #ui .badge { align-self: stretch; padding: 6px 8px; white-space: nowrap; border: 4px solid; }
 #ui .badge.ok { color: #5cff7a; background: #0f2c1a; border-color: #1f9a48; }
@@ -92,7 +92,7 @@ ${shapes('.body', 112, 28)}
 #ui .btns.bottom { left: 0; right: 0; top: 996px; justify-content: center; }
 #ui .btns.top { right: 520px; top: 24px; }
 #ui .btns.top .btn { min-width: 320px; text-align: center; }
-#ui .btn { background: #454c5c; border: 0; border-bottom: 8px solid #20242e; box-shadow: 0 0 0 4px #0d0f14; color: #fff; font: 400 36px/44px MonaS12, system-ui; padding: 8px 40px; cursor: pointer; pointer-events: auto; white-space: nowrap; }
+#ui .btn { background: #454c5c; border: 0; border-bottom: 8px solid #20242e; box-shadow: 0 0 0 4px #0d0f14; color: #fff; font: 400 24px/32px MonaS12, system-ui; padding: 8px 40px; cursor: pointer; pointer-events: auto; white-space: nowrap; }
 #ui .btn:disabled { color: #8d97a8; background: #262b36; cursor: not-allowed; }
 #ui .btn.go { background: #1d7a3c; border-bottom-color: #0f3f20; font-weight: 700; }
 
@@ -131,7 +131,7 @@ ${shapes('.body', 112, 28)}
 #ui .node.over { filter: drop-shadow(6px 0 0 #fff) drop-shadow(-6px 0 0 #fff) drop-shadow(0 6px 0 #fff) drop-shadow(0 -6px 0 #fff); }
 #ui .cut { position: absolute; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; background: #1a1d24; border: 4px solid #f2c23a; color: #ff9a9a; cursor: pointer; opacity: 0; z-index: 4; line-height: 32px; }
 #ui .cut:hover { opacity: 1; }
-#ui .cut.can { opacity: 1; background: #1d7a3c; border-color: #5cff7a; color: #fff; font-size: 48px; font-weight: 700; }
+#ui .cut.can { opacity: 1; background: #1d7a3c; border-color: #5cff7a; color: #fff; font-size: 36px; font-weight: 700; }
 #ui .cut.over { opacity: 1; background: #fff; color: #0d0f14; }
 #ui .slotGhost { position: absolute; width: 232px; height: 112px; border: 4px dashed #2f6a3f; color: #4a8a5a; display: flex; align-items: center; justify-content: center; gap: 12px; pointer-events: none; white-space: nowrap; }
 #ui .slotGhost .arrow { position: absolute; left: 248px; top: 32px; font-style: normal; letter-spacing: 8px; color: #2f6a3f; }
@@ -165,5 +165,5 @@ ${shapes('.body', 112, 28)}
 #ui .stat .lv i { flex: 1; height: 16px; background: #343b49; }
 #ui .stat .lv b { display: block; height: 100%; background: #5cff7a; }
 #ui .hint { position: absolute; left: 16px; bottom: 16px; background: #0d0f14; border: 4px solid #2b303a; padding: 4px 16px; white-space: nowrap; }
-#ui .dead { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 32px; background: rgba(7, 9, 13, .9); pointer-events: auto; font-size: 48px; line-height: 56px; }
+#ui .dead { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 32px; background: rgba(7, 9, 13, .9); pointer-events: auto; font-size: 36px; line-height: 48px; }
 `;

@@ -337,7 +337,7 @@ export function createEnemyWorld({ rng, events }) {
         speed = 0;
         if (e.stateT >= WINDUP_TICKS) {
           const a = Math.atan2(dy, dx);
-          stings.push({ x: e.x + Math.cos(a) * 13, y: e.y + Math.sin(a) * 13, vx: Math.cos(a) * STING_SPEED, vy: Math.sin(a) * STING_SPEED, life: 150, dmg: e.elite ? 14 : 8, dir: dir8(Math.cos(a), Math.sin(a)) });
+          stings.push({ x: e.x + Math.cos(a) * 13, y: e.y + Math.sin(a) * 13, vx: Math.cos(a) * STING_SPEED, vy: Math.sin(a) * STING_SPEED, life: 150, dmg: e.elite ? 7 : 4, dir: dir8(Math.cos(a), Math.sin(a)) });
           events.log('attack-active', { id: e.id, kind: 'sting' });
           e.state = 'recoil'; e.stateT = 0;
         }

@@ -13,12 +13,13 @@ export const START_X = 520;
 export const START_YS = [0, 1, 2, 3].map((i) => 304 + i * 560);
 export const NODE_W = 232, NODE_H = 112, GAP_X = 72, GAP_Y = 24;
 export const REROLL_PRICE = 15;
-export const PRICE_GROWTH = 1.07;
+export const PRICE_GROWTH = 1.14;
 const CAT_IDS = ['start', 'action', 'mod', 'cond'];
 const RARS = ['N', 'R', 'E', 'L'];
 
 /* 레벨 k 가 되기 위한 데이터 조각(docs/balance/sim.py 와 같은 곡선. 7번에서 맞춘다) */
-export const xpNeed = (k) => Math.round(6 + 4 * k ** 1.35);
+export const XP_SCALE = 1.9;
+export const xpNeed = (k) => Math.round((6 + 4 * k ** 1.35) * XP_SCALE);
 
 /* 등급 출현 확률(%): 0~5분 / 5~10분 / 10~15분 */
 export const oddsAt = (t) => (t < 300 ? [60, 28, 10, 2] : t < 600 ? [48, 30, 17, 5] : [38, 30, 22, 10]);

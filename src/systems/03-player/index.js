@@ -2,11 +2,12 @@
  * - 초당 64픽셀, 가속 없음(누른 틱에 움직이고 뗀 틱에 멈춘다). 대각선도 같은 속력.
  * - 8방향 그림, 걷기 4장(걸은 거리 5px 마다 한 장) + 멈춤 착지 1장.
  * - 출발하는 몇 틱은 몸이 진행 방향으로 1px 기운다(이동 자체는 늦추지 않는다).
- * - 맞으면 0.5초 동안 다시 맞지 않음(쿨타임) + 깜빡임.
+ * - 맞으면 0.5초 동안 다시 맞지 않음(쿨타임). 알아보게: 깜빡임·화면 흔들림·붉은 테두리·큰 피해 숫자를 1초 가까이 보인다.
  * - 충돌 원(BODY_R)은 몸 가운데(y + BODY_DY). 모든 버그와 겹치지 않는다. 독침 판정은 더 작은 원(RADIUS).
  * 다른 시스템은 ctx.player 를 쓴다. 위치는 발밑이 아니라 몸 가운데(충돌 원의 중심)다. */
 import { robotSprites, DIRS, FACE } from './sprites.js';
 import { drawHpBar } from './hpbar.js';
+import { drawHurt, HURT_TICKS } from './hurt.js';
 
 export const SPEED = 64;
 export const MAX_HP = 100;
@@ -17,7 +18,8 @@ export const BODY_DY = -3;
 const STEP_PX = 5;
 const SETTLE_TICKS = 6; // 멈춘 직후 착지 자세 시간
 const LEAN_TICKS = 5;
-const SHAKE = [2, -2, 1, -1, 1]; // 피격 화면 흔들림(px)
+const SHAKE = [7, -7, 6, -6, 5, -4, 3, -3, 2, -2, 1, -1]; // 피격 화면 흔들림(px)
+const FLASH_TICKS = 42; // 깜빡임이 보이는 시간(무적 30틱보다 길게)
 
 export default {
   name: '03-player',
@@ -41,6 +43,7 @@ export default {
         p.hp = Math.max(p.god ? 1 : 0, p.hp - amount);
         p.invuln = INVULN_TICKS;
         p.hitAt = ctx.time.frame;
+        p.lastHit = amount;
         events.log('player-hit', { amount, source, hp: p.hp });
         if (p.hp <= 0) { p.dead = true; events.log('player-dead', { source }); }
         return true;
@@ -70,31 +73,38 @@ export default {
 
       const [face, flip] = FACE[p.dir];
       const pose = p.moving ? 1 + (Math.floor(p.walk / STEP_PX) % 4) : f - p.stopAt <= SETTLE_TICKS ? 5 : 0;
-      // 깜빡임: 맞은 직후 6틱은 흰색, 그다음 무적이 끝날 때까지 4틱마다 붉은색과 원래 색을 번갈아
+      // 깜빡임: 맞은 직후 10틱은 흰색, 그다음 6틱마다 흰색과 원래 색을 번갈아(붉은 버그와 섞이지 않게 붉은색은 쓰지 않는다)
       let look = '';
-      if (p.invuln > 0) {
-        const since = f - p.hitAt;
-        if (since <= 6) look = '-w';
-        else if (Math.floor((since - 7) / 4) % 2 === 0) look = '-r';
+      const hitAge = f - p.hitAt;
+      if (hitAge >= 0 && hitAge < FLASH_TICKS) {
+        if (hitAge <= 10) look = '-w';
+        else if (Math.floor((hitAge - 11) / 6) % 2 === 0) look = '-w';
       }
       body.begin();
       const lean = p.moving && f - p.startAt <= LEAN_TICKS ? { x: Math.sign(Math.round(p.vx * 10)), y: Math.sign(Math.round(p.vy * 10)) } : { x: 0, y: 0 };
       body.push(`bot-${face}-${pose}-halo`, p.x + lean.x, p.y - 2 + lean.y, { flip, z: -0.05 });
       body.push(`bot-${face}-${pose}${look}`, p.x + lean.x, p.y - 2 + lean.y, { flip });
-      // 피격 불꽃: 네 방향으로 튄다
+      // 피격 불꽃: 여덟 방향으로 튄다
       const since = f - p.hitAt;
-      if (since >= 0 && since < 10) {
-        const d = 8 + since * 2;
-        for (const [sx, sy] of [[1, -1], [-1, -1], [1, 0.6], [-1, 0.6]]) body.push('spark', p.x + sx * d, p.y - 4 + sy * d, { z: 1 });
+      if (since >= 0 && since < 18) {
+        const d = 10 + since * 2.5;
+        for (let k = 0; k < 8; k++) body.push('spark', p.x + Math.cos(k * 0.785) * d, p.y - 4 + Math.sin(k * 0.785) * d, { z: 1 });
       }
       body.end();
     });
 
-    // 체력바: 로봇 발밑에 항상 보인다. 방금 깎인 칸은 흰색으로 잠깐 남는다.
-    const recent = () => ctx.time.frame - p.hitAt < 20;
+    // 붉은 테두리와 큰 피해 숫자
+    const age = () => ctx.time.frame - p.hitAt;
     gfx.onHud((h) => {
       const s = gfx.worldToScreen(p.x, p.y);
-      drawHpBar(h, s.x, s.y + 15, p.hp / p.maxHp, recent() ? p.lostFrom / p.maxHp : null);
+      drawHurt(h, gfx, age(), p.lastHit, s.x, s.y);
+    }, () => (age() < HURT_TICKS ? `hurt${ctx.time.frame}` : ''));
+
+    // 체력바: 로봇 발밑에 항상 보인다. 방금 깎인 칸은 흰색으로 잠깐 남는다.
+    const recent = () => age() < 45;
+    gfx.onHud((h) => {
+      const s = gfx.worldToScreen(p.x, p.y);
+      drawHpBar(h, s.x, s.y + 16, p.hp / p.maxHp, recent() ? p.lostFrom / p.maxHp : null);
     }, () => { const s = gfx.worldToScreen(p.x, p.y); return `hp${p.hp},${recent()},${s.x},${s.y}`; });
   },
 

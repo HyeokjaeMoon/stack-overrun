@@ -1,21 +1,38 @@
-/* 상점·스택 화면의 DOM. 글꼴은 Mona S(src/fonts/).
- * 규칙은 src/rules/shop.js 가 갖고, 여기서는 상태를 그리고 클릭·끌기를 규칙 호출로 바꾼다. */
+/* 상점·조립판 화면의 DOM. 글꼴은 Mona S(src/fonts/).
+ * 규칙은 src/rules/shop.js 가 갖고, 여기서는 상태를 그리고 클릭·끌기를 규칙 호출로 바꾼다.
+ * 상점(종류 2택, 블록 3택)은 고르는 것만 크게 보이고, 조립판은 블록을 원하는 곳에 놓고 선으로 잇는다. */
 import { BY_ID, CATS, RARITY } from '../../blocks/table.js';
-import { compileLine, linePeriod, memoryOf, whyUnused, SLOTS, MEMORY, MAX_LINES } from '../../rules/stack.js';
-import { STORAGE, REROLL_PRICE } from '../../rules/shop.js';
+import { compileLine, linePeriod, memoryOf, whyUnused, MEMORY, MAX_LINES } from '../../rules/stack.js';
+import { STORAGE, REROLL_PRICE, PRICE_GROWTH, NODE_W, NODE_H, BOARD_W, BOARD_H } from '../../rules/shop.js';
 import { PAL } from '../01-pixel-render/palette.js';
+import { icon, iconOf, CAT_ICON } from './art.js';
 
 const WHY = {
-  'storage-full': '보관함이 꽉 찼습니다. 블록 하나를 팔거나 스택에 끼우세요',
+  'storage-full': `안 쓰는 블록은 ${STORAGE}개까지입니다. 하나를 팔거나 선으로 이으세요`,
   'no-bits': '비트가 모자랍니다',
-  memory: '이 줄은 메모리 12를 넘습니다',
-  slots: '이 줄은 6칸이 모두 찼습니다',
-  'need-start': '새 줄은 시작 블록으로만 열 수 있습니다',
-  'start-on-top': '시작 블록은 맨 위 칸에만, 맨 위 칸에는 시작 블록만 들어갑니다',
-  'last-line': '마지막 줄의 시작 블록은 뺄 수 없습니다',
-  lines: '줄은 3개까지입니다',
+  memory: `한 줄의 메모리는 ${MEMORY}까지입니다`,
+  slots: '한 줄에 블록은 6개까지입니다',
+  'start-on-top': '시작 블록은 줄의 맨 앞입니다. 다른 블록 뒤에 이을 수 없습니다',
+  'last-line': '시작 블록이 하나는 있어야 합니다. 새 시작 블록을 먼저 놓으세요',
+  lines: `시작 블록(줄)은 ${MAX_LINES}개까지입니다`,
+  cycle: '선이 빙 돌아 제자리로 올 수는 없습니다',
   unknown: '옮길 수 없습니다',
 };
+const CAT_TEXT = {
+  start: ['언제 쏠지 정합니다', '새 줄이 하나 열립니다'],
+  action: ['무엇을 쏠지 정합니다', '이을수록 공격이 늘어납니다'],
+  mod: ['공격 모양을 바꿉니다', '뒤에 오는 동작에 붙습니다'],
+  cond: ['상황이 맞으면 세집니다', '뒤에 오는 동작에 붙습니다'],
+};
+const CAT_HOW = {
+  start: '언제 쏠지 정하는 블록입니다. 여기서 오른쪽으로 선을 이어 나갑니다.',
+  action: '공격 하나입니다. 줄이 실행될 때마다 이어진 동작을 모두 씁니다.',
+  mod: '선에서 다음에 만나는 동작을 바꿉니다. 갈라지기 전에 두면 양쪽에 붙습니다.',
+  cond: '선에서 다음에 만나는 동작을, 조건에 맞을 때만 실행하거나 세게 합니다.',
+};
+const START_WHEN = { hurt: '맞을 때', pickup: '조각 주울 때', kill: '처치할 때', hit: '다른 줄이 맞힐 때', echo: '다른 줄이 실행될 때' };
+const COLOR_NAME = { yellow: '노랑', red: '빨강', green: '초록', sky: '하늘', white: '하양' };
+const SVG = 'http://www.w3.org/2000/svg';
 
 const el = (tag, cls, ...kids) => {
   const n = document.createElement(tag);
@@ -23,6 +40,7 @@ const el = (tag, cls, ...kids) => {
   for (const k of kids) if (k != null && k !== false) n.append(k);
   return n;
 };
+const at = (n, x, y) => { n.style.left = `${x}px`; n.style.top = `${y}px`; return n; };
 
 /* 색 글자(숫자·가격) */
 export function pix(text, color = PAL.white) {
@@ -31,131 +49,48 @@ export function pix(text, color = PAL.white) {
   return n;
 }
 
-const attackColor = (b) => (b.col ? PAL[b.col] : null);
-const COLOR_NAME = { yellow: '노랑', red: '빨강', green: '초록', sky: '하늘', white: '하양' };
+const swatch = (b) => {
+  if (!b.col) return null;
+  const d = el('i', 'swatch');
+  d.style.background = PAL[b.col];
+  return d;
+};
 
-const band = (col, cls = 'band') => { const d = el('i', cls); d.style.background = col; return d; };
-
-function chip(id, extra = '') {
+/* 블록 한 개(조립판·보관함 공용, 264x112) */
+function block(id, { note = '', off = false } = {}) {
   const b = BY_ID[id];
-  const off = extra.includes('unused');
-  const col = attackColor(b);
-  const inner = el('div', 'in', off && el('span', 'ico', '✕'), col && band(col), el('span', 'nm', b.name), el('span', 'mem', String(RARITY[b.rar].mem)));
-  const n = el('div', `blk chip c-${b.cat} r-${b.rar}${extra}`, inner);
+  const head = el('div', 'head', icon(iconOf(b), 36), el('span', 'cat', note || CATS[b.cat].name), swatch(b), el('span', 'mem', String(RARITY[b.rar].mem)));
+  const inner = el('div', 'in', head, el('div', `nm${b.name.length > 6 ? ' long' : ''}`, b.name));
+  const n = el('div', `blk body c-${b.cat} r-${b.rar}${off ? ' off' : ''}`, inner);
   n.dataset.block = id;
   return n;
 }
 
-/* 종류(바탕색·모양·기호)와 등급(테두리 색) 읽는 법 */
-function legend(top) {
-  const sample = (cls, label) => el('div', `blk lg ${cls}`, el('div', 'in', label));
-  const cats = el('div', 'legend', el('span', '', '종류'), ...Object.keys(CATS).map((c) => sample(`c-${c} r-none`, CATS[c].name)));
-  const rars = el('div', 'legend', el('span', '', '등급과 메모리'), ...Object.keys(RARITY).map((r) => sample(`c-none r-${r}`, `${RARITY[r].name} ${RARITY[r].mem}`)));
-  cats.style.top = `${top}px`;
-  rars.style.top = `${top + 80}px`;
-  return [cats, rars];
+const unitText = (u) => [...u.conds, ...u.mods].map((m) => `[${m.name}]`).join('') + u.act.name;
+function lineSummary(tree, i) {
+  const line = compileLine(tree.ids, tree.up);
+  const when = line.start.kind === 'timer' ? `${linePeriod(line).toFixed(1)}초마다` : START_WHEN[line.start.kind] || line.start.name;
+  return `${i + 1}번 줄 · ${when} → ${line.units.length ? line.units.map(unitText).join(', ') : '아직 동작이 없습니다'} (메모리 ${memoryOf(tree.ids)}/${MEMORY})`;
 }
 
 export function createView({ root, shop, run, events, actions }) {
-  let selected = null;   // 고른 블록의 자리(ref)
-  let drag = null;       // { ref, x, y, ghost, moved }
-  let hover = null;      // 설명을 보여 줄 블록 id
-  let auto = false;      // selected 가 방금 산 블록을 자동으로 고른 것인가
-  let hint = null;       // 고른 블록을 어디에 둘 수 있는지의 안내
-  let detail = null;
+  let selected = null;   // 고른 블록 key
+  let drag = null;       // { key, mode: 'move' | 'wire', x, y, dx, dy, ghost }
+  let hover = null;      // 설명을 보여 줄 블록 key
+  let modal = null, board = null, detail = null, svg = null;
 
-  const refKey = (r) => (r.z === 's' ? `s:${r.i}` : r.z === 'l' ? `l:${r.line}:${r.i}` : 'sell');
-  const parseRef = (s) => {
-    const p = s.split(':');
-    return p[0] === 'sell' ? { z: 'sell' } : p[0] === 's' ? { z: 's', i: +p[1] } : { z: 'l', line: +p[1], i: +p[2] };
+  const bits = () => Math.floor(run.bits);
+  const price = (cat, rar) => Math.round(CATS[cat].price * RARITY[rar].price * PRICE_GROWTH ** shop.bought);
+
+  /* 설계 좌표(1920x1080)로 */
+  const local = (e) => {
+    const box = root.getBoundingClientRect(), k = box.width / 1920;
+    return { x: (e.clientX - box.left) / k, y: (e.clientY - box.top) / k };
   };
-
-  function slot(ref, content) {
-    const s = el('div', 'slot', content);
-    s.dataset.ref = refKey(ref);
-    return s;
-  }
-
-  function column(x, title, right) {
-    const c = el('div', 'col', el('h3', '', title, right && el('small', '', right)));
-    c.style.left = `${x}px`;
-    return c;
-  }
-
-  function stackArea(modal) {
-    for (let li = 0; li < MAX_LINES; li++) {
-      const line = shop.lines[li];
-      const col = column(24 + li * 472, `${li + 1}줄`);
-      if (!line && li !== shop.lines.length) col.classList.add('locked');
-      const ids = line ? line.map((b) => b.id) : [];
-      const compiled = line ? compileLine(ids) : null;
-      const mem = memoryOf(ids);
-      col.querySelector('h3').append(el('small', '', `남은 메모리 ${MEMORY - mem}`));
-      const bar = el('div', 'membar');
-      for (let i = 0; i < MEMORY; i++) bar.append(el('i', i < mem ? 'on' : ''));
-      col.append(bar);
-      const unused = new Set(compiled?.unusedAt);
-      for (let i = 0; i < SLOTS; i++) {
-        const ref = { z: 'l', line: li, i };
-        if (!line?.[i]) {
-          const text = line ? (i === line.length ? '+ 끼우기' : '') : i === 0 ? (li === shop.lines.length ? '+ 시작 블록' : '잠김') : '';
-          col.append(slot(ref, el('div', 'empty', text)));
-          continue;
-        }
-        const b = BY_ID[line[i].id];
-        // 바꾸기·조건은 들여 써서 '바로 아래 동작에 붙는다'를 보인다
-        const linked = b.cat === 'mod' || b.cat === 'cond';
-        col.append(slot(ref, chip(b.id, `${linked ? ' link' : ''}${unused.has(i) ? ' unused' : ''}`)));
-      }
-      modal.append(col);
-    }
-    const store = column(1440, '보관함');
-    store.classList.add('store');
-    store.querySelector('h3').append(el('small', '', `${shop.storage.length}/${STORAGE}`));
-    const spacer = el('div', 'membar'); spacer.style.visibility = 'hidden';
-    store.append(spacer);
-    for (let i = 0; i < STORAGE; i++) {
-      const item = shop.storage[i];
-      store.append(slot({ z: 's', i }, item ? chip(item.id) : el('div', 'empty', `빈 칸 ${i + 1}`)));
-    }
-    const sell = el('div', 'sell', '끌어다 팔기(반값)');
-    sell.dataset.ref = 'sell';
-    // 방금 산 블록이 자동으로 골라진 상태에서는 한 번 눌러 팔 수 없다(실수 방지)
-    if (selected && !auto && shop.get(selected)) sell.textContent = `눌러서 팔기 +${Math.floor(shop.get(selected).paid / 2)} 비트`;
-    store.append(sell);
-    modal.append(store);
-  }
-
-  function offerRow(o, i) {
-    const b = BY_ID[o.id];
-    const poor = o.price > run.bits || shop.storage.length >= STORAGE;
-    const col = attackColor(b);
-    const head = el('div', 'head',
-      el('span', 'meta', `[${i + 1}]`),
-      el('span', 'nm', b.name),
-      el('span', 'meta', `${RARITY[b.rar].name} · 메모리 ${RARITY[b.rar].mem}`),
-      col && el('span', 'attack', band(col, ''), `${COLOR_NAME[b.col]} 공격`),
-      el('span', 'price', o.price === 0 ? pix('무료', PAL.green) : pix(`${o.price} 비트`, o.price > run.bits ? PAL.red : PAL.gold)));
-    const idle = b.cat === 'mod' && Array.isArray(b.on) && !shop.lines.some((l) => l.some((x) => { const a = BY_ID[x.id]; return a.cat === 'action' && b.on.includes(a.type); }))
-      && !shop.storage.some((x) => { const a = BY_ID[x.id]; return a.cat === 'action' && b.on.includes(a.type); });
-    const text = el('div', '', b.desc, b.limit && el('span', 'limit', ` (제한: ${b.limit})`), idle && el('span', 'idle', ' — 지금 가진 동작에는 붙지 않음'));
-    const row = el('div', `blk offer c-${b.cat} r-${b.rar}${poor ? ' poor' : ''}`, el('div', 'in', head, text));
-    row.dataset.offer = String(i);
-    return row;
-  }
-
-  function catCard(cat, i) {
-    const text = {
-      start: '언제 실행할지 정하고 새 줄을 연다',
-      action: '무엇을 쏠지 정한다',
-      mod: '바로 아래 동작을 바꾼다',
-      cond: '맞을 때만 바로 아래 동작이 세진다',
-    }[cat];
-    const inner = el('div', 'in', el('div', 'nm', `[${i + 1}] ${CATS[cat].name} 블록`), el('div', '', text));
-    const card = el('div', `blk catcard c-${cat} r-none`, inner);
-    card.dataset.cat = String(i);
-    return card;
-  }
+  const onBoard = (e) => {
+    const box = board.getBoundingClientRect(), k = box.width / BOARD_W;
+    return { x: (e.clientX - box.left) / k, y: (e.clientY - box.top) / k, inside: e.clientX >= box.left && e.clientX <= box.right && e.clientY >= box.top && e.clientY <= box.bottom };
+  };
 
   function button(label, key, cls, fn, disabled) {
     const b = el('button', `btn ${cls}`, label);
@@ -165,200 +100,416 @@ export function createView({ root, shop, run, events, actions }) {
     return b;
   }
 
-  function describe(id) {
+  function header(title, sub) {
+    modal.append(el('div', 'title', title), el('div', 'wallet', icon('coin', 48, PAL.gold), '내 돈', pix(`${bits()} 비트`, PAL.gold)));
+    if (sub) modal.append(el('div', 'subtitle', sub));
+  }
+
+  /* ---------- 상점 ---------- */
+  function badge(cost) {
+    if (cost === 0) return el('div', 'badge ok', '첫 구매는 무료');
+    if (cost > run.bits) return el('div', 'badge no', `비트 ${cost - bits()} 모자람`);
+    if (cost > run.bits * 0.6) return el('div', 'badge warn', '비쌈: 가진 돈 대부분');
+    return el('div', 'badge ok', '살 만한 값');
+  }
+
+  function catBadge(cat) {
+    if (shop.bought === 0) return el('div', 'badge ok', '첫 구매는 무료');
+    const low = price(cat, 'N'), rare = price(cat, 'R');
+    if (low > run.bits) return el('div', 'badge no', `못 삼: ${low - bits()}비트 모자람`);
+    if (rare > run.bits) return el('div', 'badge warn', '비쌈: 노말만 살 수 있음');
+    return el('div', 'badge ok', '살 수 있음');
+  }
+
+  function catCard(cat, i) {
+    const cost = shop.bought === 0 ? pix('무료', PAL.green) : pix(`${price(cat, 'N')} 비트부터`, price(cat, 'N') > run.bits ? PAL.red : PAL.gold);
+    const card = el('div', `card catcard c-${cat}`,
+      el('div', 'ribbon', `[${i + 1}] ${CATS[cat].name} 블록`),
+      el('div', 'portrait', icon(CAT_ICON[cat], 144)),
+      el('div', 'big', CAT_TEXT[cat][0]),
+      el('div', 'desc', CAT_TEXT[cat][1]),
+      el('div', 'warnText', cat === 'start' ? '주의: 가장 비싼 종류입니다' : ' '),
+      el('div', 'cost', cost),
+      catBadge(cat));
+    card.dataset.cat = String(i);
+    return card;
+  }
+
+  function offerCard(o, i) {
+    const b = BY_ID[o.id];
+    const full = shop.loose().length >= STORAGE;
+    const idle = b.cat === 'mod' && Array.isArray(b.on) && !shop.nodes.some((n) => { const a = BY_ID[n.id]; return a.cat === 'action' && b.on.includes(a.type); });
+    const card = el('div', `card offer c-${b.cat} r-${b.rar}${o.price > run.bits || full ? ' poor' : ''}`,
+      el('div', 'ribbon', `[${i + 1}] ${RARITY[b.rar].name} ${CATS[b.cat].name}`),
+      el('div', 'portrait', icon(iconOf(b), 96)),
+      el('div', 'big', b.name),
+      el('div', 'meta', `메모리 ${RARITY[b.rar].mem}`, b.col && el('span', 'attack', swatch(b), `${COLOR_NAME[b.col]} 공격`)),
+      el('div', 'desc', b.desc),
+      b.limit && el('div', 'warnText', `제한: ${b.limit}`),
+      idle && el('div', 'warnText', '주의: 지금 가진 동작에는 안 붙음'),
+      el('div', 'cost', o.price === 0 ? pix('무료', PAL.green) : pix(`${o.price} 비트`, o.price > run.bits ? PAL.red : PAL.gold)),
+      full ? el('div', 'badge no', '보관함이 꽉 참') : badge(o.price));
+    card.dataset.offer = String(i);
+    return card;
+  }
+
+  function status() {
+    return el('div', 'status',
+      el('div', 'statusHead', '지금 내 블록', pix(`안 쓰는 블록 ${shop.loose().length}/${STORAGE}`, PAL.visor)),
+      ...shop.trees().map((t, i) => el('div', 'row', lineSummary(t, i))));
+  }
+
+  function renderShop() {
+    if (shop.phase === 'category') {
+      header(shop.source === 'chest' ? '상자 상점' : '레벨 업!', '어떤 종류를 살까요? 고르면 그 종류의 블록 3개가 나옵니다.');
+      modal.append(el('div', 'cards two', ...shop.cats.map(catCard)));
+    } else {
+      header(`${CATS[shop.cat].name} 블록 사기`, '하나만 살 수 있습니다. 산 블록은 바로 조립판에 이어 붙입니다.');
+      modal.append(el('div', 'cards three', ...shop.offers.map(offerCard)));
+    }
+    const btns = el('div', 'btns bottom');
+    if (shop.phase === 'offer') btns.append(button(shop.rerolled ? '다시 뽑기 이미 씀' : `다시 뽑기 [R] ${REROLL_PRICE}비트`, 'reroll', '', actions.reroll, shop.rerolled || run.bits < REROLL_PRICE));
+    btns.append(button('건너뛰기 [Space]', 'skip', '', actions.close));
+    modal.append(status(), btns);
+    if (shop.message) modal.append(el('div', 'msg shopMsg', WHY[shop.message] || shop.message));
+  }
+
+  /* ---------- 조립판 ---------- */
+  const wirePath = (x0, y0, x1, y1) => {
+    const k = Math.max(32, Math.abs(x1 - x0) / 2);
+    return `M${x0} ${y0} C${x0 + k} ${y0} ${x1 - k} ${y1} ${x1} ${y1}`;
+  };
+  const mid = (p, c) => ({ x: (p.x + NODE_W + c.x) / 2, y: (p.y + c.y + NODE_H) / 2 });
+  const path = (d, cls) => {
+    const n = document.createElementNS(SVG, 'path');
+    n.setAttribute('d', d);
+    n.setAttribute('class', cls);
+    svg.append(n);
+    return n;
+  };
+
+  function renderBoard() {
+    board = el('div', 'board');
+    svg = document.createElementNS(SVG, 'svg');
+    svg.setAttribute('width', BOARD_W);
+    svg.setAttribute('height', BOARD_H);
+    board.append(svg);
+    const trees = shop.trees();
+    const live = new Map(); // key -> { tree, i, compiled }
+    for (const tree of trees) {
+      const compiled = compileLine(tree.ids, tree.up);
+      tree.nodes.forEach((n, i) => live.set(n.key, { tree, i, compiled }));
+    }
+    for (const n of shop.nodes) {
+      if (n.tray) continue;
+      const info = live.get(n.key);
+      const b = BY_ID[n.id];
+      const unused = !!info && info.compiled.unusedAt.includes(info.i);
+      let note = '';
+      if (!info) note = '연결 안 됨';
+      else if (unused) note = '✕ 안 붙음';
+      const node = at(el('div', 'node', block(n.id, { note, off: !info || unused })), n.x, n.y);
+      node.dataset.key = String(n.key);
+      if (b.cat === 'start' && info) {
+        // 이 줄이 쓴 메모리(12칸 중)
+        const used = memoryOf(info.tree.ids);
+        node.append(el('div', 'membar', ...Array.from({ length: MEMORY }, (_, i) => el('i', i < used ? 'on' : ''))));
+      }
+      if (b.cat !== 'start') node.append(el('i', 'port in'));
+      const out = el('i', 'port out');
+      out.dataset.port = String(n.key);
+      node.append(out);
+      board.append(node);
+      if (n.from != null) {
+        const p = shop.node(n.from);
+        const d = wirePath(p.x + NODE_W, p.y + NODE_H / 2, n.x, n.y + NODE_H / 2);
+        path(d, 'wireBack');
+        path(d, info ? 'wire' : 'wire dead');
+        const m = mid(p, n);
+        const cut = at(el('div', 'cut', '✕'), m.x - 20, m.y - 20);
+        cut.dataset.cut = String(n.key);
+        cut.title = '선 끊기';
+        board.append(cut);
+      }
+    }
+    // 아직 안 쓴 줄 자리: 점선 틀로 '여기에 시작 블록을 놓으면 새 줄'을 보인다
+    const taken = shop.nodes.filter((n) => !n.tray);
+    for (let k = 0, made = 0; k < 2 && made < MAX_LINES - trees.length; k++) {
+      const gx = 24, gy = 24 + k * (NODE_H + 160);
+      if (taken.some((n) => Math.abs(n.x - gx) < NODE_W + 24 && Math.abs(n.y - gy) < NODE_H + 40)) continue;
+      made++;
+      const ghost = at(el('div', 'slotGhost', icon('clock', 36), el('span', '', '새 줄 자리')), gx, gy);
+      board.append(ghost);
+    }
+    if (trees.length < MAX_LINES) board.append(el('div', 'boardHint', `시작 블록을 빈 곳에 놓으면 새 줄 (${trees.length}/${MAX_LINES})`));
+    modal.append(board);
+  }
+
+  function renderTray() {
+    const tray = el('div', 'tray');
+    tray.append(el('div', 'trayName', '보관함', pix(`${shop.loose().length}/${STORAGE}`, PAL.visor)));
+    const items = shop.tray();
+    for (let i = 0; i < STORAGE; i++) {
+      const n = items[i];
+      const cell = at(el('div', 'cell'), 232 + i * 252, 0);
+      if (n) {
+        const node = el('div', 'node stored', block(n.id));
+        node.dataset.key = String(n.key);
+        cell.append(node);
+      } else cell.append(el('div', 'empty', '빈 칸'));
+      tray.append(cell);
+    }
+    const sel = selected != null && shop.node(selected);
+    const justBought = sel && shop.phase === 'place' && shop.justBought === sel.key;
+    const sell = el('div', 'sell', sel && !justBought ? `눌러서 팔기 +${Math.floor(sel.paid / 2)}` : '끌어서 팔기(반값)');
+    sell.dataset.sell = '1';
+    tray.append(sell);
+    modal.append(tray);
+  }
+
+  /* 고른(또는 끄는) 블록을 둘 수 있는 곳을 초록으로. 바꾸기·조건은 '실제로 작동하는 자리'만 밝힌다. */
+  function mark(key) {
+    for (const n of modal.querySelectorAll('.can')) n.classList.remove('can');
+    const item = key != null && shop.node(key);
+    if (!item) return null;
+    const cat = BY_ID[item.id].cat;
+    const linked = cat === 'mod' || cat === 'cond';
+    const works = (op) => {
+      const trees = shop.preview(op);
+      if (!trees) return false;
+      for (const t of trees) {
+        const i = t.nodes.findIndex((n) => n.key === key);
+        if (i >= 0) return !linked || !compileLine(t.ids, t.up).unusedAt.includes(i);
+      }
+      return false;
+    };
+    let count = 0;
+    for (const node of board.querySelectorAll('.node')) {
+      const k = +node.dataset.key;
+      if (k === key || k === item.from) continue;
+      const op = cat === 'start' ? (BY_ID[shop.node(k).id].cat === 'start' ? { type: 'swap', key, start: k } : null) : { type: 'link', key, parent: k };
+      if (op && works(op)) { node.classList.add('can'); count++; }
+    }
+    for (const cut of board.querySelectorAll('.cut')) {
+      const child = +cut.dataset.cut;
+      if (child !== key && cat !== 'start' && works({ type: 'insert', key, child })) { cut.classList.add('can'); cut.textContent = '+'; count++; }
+    }
+    if (cat === 'start') return '빈 곳을 누르면 새 줄, 시작 블록을 누르면 서로 바꿉니다';
+    if (!count) return `${BY_ID[item.id].name}: 지금은 붙을 곳이 없습니다. 보관함에 두어도 됩니다`;
+    return linked ? '초록 + 를 누르면 그 선 가운데에 끼워집니다' : '초록 블록 = 그 뒤에 잇기 · 초록 + = 선 가운데에 끼우기';
+  }
+
+  function describe(key) {
     if (!detail) return;
     detail.replaceChildren();
-    if (!id) { detail.append(el('p', '', '블록에 마우스를 올리면 설명이 보입니다.'), el('p', '', '끌어서 옮기거나, 눌러 고른 뒤 초록 칸을 누르세요.')); return; }
-    const b = BY_ID[id];
+    const n = key != null && shop.node(key);
+    if (!n) {
+      detail.append(...shop.trees().map((t, i) => el('div', 'line', lineSummary(t, i))));
+      return;
+    }
+    const b = BY_ID[n.id];
     detail.append(
-      el('div', 'head', chip(id), el('span', '', `${CATS[b.cat].name} · ${RARITY[b.rar].name} · 메모리 ${RARITY[b.rar].mem}`)),
-      el('p', '', b.desc));
-    if (b.limit) { const p = el('p', '', `제한: ${b.limit}`); p.style.color = '#ffd24a'; detail.append(p); }
-    if (shop.lines.some((l) => compileLine(l.map((x) => x.id)).unused.includes(id))) {
-      const p = el('p', '', '붙을 동작이 아래에 없어 지금은 작동하지 않습니다'); p.style.color = '#ff9a9a'; detail.append(p);
+      el('div', 'line head', icon(iconOf(b), 36), el('b', '', b.name), el('span', 'meta', `${CATS[b.cat].name} · ${RARITY[b.rar].name} · 메모리 ${RARITY[b.rar].mem}`)),
+      el('div', 'line', b.desc, b.limit && el('span', 'warnText', ` (제한: ${b.limit})`)));
+    let why = '';
+    for (const t of shop.trees()) {
+      const i = t.nodes.findIndex((x) => x.key === key);
+      if (i >= 0 && compileLine(t.ids, t.up).unusedAt.includes(i)) why = whyUnused(t.ids, i, t.up);
     }
-    // 시작 블록이면 그 줄이 지금 얼마나 자주 실행되는지도
-    const line = shop.lines.find((l) => l[0].id === id);
-    if (line) detail.append(el('p', '', `이 줄은 지금 ${linePeriod(compileLine(line.map((x) => x.id))).toFixed(2)}초 간격`));
+    if (!why && !n.tray && shop.loose().some((x) => x.key === key)) why = '지금은 작동하지 않습니다. 시작 블록에서 이어지는 선에 연결하세요.';
+    detail.append(el('div', `line ${why ? 'badText' : 'how'}`, why || CAT_HOW[b.cat]));
   }
 
-  /* 고른 블록을 둘 칸을 초록으로. 바꾸기·조건은 '실제로 작동하는 자리'만 밝힌다.
-   * 반환: 화면에 띄울 안내 문장 */
-  function mark(modal, ref) {
-    const item = ref && shop.get(ref);
-    const cat = item && BY_ID[item.id].cat;
-    const linked = cat === 'mod' || cat === 'cond';
-    const legal = [];
-    for (const s of modal.querySelectorAll('[data-ref]')) {
-      s.classList.remove('can');
-      const to = parseRef(s.dataset.ref);
-      if (!ref || to.z === 'sell' || refKey(to) === refKey(ref) || shop.moveError(ref, to)) continue;
-      if (to.z === 'l' && to.i > (shop.lines[to.line]?.length ?? 0)) continue; // 빈 칸은 바로 다음 칸만
-      if (to.z === 's' && (ref.z === 's' || (!shop.storage[to.i] && to.i > shop.storage.length))) continue;
-      legal.push({ s, to });
-    }
-    let good = legal;
-    if (linked) {
-      good = legal.filter(({ to }) => {
-        if (to.z !== 'l') return ref.z === 'l';
-        const lines = shop.preview(ref, to);
-        const ids = lines?.[to.line];
-        if (!ids) return false;
-        const at = Math.min(to.i, ids.length - 1);
-        return !compileLine(ids).unusedAt.includes(at);
-      });
-    }
-    for (const { s } of good) s.classList.add('can');
-    if (!item || ref.z !== 's') return null;
-    if (linked && !good.length) return `${BY_ID[item.id].name}: 지금은 붙을 동작이 없습니다. 보관함에 두세요`;
-    return cat === 'start' ? '초록 칸의 시작 블록과 바꾸거나, 새 줄을 엽니다' : '초록 블록을 누르면 그 위에 끼워지고 아래로 밀립니다';
-  }
-
-  /* 안내 한 줄: 거절 이유 > 옮기기 안내 > 작동하지 않는 블록의 이유 */
-  function messageLine() {
-    if (shop.message) return [WHY[shop.message] || shop.message, '#ff9a9a'];
-    if (hint) return [hint, '#5cff7a'];
-    for (const line of shop.lines) {
-      const ids = line.map((x) => x.id);
-      const at = compileLine(ids).unusedAt;
-      if (at.length) return [`✕ ${whyUnused(ids, at[0])}`, '#ffd24a'];
-    }
-    return null;
+  function renderEditor() {
+    header(shop.phase === 'place' ? '산 블록 붙이기' : '블록 조립판');
+    const how = el('div', 'howto',
+      el('span', '', el('b', '', '1'), '블록을 끌어 원하는 곳에 놓기'),
+      el('span', '', el('b', '', '2'), '오른쪽 네모를 끌어 다음 블록에 잇기'),
+      el('span', '', el('b', '', '3'), '시작에서 이어진 블록만 작동'));
+    const btns = el('div', 'btns top');
+    if (shop.phase === 'place') btns.append(button('계속하기 [Space]', 'continue', 'go', actions.close));
+    else btns.append(button('닫기 [Tab]', 'close', 'go', actions.close));
+    modal.append(how, btns);
+    renderBoard();
+    renderTray();
+    detail = el('div', 'detail');
+    modal.append(detail);
   }
 
   function render() {
     root.querySelector('.modal')?.remove();
-    detail = null;
+    modal = board = detail = svg = null;
     root.classList.toggle('open', !!shop.phase);
     if (!shop.phase) { selected = null; return; }
-    if (selected && !shop.get(selected)) selected = null;
-    // 방금 산 블록은 바로 골라 둔다: 초록 칸 한 번 누르면 끼워진다
-    auto = false;
-    if (shop.phase === 'place' && shop.justBought >= 0) { selected = { z: 's', i: shop.justBought }; auto = true; }
+    if (selected != null && !shop.node(selected)) selected = null;
+    // 방금 산 블록은 바로 골라 둔다: 초록 자리를 한 번 누르면 붙는다
+    if (shop.phase === 'place' && shop.justBought != null) selected = shop.justBought;
 
-    const modal = el('div', 'modal');
-    const titles = {
-      category: shop.source === 'chest' ? '상자 상점' : '레벨 업!',
-      offer: `${CATS[shop.cat]?.name} 사기`,
-      place: '초록 칸에 끼우기',
-      stack: '코드 스택',
-    }[shop.phase];
-    modal.append(el('div', 'title', titles));
-    modal.append(el('div', 'wallet', '내 돈', pix(`${Math.floor(run.bits)} 비트`, PAL.gold)));
-
-    if (shop.phase === 'category') {
-      modal.append(el('div', 'cats', ...shop.cats.map(catCard)), ...legend(428));
-    } else if (shop.phase === 'offer') {
-      modal.append(el('div', 'offers', ...shop.offers.map(offerRow)));
-    } else {
-      detail = el('div', 'detail');
-      const guide = el('div', 'guide',
-        el('span', '', el('i'), '쏘는 색'), el('span', '', el('b', '', '2'), '쓰는 메모리'), el('span', '', '바꾸기·조건은 바로 아래 동작에 붙음'));
-      modal.append(detail, guide, ...legend(392));
-    }
-    const btns = el('div', 'btns');
-    if (shop.phase === 'offer') btns.append(button(shop.rerolled ? '다시 뽑기 이미 씀' : `다시 뽑기 [R] ${REROLL_PRICE}비트`, 'reroll', '', actions.reroll, shop.rerolled || run.bits < REROLL_PRICE));
-    if (shop.phase === 'category' || shop.phase === 'offer') btns.append(button('건너뛰기 [Space]', 'skip', '', actions.close));
-    if (shop.phase === 'place') btns.append(button('계속하기 [Space]', 'continue', 'go', actions.close));
-    if (shop.phase === 'stack') btns.append(button('닫기 [Tab]', 'close', 'go', actions.close));
-    modal.append(btns);
-    stackArea(modal);
-
+    modal = el('div', 'modal');
+    root.append(modal);
+    if (shop.phase === 'category' || shop.phase === 'offer') { renderShop(); modal.addEventListener('pointerdown', onCard); return; }
+    renderEditor();
     modal.addEventListener('pointerdown', onDown);
     modal.addEventListener('pointerover', onOver);
-    root.append(modal);
-    describe(hover && shop.phase !== 'category' ? hover : selected ? shop.get(selected)?.id : null);
-    hint = mark(modal, selected);
-    const msg = shop.phase === 'category' || shop.phase === 'offer' ? (shop.message ? messageLine() : null) : messageLine();
-    if (msg) { const n = el('div', 'msg', msg[0]); n.style.color = msg[1]; modal.append(n); }
-    if (selected) modal.querySelector(`.slot[data-ref="${refKey(selected)}"]`)?.classList.add('picked');
+    describe(hover ?? selected);
+    const hint = mark(selected);
+    if (selected != null) modal.querySelector(`.node[data-key="${selected}"]`)?.classList.add('picked');
+    // 안내 한 줄: 거절 이유 > 놓을 곳 안내
+    const refused = shop.message ? WHY[shop.message] || shop.message : '';
+    if (refused || hint) board.append(el('div', `msg${refused ? '' : ' hintMsg'}`, refused || hint));
+  }
+
+  function onCard(e) {
+    if (e.button !== 0) return;
+    const card = e.target.closest('[data-cat], [data-offer]');
+    if (!card) return;
+    events.log('ui-click', { target: card.dataset.cat != null ? `cat${card.dataset.cat}` : `offer${card.dataset.offer}` });
+    if (card.dataset.cat != null) actions.pickCategory(+card.dataset.cat);
+    else actions.buy(+card.dataset.offer);
   }
 
   function onOver(e) {
-    const c = e.target.closest('.slot [data-block]');
-    const id = c?.dataset.block || null;
-    if (id && id !== hover) { hover = id; describe(id); }
+    const node = e.target.closest('.node[data-key]');
+    const key = node ? +node.dataset.key : null;
+    if (key != null && key !== hover && !drag) { hover = key; describe(key); }
   }
+
+  const edit = (op) => { selected = null; hover = null; actions.edit(op); };
 
   function onDown(e) {
-    if (e.button !== 0) return;
-    const card = e.target.closest('[data-cat], [data-offer]');
-    if (card) {
-      events.log('ui-click', { target: card.dataset.cat != null ? `cat${card.dataset.cat}` : `offer${card.dataset.offer}` });
-      if (card.dataset.cat != null) actions.pickCategory(+card.dataset.cat);
-      else actions.buy(+card.dataset.offer);
+    if (e.button !== 0 || e.target.closest('button')) return;
+    const port = e.target.closest('[data-port]');
+    if (port) {
+      e.preventDefault();
+      drag = { key: +port.dataset.port, mode: 'wire', x: e.clientX, y: e.clientY, line: null };
       return;
     }
-    const s = e.target.closest('[data-ref]');
-    if (!s) return;
-    const ref = parseRef(s.dataset.ref);
-    e.preventDefault();
-    // 고른 블록이 있고 초록 칸(또는 팔기)을 눌렀으면 옮긴다
-    if (selected && (s.classList.contains('can') || (ref.z === 'sell' && !auto))) {
-      events.log('ui-click', { target: refKey(ref) });
-      const from = selected;
-      selected = null;
-      hover = null;
-      actions.move(from, ref);
+    const cut = e.target.closest('[data-cut]');
+    if (cut) {
+      const child = +cut.dataset.cut;
+      const insert = selected != null && cut.classList.contains('can');
+      events.log('ui-click', { target: insert ? 'wire-plus' : 'wire-cut' });
+      edit(insert ? { type: 'insert', key: selected, child } : { type: 'unlink', key: child });
       return;
     }
-    if (ref.z === 'sell' || !shop.get(ref)) return;
-    drag = { ref, x: e.clientX, y: e.clientY, ghost: null, source: s };
+    const node = e.target.closest('.node[data-key]');
+    if (node) {
+      e.preventDefault();
+      const key = +node.dataset.key;
+      if (selected != null && selected !== key && node.classList.contains('can')) {
+        events.log('ui-click', { target: `after:${shop.node(key).id}` });
+        const start = BY_ID[shop.node(selected).id].cat === 'start';
+        edit(start ? { type: 'swap', key: selected, start: key } : { type: 'link', key: selected, parent: key });
+        return;
+      }
+      const box = node.getBoundingClientRect(), k = box.width / NODE_W;
+      drag = { key, mode: 'move', x: e.clientX, y: e.clientY, dx: (e.clientX - box.left) / k, dy: (e.clientY - box.top) / k, ghost: null };
+      return;
+    }
+    if (e.target.closest('[data-sell]')) {
+      const n = selected != null && shop.node(selected);
+      if (n && !(shop.phase === 'place' && shop.justBought === n.key)) { events.log('ui-click', { target: 'sell' }); edit({ type: 'sell', key: n.key }); }
+      return;
+    }
+    if (selected != null && e.target.closest('.board')) {
+      const p = onBoard(e);
+      events.log('ui-click', { target: 'board' });
+      edit({ type: 'place', key: selected, x: p.x - NODE_W / 2, y: p.y - NODE_H / 2 });
+    }
   }
 
+  const under = (e, selector) => document.elementsFromPoint(e.clientX, e.clientY).find((n) => n.matches?.(selector));
+
   addEventListener('pointermove', (e) => {
-    if (!drag) return;
-    if (!drag.ghost && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
-    if (!drag.ghost) {
-      drag.ghost = el('div', 'ghost', chip(shop.get(drag.ref).id));
-      root.append(drag.ghost);
-      const modal = root.querySelector('.modal');
-      if (modal) mark(modal, drag.ref);
+    if (!drag || !modal) return;
+    if (!drag.ghost && !drag.line && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
+    for (const o of modal.querySelectorAll('.over')) o.classList.remove('over');
+    if (drag.mode === 'wire') {
+      const p = shop.node(drag.key), to = onBoard(e);
+      if (!drag.line) {
+        for (const n of modal.querySelectorAll('.can')) n.classList.remove('can');
+        drag.line = path('', 'wire live');
+        for (const node of board.querySelectorAll('.node')) {
+          const k = +node.dataset.key;
+          if (k !== drag.key && !shop.error({ type: 'link', key: k, parent: drag.key })) node.classList.add('can');
+        }
+      }
+      drag.line.setAttribute('d', wirePath(p.x + NODE_W, p.y + NODE_H / 2, to.x, to.y));
+      under(e, '.board .node')?.classList.add('over');
+      return;
     }
-    const box = root.getBoundingClientRect(), k = box.width / 1920;
-    drag.ghost.style.left = `${(e.clientX - box.left) / k - 228}px`;
-    drag.ghost.style.top = `${(e.clientY - box.top) / k - 30}px`;
-    for (const o of root.querySelectorAll('.over')) o.classList.remove('over');
-    document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-ref]')?.classList.add('over');
+    if (!drag.ghost) {
+      drag.ghost = el('div', 'ghost', block(shop.node(drag.key).id));
+      root.append(drag.ghost);
+      mark(drag.key);
+    }
+    const p = local(e);
+    at(drag.ghost, p.x - drag.dx, p.y - drag.dy);
+    const target = under(e, '.cut') || under(e, '.node[data-key]') || under(e, '.sell');
+    if (target && +target.dataset.key !== drag.key) target.classList.add('over');
   });
 
   addEventListener('pointerup', (e) => {
     if (!drag) return;
     const d = drag;
     drag = null;
-    if (d.ghost) {
-      d.ghost.remove();
-      const t = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-ref]');
-      events.log('ui-drag', { from: refKey(d.ref), to: t?.dataset.ref || 'nowhere' });
-      selected = null;
-      hover = null;
-      if (t && t.dataset.ref !== refKey(d.ref)) actions.move(d.ref, parseRef(t.dataset.ref));
+    const item = shop.node(d.key);
+    if (!modal || !item) { d.ghost?.remove(); return; }
+    if (d.mode === 'wire') {
+      const target = under(e, '.board .node');
+      events.log('ui-drag', { from: item.id, to: target ? shop.node(+target.dataset.key).id : 'nowhere', wire: true });
+      if (target && +target.dataset.key !== d.key) edit({ type: 'link', key: +target.dataset.key, parent: d.key });
       else render();
-    } else {
-      events.log('ui-click', { target: refKey(d.ref) });
-      selected = selected && refKey(selected) === refKey(d.ref) ? null : d.ref;
+      return;
+    }
+    if (!d.ghost) {
+      events.log('ui-click', { target: item.id });
+      selected = selected === d.key ? null : d.key;
       hover = null;
       render();
+      return;
     }
+    d.ghost.remove();
+    const cut = under(e, '.cut');
+    const node = document.elementsFromPoint(e.clientX, e.clientY).find((n) => n.matches?.('.board .node') && +n.dataset.key !== d.key);
+    const p = onBoard(e);
+    let op = null, to = 'nowhere';
+    if (under(e, '.sell')) { op = { type: 'sell', key: d.key }; to = 'sell'; }
+    else if (under(e, '.tray')) { op = { type: 'stash', key: d.key }; to = 'tray'; }
+    else if (cut && +cut.dataset.cut !== d.key) { op = { type: 'insert', key: d.key, child: +cut.dataset.cut }; to = 'wire'; }
+    else if (node) {
+      const k = +node.dataset.key;
+      const bothStart = BY_ID[item.id].cat === 'start' && BY_ID[shop.node(k).id].cat === 'start';
+      op = bothStart ? { type: 'swap', key: d.key, start: k } : { type: 'link', key: d.key, parent: k };
+      to = shop.node(k).id;
+    } else if (p.inside) { op = { type: 'place', key: d.key, x: p.x - d.dx, y: p.y - d.dy }; to = 'board'; }
+    events.log('ui-drag', { from: item.id, to });
+    selected = null;
+    hover = null;
+    if (op) actions.edit(op);
+    else render();
   });
 
-  /* 플레이 중 왼쪽 위에 보이는 내 스택(이름표) */
+  /* 플레이 중 왼쪽 위에 보이는 내 줄(작은 이름표). 갈라진 곳은 들여 쓴다 */
   let mini = null, miniKey = '';
-  function renderMini(ids) {
-    const key = JSON.stringify([ids, shop.storage.length]);
+  function renderMini(lines) {
+    const key = JSON.stringify([lines, shop.loose().length]);
     if (key === miniKey && mini) return;
     miniKey = key;
     mini?.remove();
-    mini = el('div', 'mini', ...ids.map((line) => {
-      const unused = new Set(compileLine(line).unusedAt);
-      return el('div', 'ln', ...line.map((id, i) => {
+    mini = el('div', 'mini', ...lines.map((line) => {
+      const unused = new Set(compileLine(line.ids, line.up).unusedAt);
+      const indent = [];
+      return el('div', 'ln', ...line.ids.map((id, i) => {
         const b = BY_ID[id];
-        const col = attackColor(b);
+        const p = line.up[i];
+        indent[i] = p < 0 ? 0 : indent[p] + (p === i - 1 ? 0 : 1);
         const off = unused.has(i);
-        const inner = el('div', 'in', off && el('span', 'ico', '✕'), col && band(col), b.name);
-        return el('div', `blk m c-${b.cat} r-${b.rar}${off ? ' unused' : ''}`, inner);
+        const tag = el('div', `m c-${b.cat} r-${b.rar}${off ? ' off' : ''}`, off ? el('span', 'badText', '✕') : icon(iconOf(b), 24), swatch(b), b.name);
+        tag.style.marginLeft = `${indent[i] * 24}px`;
+        return tag;
       }));
-    }), shop.storage.length > 0 && el('div', 'kept', `보관함 ${shop.storage.length} · Tab`));
+    }), shop.loose().length > 0 && el('div', 'kept', `안 쓰는 블록 ${shop.loose().length} · Tab`));
     root.prepend(mini);
   }
 

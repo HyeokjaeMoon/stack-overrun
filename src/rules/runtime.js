@@ -5,7 +5,7 @@
  *  - 회복은 모든 블록 합쳐 초당 1, 보호막이 막는 양은 초당 4까지. 탄은 동시에 600발까지.
  * 시간 단위 = 1/60초 틱. 난수는 받은 rng 만 쓴다. */
 import { BY_ID, RARITY } from '../blocks/table.js';
-import { compileLine, linePeriod, insertError, uniqueTaken, MAX_LINES } from './stack.js';
+import { compileLine, linePeriod, insertError, uniqueTaken, toLine, MAX_LINES } from './stack.js';
 import { EFFECTS, effectPower, canFire } from './effects.js';
 
 export const MAX_CHAIN = 3;
@@ -13,7 +13,8 @@ export const MAX_BULLETS = 600;
 const HEAL_PER_SEC = 1;
 const SHIELD_PER_SEC = 4;
 const SHIELD_MAX = 8;
-const ONSCREEN_X = 248, ONSCREEN_Y = 142;
+const ONSCREEN_X = 248, ONSCREEN_Y = 142; // 전투 범위(조건·조준이 보는 곳). 화면보다 좁다
+export const VIEW_X = 480, VIEW_Y = 270;  // 실제 화면 절반 크기
 
 const round1 = (v) => Math.round(v * 10) / 10;
 
@@ -34,33 +35,39 @@ export function createRuntime({ rng, events, world, player, run }) {
 
   /* ───── 스택 편집 ───── */
   rt.stackIds = () => rt.lines.map((l) => l.line.ids.slice());
+  rt.stackLines = () => rt.lines.map((l) => ({ ids: l.line.ids.slice(), up: l.line.up.slice() }));
 
-  /* 통째로 갈아 끼운다. 규칙에 어긋나는 블록은 빼고 기록한다. */
+  /* 통째로 갈아 끼운다. 줄은 블록 id 배열(한 줄로 이은 것) 또는 { ids, up }. 규칙에 어긋나는 블록은 빼고 기록한다. */
   rt.setStack = (lines) => {
     const out = [];
-    for (const ids of lines.slice(0, MAX_LINES)) {
-      const built = [];
-      for (const id of ids) {
-        const reason = uniqueTaken(out.concat([built]), [], id) ? 'unique' : insertError(built, id);
-        if (reason) events.log('insert-rejected', { line: out.length, block: id, reason });
-        else built.push(id);
-      }
-      if (built.length) out.push(built);
+    for (const raw of lines.slice(0, MAX_LINES)) {
+      const { ids, up } = toLine(raw);
+      const built = [], builtUp = [], at = [];  // at[i] = 원래 i 번 블록(빠졌으면 그 앞 블록)의 새 번호
+      ids.forEach((id, i) => {
+        const parent = up[i] >= 0 ? at[up[i]] ?? -1 : -1;
+        const reason = uniqueTaken(out.map((l) => l.ids).concat([built]), [], id) ? 'unique' : insertError(built, id);
+        if (reason) { events.log('insert-rejected', { line: out.length, block: id, reason }); at[i] = parent; return; }
+        at[i] = built.length;
+        built.push(id);
+        builtUp.push(built.length === 1 ? -1 : Math.max(0, parent));
+      });
+      if (built.length) out.push({ ids: built, up: builtUp });
     }
     const keep = rt.lines;
-    rt.lines = out.map((ids, i) => {
+    rt.lines = out.map(({ ids, up }, i) => {
       const old = keep[i];
       // 블록을 더 끼우기만 했으면 박자와 횟수를 이어 간다. 블록을 빼거나 바꿨으면 처음부터 센다.
       const grown = old && old.line.ids[0] === ids[0] && isSubsequence(old.line.ids, ids);
       const state = grown ? old.state : newState();
       if (grown && old.line.ids.length !== ids.length) { state.hit = {}; state.cd = {}; }
-      const line = compileLine(ids);
+      const line = compileLine(ids, up);
       for (const m of line.unused) events.log('block-unused', { line: i, block: m });
       return { line, state };
     });
-    dropRemoved(new Set(out.flat()));
-    events.log('stack', { lines: out.map((ids) => ids.join('+')) });
-    return out;
+    dropRemoved(new Set(out.flatMap((l) => l.ids)));
+    const branched = out.some((l) => l.up.some((p, i) => p !== i - 1));
+    events.log('stack', { lines: out.map((l) => l.ids.join('+')), ...(branched ? { up: out.map((l) => l.up) } : {}) });
+    return rt.stackIds();
   };
   const isSubsequence = (small, big) => { let i = 0; for (const v of big) if (v === small[i]) i++; return i === small.length; };
   /* 스택에서 뺀 블록이 남긴 것(장판, 소환, 레이저 ...)은 바로 사라진다 */
@@ -79,6 +86,7 @@ export function createRuntime({ rng, events, world, player, run }) {
 
   /* ───── 공통 도구(effects.js 가 쓴다) ───── */
   rt.onScreen = (e) => Math.abs(e.x - player.x) < ONSCREEN_X && Math.abs(e.y - player.y) < ONSCREEN_Y;
+  rt.inView = (e) => Math.abs(e.x - player.x) < VIEW_X && Math.abs(e.y - player.y) < VIEW_Y;
   rt.crowd = () => { let n = 0; for (const e of world.list) if (!e.dead && rt.onScreen(e)) n++; return n; };
 
   /* 노릴 적: 보통은 가장 가까운 적, '강적 조준'이면 체력이 가장 많은 적. nth=1 이면 두 번째 */

@@ -10,7 +10,7 @@
     { "f": 60, "call": ["openShop", "levelup"] },
     { "f": 90, "click": "[data-cat=\"0\"]" },
     { "f": 120, "click": "[data-offer=\"1\"]" },
-    { "f": 150, "click": ".slot.can[data-ref^=\"l:\"]" },
+    { "f": 150, "click": ".node.can" },
     { "f": 180, "click": "[data-act=\"continue\"]" }
   ]
 }

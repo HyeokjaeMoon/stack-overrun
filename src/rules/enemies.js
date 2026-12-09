@@ -375,7 +375,7 @@ export function createEnemyWorld({ rng, events }) {
     else if ((e.vx || e.vy) && (frame + e.id) % 4 === 0) e.dir = dir8(e.vx, e.vy);
 
     // 너무 멀어진 버그는 반대편 가장자리로 다시 데려온다
-    if (dist > 520 && e.kind !== 'queen' && world.spawning) {
+    if (dist > 900 && e.kind !== 'queen' && world.spawning) {
       const q = ringPoint(p);
       if (e.trail) for (const s of e.trail) { s.x += q.x - e.x; s.y += q.y - e.y; }
       e.x = q.x; e.y = q.y;
@@ -436,7 +436,7 @@ export function createEnemyWorld({ rng, events }) {
 
   /* 화면 바로 바깥의 무작위 지점 */
   function ringPoint(p) {
-    const w = 262, h = 156;
+    const w = 502, h = 292;
     const side = rng.next() * (w + h) * 2;
     if (side < w * 2) return { x: p.x - w + side, y: p.y + (rng.next() < 0.5 ? -h : h) };
     return { x: p.x + (rng.next() < 0.5 ? -w : w), y: p.y - h + rng.next() * h * 2 };
@@ -448,7 +448,17 @@ export function createEnemyWorld({ rng, events }) {
     return 'ant';
   }
 
+  /* 판이 시작할 때: 화면이 넓어 가장자리에서 오면 한참 걸리므로, 첫 무리 몇 개는 중간 거리에서 걸어 들어온다 */
+  function openingGroups(p) {
+    for (let g = 0; g < 4; g++) {
+      const a = (g / 4) * Math.PI * 2 + rng.range(-0.4, 0.4);
+      const ux = Math.cos(a), uy = Math.sin(a);
+      for (let i = 0; i < 4; i++) world.spawn('ant', p.x + ux * (210 + i * 11), p.y + uy * (170 + i * 11));
+    }
+  }
+
   function spawnTick(dt, p) {
+    if (world.t <= dt) openingGroups(p);
     const wave = waveAt(world.t);
     world.acc += (BASE.spawn0 + world.t * BASE.spawnK) * dt;
     while (world.acc >= 1) {

@@ -1,5 +1,5 @@
-/* 6번 시스템: 블록 상점, 보관함, 스택 화면.
- * 처치하면 비트와 데이터 조각이 쌓이고, 레벨업하면 게임이 멈추고 상점이 뜬다. Tab 은 스택 화면.
+/* 6번 시스템: 블록 상점, 보관함, 조립판(블록을 놓고 선으로 잇는 화면).
+ * 처치하면 비트와 데이터 조각이 쌓이고, 레벨업하면 게임이 멈추고 상점이 뜬다. Tab 은 조립판.
  * (비트·조각의 양, 상자, 난이도 맞추기는 7번 시스템 몫이다. 여기서는 처치하면 바로 들어온다.)
  * 자동 상점은 start 카메라(실제 게임)에서만 열린다. 다른 고정 카메라와 성능 측정(?sync=1)은 장면 확인용이다. */
 import { createShop, xpNeed } from '../../rules/shop.js';
@@ -7,6 +7,8 @@ import { KINDS } from '../../rules/enemies.js';
 import { loadFont } from '../../fonts/font.js';
 import { CSS } from './style.js';
 import { createView } from './view.js';
+import { boardBackground, boardTraces, icon } from './art.js';
+import { PAL } from '../01-pixel-render/palette.js';
 
 export default {
   name: '06-code-editor',
@@ -21,12 +23,13 @@ export default {
     const shop = createShop({
       rng: ctx.rng.fork('shop'), events, run,
       getTime: () => ctx.enemies.t,
-      onStack: (ids) => rt.setStack(ids),
+      onStack: (lines) => rt.setStack(lines),
     });
     this.shop = shop;
 
     const style = document.createElement('style');
-    style.textContent = CSS;
+    style.textContent = `${CSS}\n#ui .modal { background-image: ${boardBackground()}; }
+#ui .board { background-image: ${boardTraces()}, linear-gradient(90deg, transparent 44px, #14271c 44px), linear-gradient(transparent 44px, #14271c 44px); background-size: 1840px 584px, 48px 48px, 48px 48px; background-position: 0 0; background-repeat: no-repeat, repeat, repeat; }`;
     const root = document.createElement('div');
     root.id = 'ui';
     document.head.append(style);
@@ -36,7 +39,7 @@ export default {
     const refresh = () => {
       ctx.paused = !!shop.phase;
       if (shop.version !== seen) { seen = shop.version; view.render(); }
-      view.renderMini(rt.stackIds());
+      view.renderMini(rt.stackLines());
     };
     const act = (fn) => (...a) => { fn(...a); refresh(); };
     const actions = {
@@ -44,9 +47,9 @@ export default {
       buy: act((i) => shop.buy(i)),
       reroll: act(() => shop.reroll()),
       close: act(() => { view.clearSelection(); shop.close(); }),
-      move: act((from, to) => shop.move(from, to)),
-      openStack: act(() => { shop.sync(rt.stackIds()); view.clearSelection(); shop.openStack(); }),
-      open: act((source) => { shop.sync(rt.stackIds()); view.clearSelection(); shop.open(source); }),
+      edit: act((op) => shop.apply(op)),
+      openStack: act(() => { shop.sync(rt.stackLines()); view.clearSelection(); shop.openStack(); }),
+      open: act((source) => { shop.sync(rt.stackLines()); view.clearSelection(); shop.open(source); }),
     };
     const view = createView({ root, shop, run, events, actions });
     this.actions = actions;
@@ -54,7 +57,7 @@ export default {
 
     const hint = document.createElement('div');
     hint.className = 'hint';
-    hint.textContent = 'WASD 이동 · Tab 스택';
+    hint.textContent = 'WASD 이동 · 공격은 자동 · 버그를 잡으면 블록을 삽니다 · Tab 조립판';
     root.append(hint);
 
     // 임시 쓰러짐 화면(결과 화면은 10번 시스템)
@@ -79,9 +82,10 @@ export default {
     // 오른쪽 위: 비트, 레벨, 데이터 조각 막대
     const stat = document.createElement('div');
     stat.className = 'stat';
-    stat.innerHTML = '<div class="bits"></div><div class="lv"><span></span><i><b></b></i></div>';
+    stat.innerHTML = '<div class="bits"><span></span></div><div class="lv"><span></span><i><b></b></i></div>';
+    stat.querySelector('.bits').prepend(icon('coin', 36, PAL.gold));
     root.append(stat);
-    const [bitsEl, lvEl, barEl] = ['.bits', '.lv span', '.lv b'].map((q) => stat.querySelector(q));
+    const [bitsEl, lvEl, barEl] = ['.bits > span:last-child', '.lv span', '.lv b'].map((q) => stat.querySelector(q));
     let statSig = '';
     this.drawStat = () => {
       const f = Math.min(100, Math.floor((run.xp / xpNeed(run.level + 1)) * 100));
@@ -100,12 +104,12 @@ export default {
       const key = `${p.x},${p.y},${p.s}`;
       if (key === placed) return;
       placed = key;
-      root.style.transform = `translate(${p.x}px, ${p.y}px) scale(${p.s / 4})`;
+      root.style.transform = `translate(${p.x}px, ${p.y}px) scale(${p.s * gfx.W / 1920})`;
     };
 
     this.setLive = (name) => {
       live = name === 'start' && !measuring;
-      shop.reset(rt.stackIds());
+      shop.reset(rt.stackLines());
       Object.assign(run, { bits: 0, xp: 0, level: 0 });
       this.chests = 0;
       view.clearSelection();
@@ -116,8 +120,8 @@ export default {
     ctx.api = Object.assign(ctx.api || {}, {
       openShop: (source) => actions.open(source),
       giveBits: (n) => { run.bits += n; events.log('give-bits', { n }); },
-      giveBlock: (id) => { if (shop.storage.length < 5) { shop.storage.push({ id, paid: 20 }); shop.version++; refresh(); } },
-      shopState: () => ({ phase: shop.phase, lines: shop.ids(), storage: shop.storage.map((b) => b.id), bits: run.bits, level: run.level }),
+      giveBlock: (id) => { shop.give(id); refresh(); },
+      shopState: () => ({ phase: shop.phase, lines: shop.ids(), storage: shop.loose().map((b) => b.id), bits: run.bits, level: run.level }),
     });
   },
 

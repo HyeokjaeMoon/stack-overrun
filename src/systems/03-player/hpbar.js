@@ -1,7 +1,7 @@
 /* 로봇 발밑 체력바: 금테 + 양끝 금장식(보석). 버그가 빽빽해도 읽히게 검정 테두리를 두르고 항상 보인다. 크기는 로봇 폭에 맞춘다. */
 import { PAL } from '../01-pixel-render/palette.js';
 
-export const BAR_W = 18;      // 체력 칸 폭
+export const BAR_W = 30;      // 체력 칸 폭
 const BAR_H = 3;
 
 /* 끝 장식(5x7). k 검정, g 금, h 금 밝은 면, d 금 어두운 면, r 보석 */

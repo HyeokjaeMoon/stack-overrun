@@ -16,6 +16,7 @@ import arena from './02-arena/index.js';
 import player from './03-player/index.js';
 import enemies from './04-enemies/index.js';
 import codeRuntime from './05-code-runtime/index.js';
+import codeEditor from './06-code-editor/index.js';
 
 export const SYSTEMS = [
   pixelRender,
@@ -23,4 +24,5 @@ export const SYSTEMS = [
   player,
   enemies,
   codeRuntime,
+  codeEditor,
 ];

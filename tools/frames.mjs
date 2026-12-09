@@ -4,6 +4,7 @@
  *   { "camera": "start", "frames": 240, "every": 4,
  *     "keys": [ { "f": 0, "key": "KeyW", "down": true }, { "f": 120, "key": "KeyW", "down": false } ],
  *     "look": [ { "f": 30, "dx": 120, "dy": 0 } ],
+ *     (actions 에는 { "f": 30, "click": "[data-cat=\"0\"]" }, { "drag": [a, b] }, { "hover": a }, { "call": ["giveBits", 100] } 도 된다)
  *     "stack": [["s01","a01"]], "actions": [ { "f": 90, "insert": [0, "a34"] }, { "f": 120, "stack": [["s01","m01","a01"]] } ] }
  * 결과: critique/frames/<입력이름>-<round>/
  *   f0000.png ...   every 틱마다 한 장
@@ -38,7 +39,14 @@ const shots = [];
 for (let f = 0; f <= total; f++) {
   for (const k of keys.filter((k) => k.f === f)) await page.evaluate(([c, d]) => window.__game.press(c, d), [k.key, k.down]);
   for (const a of (spec.actions || []).filter((a) => a.f === f)) {
-    await page.evaluate((a) => (a.stack ? window.__game.setStack(a.stack) : window.__game.insert(a.insert[0], a.insert[1], a.insert[2])), a);
+    // click / drag / hover 는 화면의 실제 마우스 조작(CSS 선택자), call 은 window.__game 함수
+    if (a.click) await page.click(a.click, { timeout: 3000 });
+    else if (a.hover) await page.hover(a.hover, { timeout: 3000 });
+    else if (a.drag) await page.dragAndDrop(a.drag[0], a.drag[1], { timeout: 3000 });
+    else if (a.call) await page.evaluate(([n, ...p]) => window.__game[n](...p), a.call);
+    else await page.evaluate((a) => (a.stack ? window.__game.setStack(a.stack) : window.__game.insert(a.insert[0], a.insert[1], a.insert[2])), a);
+    // 조작 결과를 바로 그린다
+    await page.evaluate(() => window.__game.step(0));
   }
   for (const l of looks.filter((l) => l.f === f)) await page.evaluate(([x, y]) => window.__game.look(x, y), [l.dx, l.dy]);
   if (f % every === 0) {

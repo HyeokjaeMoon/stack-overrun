@@ -15,7 +15,7 @@ const TYPES = {
   '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg',
   '.webp': 'image/webp', '.glb': 'model/gltf-binary', '.wasm': 'application/wasm',
-  '.svg': 'image/svg+xml', '.wav': 'audio/wav',
+  '.svg': 'image/svg+xml', '.wav': 'audio/wav', '.woff2': 'font/woff2',
 };
 const BLOCKED = new Set(['refs', 'critique', 'node_modules', '.git', '.claude']);
 

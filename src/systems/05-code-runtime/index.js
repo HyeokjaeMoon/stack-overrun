@@ -16,8 +16,7 @@ export default {
     ctx.stack = rt;
     this.rt = rt;
     player.absorb = rt.absorb;
-    // 데이터 조각 줍기는 7번 시스템에서 생긴다. 그 전까지는 처치를 줍기로 친다.
-    ctx.enemies.onKill((e) => { rt.signal('pickup'); rt.addFx('death', { x: e.x, y: e.y, life: 12 }); });
+    ctx.enemies.onKill((e) => { rt.addFx('death', { x: e.x, y: e.y, life: 12 }); });
 
     ctx.api = Object.assign(ctx.api || {}, {
       setStack: (lines) => rt.setStack(lines),

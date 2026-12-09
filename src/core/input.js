@@ -13,15 +13,12 @@ export function createInput(canvas, { capture }) {
   }
 
   if (!capture) {
-    addEventListener('keydown', (e) => { if (!e.repeat) press(e.code, true); });
+    addEventListener('keydown', (e) => {
+      if (e.code === 'Tab' || e.code === 'Space') e.preventDefault(); // 초점 이동·버튼 누름 대신 게임 키로 쓴다
+      if (!e.repeat) press(e.code, true);
+    });
     addEventListener('keyup', (e) => press(e.code, false));
     addEventListener('blur', () => keys.clear());
-    canvas.addEventListener('click', () => {
-      if (document.pointerLockElement !== canvas) canvas.requestPointerLock?.();
-    });
-    addEventListener('mousemove', (e) => {
-      if (document.pointerLockElement === canvas) { look.dx += e.movementX; look.dy += e.movementY; }
-    });
   }
 
   return {

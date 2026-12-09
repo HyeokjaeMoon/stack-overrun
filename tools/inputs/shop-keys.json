@@ -1,0 +1,19 @@
+{
+  "camera": "start",
+  "frames": 360,
+  "every": 12,
+  "keys": [
+    { "f": 30, "key": "Digit2", "down": true }, { "f": 32, "key": "Digit2", "down": false },
+    { "f": 70, "key": "KeyR", "down": true }, { "f": 72, "key": "KeyR", "down": false },
+    { "f": 110, "key": "Digit1", "down": true }, { "f": 112, "key": "Digit1", "down": false },
+    { "f": 160, "key": "Space", "down": true }, { "f": 162, "key": "Space", "down": false },
+    { "f": 210, "key": "Digit1", "down": true }, { "f": 212, "key": "Digit1", "down": false },
+    { "f": 240, "key": "Digit3", "down": true }, { "f": 242, "key": "Digit3", "down": false },
+    { "f": 280, "key": "Space", "down": true }, { "f": 282, "key": "Space", "down": false }
+  ],
+  "actions": [
+    { "f": 10, "call": ["giveBits", 60] },
+    { "f": 12, "call": ["openShop", "levelup"] },
+    { "f": 190, "call": ["openShop", "chest"] }
+  ]
+}

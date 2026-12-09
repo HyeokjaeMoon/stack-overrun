@@ -127,10 +127,12 @@ async function start() {
 
   function tick() {
     if (ctx.useFreeCamera !== false) freeCamera(STEP);
-    for (const s of SYSTEMS) s.update?.(ctx, STEP);
+    // 상점·스택 화면이 열려 있으면(ctx.paused) 세계는 멈추고 화면 입력만 받는다. 틱 번호는 계속 센다.
+    const paused = ctx.paused;
+    for (const s of SYSTEMS) (paused ? s.updatePaused : s.update)?.call(s, ctx, STEP);
     input.endTick();
     time.frame++;
-    time.t += STEP;
+    if (!paused) time.t += STEP;
   }
   function render() {
     for (const s of SYSTEMS) s.beforeRender?.(ctx);

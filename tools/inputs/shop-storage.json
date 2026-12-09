@@ -1,0 +1,21 @@
+{
+  "camera": "start",
+  "frames": 420,
+  "every": 15,
+  "keys": [
+    { "f": 30, "key": "Tab", "down": true }, { "f": 32, "key": "Tab", "down": false },
+    { "f": 390, "key": "Tab", "down": true }, { "f": 392, "key": "Tab", "down": false }
+  ],
+  "actions": [
+    { "f": 5, "call": ["giveBlock", "m01"] }, { "f": 6, "call": ["giveBlock", "a02"] }, { "f": 7, "call": ["giveBlock", "s07"] },
+    { "f": 8, "call": ["giveBlock", "c04"] }, { "f": 9, "call": ["giveBlock", "a28"] },
+    { "f": 60, "hover": "[data-ref=\"s:0\"] .blk" },
+    { "f": 90, "drag": ["[data-ref=\"s:0\"]", "[data-ref=\"l:0:1\"]"] },
+    { "f": 135, "drag": ["[data-ref=\"s:1\"]", "[data-ref=\"l:1:0\"]"] },
+    { "f": 180, "drag": ["[data-ref=\"s:0\"]", "[data-ref=\"l:1:0\"]"] },
+    { "f": 225, "drag": ["[data-ref=\"s:0\"]", "[data-ref=\"l:1:1\"]"] },
+    { "f": 270, "drag": ["[data-ref=\"l:0:2\"]", "[data-ref=\"l:0:1\"]"] },
+    { "f": 315, "drag": ["[data-ref=\"s:0\"]", "[data-ref=\"sell\"]"] },
+    { "f": 345, "drag": ["[data-ref=\"s:0\"]", "[data-ref=\"l:0:3\"]"] }
+  ]
+}

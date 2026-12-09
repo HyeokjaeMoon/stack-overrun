@@ -1,0 +1,16 @@
+{
+  "camera": "start",
+  "frames": 300,
+  "every": 10,
+  "keys": [
+    { "f": 10, "key": "KeyD", "down": true }, { "f": 40, "key": "KeyD", "down": false },
+    { "f": 270, "key": "KeyA", "down": true }, { "f": 300, "key": "KeyA", "down": false }
+  ],
+  "actions": [
+    { "f": 60, "call": ["openShop", "levelup"] },
+    { "f": 90, "click": "[data-cat=\"0\"]" },
+    { "f": 120, "click": "[data-offer=\"1\"]" },
+    { "f": 150, "click": ".slot.can[data-ref^=\"l:\"]" },
+    { "f": 180, "click": "[data-act=\"continue\"]" }
+  ]
+}

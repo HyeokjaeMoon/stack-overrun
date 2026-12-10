@@ -93,10 +93,12 @@ ${shapes('.body', 112, 28)}
 #ui .offer.poor { cursor: not-allowed; }
 #ui .status { position: absolute; left: 160px; right: 160px; top: 832px; min-height: 132px; background: #11151e; border: 4px solid #2b303a; padding: 8px 24px; }
 #ui .status .statusHead { display: flex; justify-content: space-between; color: #fff2b0; }
-#ui .status .row { color: #c8d2dc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 50px; }
+#ui .status .rows { display: grid; grid-template-columns: 1fr 1fr; column-gap: 48px; }
+#ui .status .row { color: #c8d2dc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 36px; }
+#ui .status .row.stats { grid-column: 1 / -1; color: #48e0ff; }
 
 #ui .btns { position: absolute; display: flex; gap: 32px; z-index: 5; }
-#ui .btns.bottom { left: 0; right: 0; top: 996px; justify-content: center; }
+#ui .btns.bottom { left: 0; right: 0; top: 1016px; justify-content: center; }
 #ui .btns.top { right: 520px; top: 24px; }
 #ui .btns.top .btn { min-width: 320px; text-align: center; }
 #ui .btn { background: #454c5c; border: 0; border-bottom: 8px solid #20242e; box-shadow: 0 0 0 4px #0d0f14; color: #fff; font: 400 30px/40px MonaS12, system-ui; padding: 8px 40px; cursor: pointer; pointer-events: auto; white-space: nowrap; }
@@ -128,6 +130,10 @@ ${shapes('.body', 112, 28)}
 #ui .body .mem { background: #0d0f14; color: #48e0ff; min-width: 28px; text-align: center; line-height: 45px; }
 #ui .body .nm.long { font-size: 35px; }
 #ui .body .nm { flex: 1; display: flex; align-items: center; justify-content: center; font-weight: 700; white-space: nowrap; overflow: hidden; }
+/* 영어·일본어는 이름이 길다: 작게, 두 줄까지 */
+html:not([lang=ko]) #ui .body .head { padding: 0 12px; gap: 4px; }
+html:not([lang=ko]) #ui .body .head .cat { font-size: 24px; }
+html:not([lang=ko]) #ui .body .nm, html:not([lang=ko]) #ui .body .nm.long { font-size: 24px; white-space: normal; line-height: 28px; text-align: center; padding: 0 8px; }
 #ui .body.off > .in { filter: brightness(.55) saturate(.6); }
 #ui .membar { position: absolute; left: 4px; right: 4px; top: 116px; height: 12px; display: flex; gap: 2px; pointer-events: none; }
 #ui .membar i { flex: 1; background: #343b49; }
@@ -176,8 +182,11 @@ ${shapes('.body', 112, 28)}
 #ui .detail .head { display: flex; align-items: center; gap: 16px; color: #fff2b0; }
 #ui .detail .head .meta { color: #48e0ff; }
 #ui .detail .how { color: #9aa3b0; }
-#ui .demo { position: absolute; z-index: 30; width: 520px; padding: 16px; background: #0d0f14; border: 4px solid #f2c23a; box-shadow: 0 0 0 4px #0d0f14, 0 16px 0 4px rgba(0, 0, 0, .5); pointer-events: none; }
-#ui .demo canvas { display: block; width: 480px; height: 288px; image-rendering: pixelated; border: 4px solid #2b303a; margin: 8px 0; }
+#ui .guide { position: absolute; right: 64px; top: 168px; width: 1500px; padding: 20px 32px; background: #0d0f14; border: 4px solid #f2c23a; z-index: 20; line-height: 52px; }
+#ui .guide b { color: #fff2b0; } #ui .guide .how { color: #9aa3b0; }
+#ui .detail .line.combo { font-size: 24px; line-height: 28px; }
+#ui .demo { position: absolute; z-index: 30; width: 1072px; padding: 16px; background: #0d0f14; border: 4px solid #f2c23a; box-shadow: 0 0 0 4px #0d0f14, 0 16px 0 4px rgba(0, 0, 0, .5); pointer-events: none; }
+#ui .demo canvas { display: block; width: 1024px; height: 640px; image-rendering: pixelated; border: 4px solid #2b303a; margin: 8px 0; }
 #ui .demoTitle { font: 700 45px/50px MonaS12, system-ui; color: #fff2b0; }
 #ui .demoCap { color: #c8d2dc; white-space: normal; }
 #ui .ghost { position: absolute; pointer-events: none; z-index: 10; opacity: .9; }

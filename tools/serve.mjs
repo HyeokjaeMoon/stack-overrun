@@ -23,7 +23,8 @@ export function startServer(port = 0) {
   const server = http.createServer((req, res) => {
     const url = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     const top = url.split('/').filter(Boolean)[0];
-    let file = path.normalize(path.join(ROOT, url === '/' ? 'index.html' : url));
+    // /ko /en /ja 는 언어만 다른 같은 화면
+    let file = path.normalize(path.join(ROOT, url === '/' || /^\/(ko|en|ja)$/.test(url) ? 'index.html' : url));
     if (!file.startsWith(ROOT) || BLOCKED.has(top)) { res.writeHead(403).end(); return; }
     fs.stat(file, (err, st) => {
       if (!err && st.isDirectory()) file = path.join(file, 'index.html');

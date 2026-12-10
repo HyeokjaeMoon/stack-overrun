@@ -1,4 +1,4 @@
-/* 부팅 → 15분 → 여왕 버그 처치 → 결과 화면까지 한 판을 자동으로 돌려 본다(10번 시스템 검사).
+/* 부팅 → 30분 → 여왕 버그 처치 → 선택 화면까지 한 판을 자동으로 돌려 본다(10번 시스템 검사).
  * 사람이 아니라 검사용이라 로봇은 죽지 않게(god) 하고 강한 스택을 끼운다. 콘솔 에러가 있으면 실패. */
 import { openGame, args } from './browser.mjs';
 const g = await openGame({ capture: 1, flow: 'menu' });
@@ -19,12 +19,12 @@ const out = await page.evaluate(async (maxTicks) => {
     else if (ph === 'place' || ph === 'stack') G.shopAct('close');
     G.sim(1);
     const st = G.flowState();
-    if (queen < 0 && G.probe().t >= 840) queen = i;
-    if (st.state === 'result') { log.push(['result at tick', i, G.probe()]); break; }
+    if (queen < 0 && G.probe().t >= 1800) queen = i;
+    if (st.state === 'clear' || st.state === 'result') { log.push(['result at tick', i, G.probe()]); break; }
   }
   return { log, queen, state: G.flowState(), record: G.flowRecord() && { score: G.flowRecord().score, win: G.flowRecord().win, survive: G.flowRecord().survive, kills: G.flowRecord().kills } };
-}, Number(args.ticks || 70000));
+}, Number(args.ticks || 140000));
 console.log(JSON.stringify(out, null, 1));
 await g.assertClean?.();
 await g.close();
-process.exit(out.state.state === 'result' ? 0 : 1);
+process.exit(['clear', 'result'].includes(out.state.state) ? 0 : 1);

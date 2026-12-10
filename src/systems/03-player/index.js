@@ -1,15 +1,16 @@
 /* 3번 시스템: 플레이어 로봇과 이동.
- * - 초당 64픽셀, 가속 없음(누른 틱에 움직이고 뗀 틱에 멈춘다). 대각선도 같은 속력.
+ * - 초당 50픽셀, 가속 없음(누른 틱에 움직이고 뗀 틱에 멈춘다). 대각선도 같은 속력.
  * - 8방향 그림, 걷기 4장(걸은 거리 5px 마다 한 장) + 멈춤 착지 1장.
  * - 출발하는 몇 틱은 몸이 진행 방향으로 1px 기운다(이동 자체는 늦추지 않는다).
  * - 맞으면 0.5초 동안 다시 맞지 않음(쿨타임). 알아보게: 깜빡임·화면 흔들림·붉은 테두리·큰 피해 숫자를 1초 가까이 보인다.
  * - 충돌 원(BODY_R)은 몸 가운데(y + BODY_DY). 모든 버그와 겹치지 않는다. 독침 판정은 더 작은 원(RADIUS).
  * 다른 시스템은 ctx.player 를 쓴다. 위치는 발밑이 아니라 몸 가운데(충돌 원의 중심)다. */
+import { statBonus } from '../../rules/stats.js';
 import { robotSprites, DIRS, FACE } from './sprites.js';
 import { drawHpBar } from './hpbar.js';
 import { drawHurt, HURT_TICKS } from './hurt.js';
 
-export const SPEED = 64;
+export const SPEED = 50;
 export const MAX_HP = 100;
 export const INVULN_TICKS = 30;
 export const RADIUS = 6;
@@ -37,6 +38,7 @@ export default {
       /* 피해를 준다. 무적 중이면 false. */
       damage(amount, source = 'unknown') {
         if (p.invuln > 0 || p.dead || amount <= 0) return false;
+        amount = Math.max(1, amount - (p.armor || 0)); // '방어력' 스탯
         // 보호막(코드 블록)이 먼저 막는다
         if (p.absorb) amount = p.absorb(amount);
         p.lostFrom = p.hp;
@@ -116,6 +118,7 @@ export default {
   update(ctx, dt) {
     const p = this.p, i = ctx.input;
     if (p.invuln > 0) p.invuln--;
+    if (!p.dead && p.hp < p.maxHp) p.heal(statBonus(ctx.run, 'regen') * dt); // '회복량' 스탯
 
     // 캡처 전용 시험 키: 비평 입력 재생에서 피격을 확인한다
     if (ctx.capture && i.justPressed('KeyH')) p.damage(10, 'test');

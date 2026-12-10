@@ -2,15 +2,18 @@
  * 좌표 단위 = 내부 픽셀, 시간 단위 = 1/60초 틱.
  * 숫자 기준: docs/버그와 상성표.md, docs/balance/adjust.py 의 WORLD. */
 
-export const MAX_BUGS = 350;
-export const BASE = { hp0: 3, hpT: 450, hpPow: 0.95, spawn0: 1.0, spawnK: 0.012, eliteMult: 10, queenHp: 4500 };
+export const MAX_BUGS = 700;
+/* 가장 가까운 적을 고를 때 여왕 몸의 반지름 */
+const QUEEN_BODY = 36;
+export const BASE = { hp0: 3, hpT: 450, hpPow: 0.95, lateT: 500, latePow: 2.4, spawn0: 1.0, spawnK: 0.012, eliteMult: 10, queenHp: 40000 };
 export const ELITE_EVERY = 90;
-export const QUEEN_AT = 840;
+export const QUEEN_AT = 1800;     // 30분에 보스
 export const WINDUP_TICKS = 30;   // 말벌 예비 동작 0.5초(기획서 최소 0.4초)
 const SHOT_COOL = 200;            // 말벌 발사 간격
 const STING_SPEED = 100;
 const SEG_GAP = 7;
 const SEGMENTS = 12;              // 왕지네: 머리 + 마디 11 + 꼬리
+const SEG_HP = 0.12;              // 마디 하나의 체력(머리 체력 대비). 마디마다 따로 닳고, 다 닳으면 떨어져 나간다
 const CELL = 24;
 const SOLVE_ITER = 24;            // 충돌 풀이 반복 횟수
 const PAIR_SLACK = 5;
@@ -33,9 +36,16 @@ export const WAVES = [
   { at: 180, mix: { ant: 0.50, beetle: 0.20, fly: 0.20, wasp: 0.10 }, giantEvery: 20 },
   { at: 360, mix: { ant: 0.40, beetle: 0.25, fly: 0.15, wasp: 0.20 }, giantEvery: 10 },
   { at: 600, mix: { ant: 0.35, beetle: 0.30, fly: 0.15, wasp: 0.20 }, giantEvery: 6 },
+  { at: 1080, mix: { ant: 0.25, beetle: 0.40, fly: 0.15, wasp: 0.20 }, giantEvery: 5 },
+  { at: 1440, mix: { ant: 0.20, beetle: 0.45, fly: 0.10, wasp: 0.25 }, giantEvery: 4 },
 ];
 export const waveAt = (t) => WAVES.reduce((a, w) => (w.at <= t ? w : a), WAVES[0]);
-export const baseHp = (t) => BASE.hp0 * (1 + t / BASE.hpT) ** BASE.hpPow;
+/* 5분까지는 완만하게(초반 난이도 유지), 그 뒤로 가파르게 단단해진다 */
+export const baseHp = (t) => BASE.hp0 * (1 + t / BASE.hpT) ** BASE.hpPow * (1 + (Math.max(0, t - 420) / BASE.lateT) ** BASE.latePow);
+/* 8분 뒤부터 빨라진다(30분에 1.4배) */
+export const speedAt = (t) => 1 + 0.4 * Math.min(1, Math.max(0, t - 480) / 1320);
+/* 포위 돌진: 8분부터 90초마다 사방에서 한꺼번에 */
+export const SWARM_FROM = 600, SWARM_EVERY = 90;
 
 const dir8 = (x, y) => (Math.round(Math.atan2(y, x) / (Math.PI / 4)) + 8) % 8;
 
@@ -45,6 +55,7 @@ export function createEnemyWorld({ rng, events }) {
   const pops = [];         // 독침이 부딪힌 자리(그리기용)
   const grid = new Map();
   const killListeners = [];
+  const segListeners = [];
   const hitListeners = [];
   let nextId = 1;
   let frame = 0;
@@ -52,20 +63,22 @@ export function createEnemyWorld({ rng, events }) {
   const world = {
     list, stings, pops,
     t: 0,                // 판 시간(초)
+    endless: false,      // 보스를 잡고 계속하는 중
     spawning: true,      // 자연 등장 켜기
     queen: null,
     focus: { x: 0, y: 0 },   // 플레이어 위치(왕지네가 몸을 뻗는 방향 계산)
     hazards: [],             // 장판·지뢰 자리(날파리가 피해 간다). 실행기가 매 틱 채운다.
-    acc: 0, giantT: 0, nextElite: ELITE_EVERY, queenSpawned: false,
+    acc: 0, giantT: 0, nextElite: ELITE_EVERY, nextSwarm: SWARM_FROM, queenSpawned: false,
 
     clear() {
       world.hazards.length = 0;
       list.length = 0; stings.length = 0; pops.length = 0; grid.clear(); occupied.clear();
-      Object.assign(world, { t: 0, queen: null, acc: 0, giantT: 0, nextElite: ELITE_EVERY, queenSpawned: false });
+      Object.assign(world, { t: 0, queen: null, acc: 0, giantT: 0, nextElite: ELITE_EVERY, nextSwarm: SWARM_FROM, queenSpawned: false, endless: false });
     },
 
     onKill(fn) { killListeners.push(fn); },
     onHit(fn) { hitListeners.push(fn); },
+    onSegment(fn) { segListeners.push(fn); },
 
     spawn(kind, x, y, { elite = false, quiet = false } = {}) {
       const def = KINDS[kind];
@@ -86,6 +99,10 @@ export function createEnemyWorld({ rng, events }) {
         e.trail = [];
         for (let i = 0; i <= (SEGMENTS * SEG_GAP * (elite ? 1.5 : 1)) / 2 + 2; i++) e.trail.push({ x: x + ox * i * 2, y: y + oy * i * 2 });
         e.segs = [];
+        e.segMax = e.maxHp * SEG_HP;
+        e.segHp = Array.from({ length: SEGMENTS }, () => e.segMax);
+        e.segFlash = Array.from({ length: SEGMENTS }, () => 0);
+        e.touched = null;
         layoutSegments(e);
       }
       list.push(e);
@@ -96,19 +113,28 @@ export function createEnemyWorld({ rng, events }) {
     },
 
     /* 피해를 준다. 장갑을 빼되 최소 25%는 들어간다(독처럼 장갑을 무시하면 ignoreArmor). 반환: 실제로 들어간 피해 */
-    hit(e, amount, source = 'shot', ignoreArmor = false, onDealt = null) {
+    hit(e, amount, source = 'shot', ignoreArmor = false, onDealt = null, push = true) {
       if (e.dead) return 0;
+      if (e.segs) {
+        // 왕지네: 닿은 마디가 각자 맞는다. 위치 없이 노린 공격은 꼬리부터. 마디가 남아 있을수록 머리는 덜 다친다
+        let parts = e.touched || (e.segHp.length ? [e.segHp.length] : [0]);
+        e.touched = null;
+        parts = [...new Set(parts.map((i) => Math.min(i, e.segHp.length)))].sort((a, b) => b - a);
+        if (!parts.includes(0)) return hitSegments(e, parts, amount, source, ignoreArmor, onDealt);
+        if (parts.length > 1) hitSegments(e, parts.filter((i) => i), amount, source, ignoreArmor, null);
+        amount *= 1 - 0.6 * (e.segHp.length / SEGMENTS);
+      }
       const dealt = ignoreArmor ? amount : Math.max(amount * 0.25, amount - e.armor);
       e.hp -= dealt;
       e.flash = 1; // 번쩍임은 1프레임
-      if (!e.dead && e.hp > 0 && e.kind !== 'queen') { // 맞으면 쏜 쪽 반대로 밀려난다(큰 버그일수록 덜)
+      if (push && !e.dead && e.hp > 0 && e.kind !== 'queen') { // 맞으면 쏜 쪽 반대로 밀려난다(큰 버그일수록 덜)
         const dx = e.x - world.focus.x, dy = e.y - world.focus.y, d = Math.hypot(dx, dy) || 1;
-        const k = e.kind === 'centipede' ? 1.6 : e.elite ? 5 : 5;
+        const k = e.kind === 'centipede' ? 0.5 : e.elite ? 0.8 : 1.5;
         e.kx += (dx / d) * k; e.ky += (dy / d) * k;
         e.x += (dx / d) * k * 1.2; e.y += (dy / d) * k * 1.2; // 맞은 순간 바로 한 걸음 밀린다
         if (e.kind !== 'centipede') world.slow(e, 0.95, 0.08); // 맞는 순간 잠깐 멈칫(히트스톱)
       }
-      for (const fn of hitListeners) fn(e, dealt, source);
+      for (const fn of hitListeners) fn(e, dealt, source, e);
       onDealt?.(dealt); // 처치 기록보다 먼저 남긴다
       if (e.hp <= 0) {
         e.dead = true;
@@ -121,7 +147,7 @@ export function createEnemyWorld({ rng, events }) {
 
     /* (x, y) 반지름 r 에 닿는 버그마다 fn(e). 왕지네는 마디 어디에 닿아도 한 번만. */
     query(x, y, r, fn) {
-      const seen = new Set();
+      const seen = new Set(), long = [];
       const x0 = Math.floor((x - r - 24) / CELL), x1 = Math.floor((x + r + 24) / CELL);
       const y0 = Math.floor((y - r - 24) / CELL), y1 = Math.floor((y + r + 24) / CELL);
       for (let cx = x0; cx <= x1; cx++) {
@@ -130,12 +156,16 @@ export function createEnemyWorld({ rng, events }) {
           if (!cell) continue;
           for (const item of cell) {
             const e = item.e;
-            if (e.dead || seen.has(e.id)) continue;
+            if (e.dead || (seen.has(e.id) && !e.segs)) continue;
             const dx = item.x - x, dy = item.y - y, rr = r + item.r;
-            if (dx * dx + dy * dy <= rr * rr) { seen.add(e.id); fn(e); }
+            if (dx * dx + dy * dy > rr * rr) continue;
+            // 왕지네는 닿은 마디를 모두 모아 한 번에 부른다
+            if (e.segs) { if (!seen.has(e.id)) { seen.add(e.id); e.touched = []; long.push(e); } e.touched.push(item.part); }
+            else { seen.add(e.id); fn(e); }
           }
         }
       }
+      for (const e of long) if (!e.dead) fn(e);
     },
 
     /* 이동을 frac 만큼 늦춘다. 더 센 감속이 우선한다. */
@@ -147,6 +177,15 @@ export function createEnemyWorld({ rng, events }) {
 
     /* (x, y) 반지름 r 에 처음 닿는 버그 하나(skip 에 있는 id 는 건너뜀). 탄 판정용으로 할당 없이 돈다. */
     hitTest(x, y, r, skip) {
+      // 여왕의 몸에 닿으면 같은 자리의 잔챙이보다 여왕이 먼저 맞는다
+      const q = world.queen;
+      if (q && !q.dead && !(skip && skip.has(q.id))) {
+        const a = q.dir * Math.PI / 4;
+        for (const back of [-24, 0, 18]) {
+          const reach = r + 15;
+          if ((q.x + Math.cos(a) * back - x) ** 2 + (q.y + Math.sin(a) * back - y) ** 2 < reach * reach) return q;
+        }
+      }
       const x0 = Math.floor((x - r - 16) / CELL), x1 = Math.floor((x + r + 16) / CELL);
       const y0 = Math.floor((y - r - 16) / CELL), y1 = Math.floor((y + r + 16) / CELL);
       for (let cx = x0; cx <= x1; cx++) {
@@ -156,7 +195,7 @@ export function createEnemyWorld({ rng, events }) {
           for (const item of cell) {
             if (item.e.dead || (skip && skip.has(item.e.id))) continue;
             const dx = item.x - x, dy = item.y - y, rr = r + item.r;
-            if (dx * dx + dy * dy <= rr * rr) return item.e;
+            if (dx * dx + dy * dy <= rr * rr) { if (item.e.segs) item.e.touched = [item.part]; return item.e; }
           }
         }
       }
@@ -164,11 +203,12 @@ export function createEnemyWorld({ rng, events }) {
     },
 
     nearest(x, y, maxDist = 400, skip = null) {
-      let best = null, bd = maxDist * maxDist;
+      let best = null, bd = maxDist;
       for (const e of list) {
         if (e.dead || (skip && skip.has(e.id))) continue;
-        const d = (e.x - x) ** 2 + (e.y - y) ** 2;
-        if (d < bd) { bd = d; best = e; }
+        // 몸 표면까지의 거리(여왕처럼 큰 몸은 그만큼 가깝다)
+        const body = e.kind === 'queen' ? QUEEN_BODY : e.r, lim = bd + body, d2 = (e.x - x) ** 2 + (e.y - y) ** 2;
+        if (lim > 0 && d2 < lim * lim) { bd = Math.sqrt(d2) - body; best = e; }
       }
       return best;
     },
@@ -200,22 +240,48 @@ export function createEnemyWorld({ rng, events }) {
     grid.clear();
     occupied.clear();
     for (const e of list) addOccupied(e);
-    const put = (e, x, y, r) => {
+    const put = (e, x, y, r, part = 0) => {
       const k = key(Math.floor(x / CELL), Math.floor(y / CELL));
       let c = grid.get(k);
       if (!c) grid.set(k, c = []);
-      c.push({ e, x, y, r });
+      c.push({ e, x, y, r, part });
     };
     for (const e of list) {
       if (e.segs) {
+        e.touched = null;
         put(e, e.x, e.y, e.r);
-        for (const s of e.segs) put(e, s.x, s.y, e.r);
+        e.segs.forEach((s, i) => put(e, s.x, s.y, e.r, i + 1));
       } else if (e.kind === 'queen') {
         // 여왕은 크므로 여러 칸에 나눠 넣는다
         const a = e.dir * Math.PI / 4;
         for (const back of [-24, 0, 18]) put(e, e.x + Math.cos(a) * back, e.y + Math.sin(a) * back, 15);
       } else put(e, e.x, e.y, e.r);
     }
+  }
+
+  /* 마디 피해(parts 는 큰 번호부터, 1이 머리 바로 뒤). 닳은 마디는 빠지고 뒤가 당겨진다 */
+  function hitSegments(e, parts, amount, source, ignoreArmor, onDealt) {
+    const dmg = ignoreArmor ? amount : Math.max(amount * 0.25, amount - e.armor);
+    let total = 0;
+    for (const i of parts) {
+      if (i < 1 || i > e.segHp.length) continue;
+      const k = i - 1, at = e.segs[k];
+      total += Math.min(dmg, e.segHp[k]);
+      e.segHp[k] -= dmg;
+      e.segFlash[k] = 1;
+      if (at) at.flash = 1;
+      if (e.segHp[k] <= 0) {
+        e.segHp.splice(k, 1); e.segFlash.splice(k, 1);
+        events.log('seg-break', { id: e.id, left: e.segHp.length, source });
+        for (const fn of segListeners) fn(e, at || e);
+      }
+    }
+    if (total > 0) {
+      const spot = e.segs[Math.min(parts[0], e.segs.length) - 1] || e;
+      for (const fn of hitListeners) fn(e, total, source, spot);
+      onDealt?.(total);
+    }
+    return total;
   }
 
   /* ───── 충돌 ─────
@@ -244,6 +310,8 @@ export function createEnemyWorld({ rng, events }) {
     const tryPair = (a, b) => {
       if (a.e === b.e || (a.w === 0 && b.w === 0 && a.e && b.e)) return;
       if (a.e && b.e && KINDS[a.e.kind].fly !== KINDS[b.e.kind].fly) return;
+      // 여왕은 다른 버그와 겹친다(서로 밀지 않는다). 로봇과는 부딪힌다
+      if (a.e && b.e && (a.e.kind === 'queen' || b.e.kind === 'queen')) return;
       const dx = a.x - b.x, dy = a.y - b.y, m = a.r + b.r + PAIR_SLACK;
       if (dx * dx + dy * dy < m * m) pairs.push(a, b);
     };
@@ -262,7 +330,9 @@ export function createEnemyWorld({ rng, events }) {
     }
     for (const q of big) for (const b of bodies) tryPair(q, b);
 
-    for (let it = 0; it < SOLVE_ITER; it++) {
+    // 빽빽할수록 반복을 줄여 계산량을 잡는다
+    const iters = bodies.length > 500 ? 8 : bodies.length > 300 ? 12 : SOLVE_ITER;
+    for (let it = 0; it < iters; it++) {
       for (let k = 0; k < pairs.length; k += 2) {
         const a = pairs[k], b = pairs[k + 1];
         let dx = a.x - b.x, dy = a.y - b.y;
@@ -317,10 +387,11 @@ export function createEnemyWorld({ rng, events }) {
   function move(e, dt, p) {
     const def = KINDS[e.kind];
     if (e.flash > 0) e.flash--;
+    if (e.segFlash) for (let i = 0; i < e.segFlash.length; i++) if (e.segFlash[i] > 0) e.segFlash[i]--;
     const dx = p.x - e.x, dy = p.y + (p.bodyDy ?? 0) - e.y;
     const dist = Math.hypot(dx, dy) || 0.01;
     let ux = dx / dist, uy = dy / dist;
-    let speed = def.speed * (e.elite ? 0.9 : 1);
+    let speed = def.speed * (e.elite ? 0.9 : 1) * (e.kind === 'queen' ? 1 : speedAt(world.t));
     if (e.slowT > 0) { e.slowT--; speed *= 1 - e.slowF; }
     const age = frame + e.phase;
 
@@ -408,10 +479,11 @@ export function createEnemyWorld({ rng, events }) {
   function layoutSegments(e) {
     const gap = (SEG_GAP * (e.elite ? 1.5 : 1)) / 2;
     e.segs.length = 0;
-    for (let i = 1; i <= SEGMENTS; i++) {
+    const n = e.segHp.length;
+    for (let i = 1; i <= n; i++) {
       const k = Math.min(e.trail.length - 2, Math.round(i * gap));
       const a = e.trail[k], b = e.trail[Math.max(0, k - 2)];
-      e.segs.push({ x: a.x, y: a.y, dir: dir8(b.x - a.x, b.y - a.y), tail: i === SEGMENTS });
+      e.segs.push({ x: a.x, y: a.y, dir: dir8(b.x - a.x, b.y - a.y), tail: i === n, flash: e.segFlash[i - 1] });
     }
   }
 
@@ -472,7 +544,19 @@ export function createEnemyWorld({ rng, events }) {
     const wave = waveAt(world.t);
     // 초반 2분은 더 빽빽하게(처음 2.1배 → 2분에 1배): 사람 플레이에서 초반이 루즈하다고 함
     const early = 1 + 1.1 * Math.max(0, 1 - world.t / 120);
-    world.acc += (BASE.spawn0 + world.t * BASE.spawnK) * early * dt;
+    // 15분 뒤에는 마릿수보다 단단함으로 어려워진다(화면 상한 때문)
+    const rate = BASE.spawn0 + Math.min(world.t, 900) * BASE.spawnK + Math.max(0, world.t - 900) * BASE.spawnK * 0.4;
+    world.acc += rate * early * dt;
+    if (world.t >= world.nextSwarm) {
+      world.nextSwarm += SWARM_EVERY;
+      const n = Math.min(70, 28 + Math.floor((world.t - SWARM_FROM) / 30));
+      const kind = rng.next() < 0.5 ? 'ant' : 'fly';
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2;
+        world.spawn(kind, p.x + Math.cos(a) * 300, p.y + Math.sin(a) * 210);
+      }
+      events.log('swarm', { kind, count: n });
+    }
     while (world.acc >= 1) {
       const kind = pickKind(wave.mix);
       const q = ringPoint(p);
@@ -494,8 +578,8 @@ export function createEnemyWorld({ rng, events }) {
         world.spawn('centipede', q.x, q.y);
       }
     }
-    if (world.t >= world.nextElite && world.t < QUEEN_AT) {
-      world.nextElite += ELITE_EVERY;
+    if (world.t >= world.nextElite && (world.t < QUEEN_AT || world.endless)) {
+      world.nextElite += world.t < 900 ? ELITE_EVERY : ELITE_EVERY / 2;
       const q = ringPoint(p);
       // 정예 종류: 지금 나오는 버그 중 하나
       const kinds = Object.keys(wave.mix).filter((k) => wave.mix[k] > 0);

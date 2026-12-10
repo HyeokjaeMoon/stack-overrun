@@ -9,3 +9,6 @@ docs/balance/__pycache__/
 .DS_Store
 Thumbs.db
 *.log
+critique/demo/
+critique/tutorial/
+critique/i18n/

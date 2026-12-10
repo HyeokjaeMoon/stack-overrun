@@ -4,6 +4,8 @@
  * 자동 상점은 start 카메라(실제 게임)에서만 열린다. 다른 고정 카메라와 성능 측정(?sync=1)은 장면 확인용이다. */
 import { createShop, xpNeed } from '../../rules/shop.js';
 import { KINDS } from '../../rules/enemies.js';
+import { statBonus, STAT_BY_ID } from '../../rules/stats.js';
+import { SPEED, MAX_HP } from '../03-player/index.js';
 import { loadFont } from '../../fonts/font.js';
 import { CSS } from './style.js';
 import { createView } from './view.js';
@@ -24,8 +26,19 @@ export default {
       rng: ctx.rng.fork('shop'), events, run,
       getTime: () => ctx.enemies.t,
       onStack: (lines) => rt.setStack(lines),
+      onStat: (id) => {
+        applyStats();
+        if (id === 'hp') player.heal(STAT_BY_ID.hp.step);
+      },
     });
     this.shop = shop;
+    ctx.shop = shop;
+    const applyStats = () => {
+      player.speed = SPEED * (1 + statBonus(run, 'speed'));
+      player.maxHp = MAX_HP + statBonus(run, 'hp');
+      player.armor = statBonus(run, 'armor');
+      player.hp = Math.min(player.hp, player.maxHp);
+    };
 
     const style = document.createElement('style');
     style.textContent = `${CSS}\n#ui .modal { background-image: ${boardBackground()}; }
@@ -65,11 +78,14 @@ export default {
     // 처치 → 비트와 데이터 조각
     ctx.enemies.onKill((e) => {
       const k = KINDS[e.kind];
-      run.bits += k.bits * (e.elite ? 5 : 1);
-      run.xp += k.xp * (e.elite ? 3 : 1);
+      run.bits += k.bits * (e.elite ? 5 : 1) * (1 + statBonus(run, 'bits'));
+      run.xp += k.xp * (e.elite ? 3 : 1) * (1 + statBonus(run, 'xp'));
       if (e.elite) this.chests = (this.chests || 0) + 1;
       rt.signal('pickup');
     });
+
+    // 지네 마디를 부수면 조금씩 받는다
+    ctx.enemies.onSegment(() => { run.bits += 1 + statBonus(run, 'bits'); run.xp += 1 + statBonus(run, 'xp'); });
 
     // 오른쪽 위: 비트, 레벨, 데이터 조각 막대
     const stat = document.createElement('div');
@@ -102,6 +118,8 @@ export default {
     this.setLive = (name) => {
       live = name === 'start' && !measuring;
       shop.reset(rt.stackLines());
+      applyStats();
+      player.hp = player.maxHp;
       Object.assign(run, { bits: 0, xp: 0, level: 0 });
       this.chests = 0;
       view.clearSelection();
@@ -111,6 +129,8 @@ export default {
 
     ctx.api = Object.assign(ctx.api || {}, {
       openShop: (source) => actions.open(source),
+      refreshShop: () => { shop.version++; refresh(); },
+      tutorialNodes: () => shop.nodes.map((n) => ({ key: n.key, id: n.id })), // 검사용
       sandbox: (on) => { shop.sandbox = !!on; refresh(); }, // 시뮬레이션: 블록 창고를 연다
       giveXp: (n) => { run.xp += n; }, // 검사용: 경험치를 줘서 레벨업을 일으킨다
       giveBits: (n) => { run.bits += n; events.log('give-bits', { n }); },
@@ -127,7 +147,9 @@ export default {
       return; // 쓰러진 뒤의 화면은 10번 시스템(결과 화면)이 맡는다
     }
     if (input.justPressed('Tab')) { this.actions.openStack(); return; }
-    if (this.isLive()) {
+    // 시뮬레이션(블록 창고)에서는 상점이 뜨지 않는다
+    if (this.shop.sandbox || this.shop.script) { run.xp = 0; this.chests = 0; }
+    else if (this.isLive()) {
       let ups = 0;
       while (run.xp >= xpNeed(run.level + 1)) {
         run.xp -= xpNeed(run.level + 1);

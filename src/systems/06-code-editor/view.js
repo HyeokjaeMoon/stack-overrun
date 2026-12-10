@@ -2,8 +2,10 @@
  * 규칙은 src/rules/shop.js 가 갖고, 여기서는 상태를 그리고 클릭·끌기를 규칙 호출로 바꾼다.
  * 상점(종류 2택, 블록 3택)은 고르는 것만 크게 보이고, 조립판은 블록을 원하는 곳에 놓고 선으로 잇는다. */
 import { BLOCKS, BY_ID, CATS, RARITY } from '../../blocks/table.js';
-import { compileLine, linePeriod, memoryOf, whyUnused, MEMORY, MAX_LINES } from '../../rules/stack.js';
-import { STORAGE, REROLL_PRICE, PRICE_GROWTH, NODE_W, NODE_H, BOARD_W, BOARD_H, CHAR_X, CHAR_Y, START_X, START_YS } from '../../rules/shop.js';
+import { compileLine, linePeriod, memoryOf, memoryLimit, whyUnused, MAX_LINES } from '../../rules/stack.js';
+import { STORAGE, REROLL_PRICE, priceGrowth, statPriceOf, NODE_W, NODE_H, BOARD_W, BOARD_H, CHAR_X, CHAR_Y, START_X, START_YS } from '../../rules/shop.js';
+import { COMBOS } from '../../rules/combos.js';
+import { STATS, STAT_BY_ID, statLevel } from '../../rules/stats.js';
 import { readCollection } from '../../rules/collection.js';
 import { PAL } from '../01-pixel-render/palette.js';
 import { icon, iconOf, CAT_ICON } from './art.js';
@@ -12,7 +14,7 @@ import { createDemo } from './demo.js';
 const WHY = {
   'storage-full': `안 쓰는 블록은 ${STORAGE}개까지입니다. 하나를 팔거나 선으로 이으세요`,
   'no-bits': '비트가 모자랍니다',
-  memory: `한 줄의 메모리는 ${MEMORY}까지입니다`,
+  get memory() { return `한 줄의 메모리는 ${memoryLimit()}까지입니다`; },
   slots: '한 줄에 블록은 6개까지입니다',
   'start-on-top': '시작 블록은 줄의 맨 앞입니다. 다른 블록 뒤에 이을 수 없습니다',
   'last-line': '시작 블록이 하나는 있어야 합니다. 새 시작 블록을 먼저 놓으세요',
@@ -72,7 +74,7 @@ const unitText = (u) => [...u.conds, ...u.mods].map((m) => `[${m.name}]`).join('
 function lineSummary(tree, i) {
   const line = compileLine(tree.ids, tree.up);
   const when = line.start.kind === 'timer' ? `${linePeriod(line).toFixed(1)}초마다` : START_WHEN[line.start.kind] || line.start.name;
-  return `${i + 1}번 줄 · ${when} → ${line.units.length ? line.units.map(unitText).join(', ') : '아직 동작이 없습니다'} (메모리 ${memoryOf(tree.ids)}/${MEMORY})`;
+  return `${i + 1}번 줄 · ${when} → ${line.units.length ? line.units.map(unitText).join(', ') : '아직 동작이 없습니다'} (메모리 ${memoryOf(tree.ids)}/${memoryLimit()})${line.combos.map((c) => ` ★${c.name}`).join('')}`;
 }
 
 export function createView({ root, shop, run, events, actions }) {
@@ -89,7 +91,7 @@ export function createView({ root, shop, run, events, actions }) {
   const demoStop = () => { clearTimeout(demoTimer); demoId = null; demo.hide(); };
 
   const bits = () => Math.floor(run.bits);
-  const price = (cat, rar) => Math.round(CATS[cat].price * RARITY[rar].price * PRICE_GROWTH ** shop.bought);
+  const price = (cat, rar) => Math.round(CATS[cat].price * RARITY[rar].price * priceGrowth(shop.bought));
 
   /* 설계 좌표(1920x1080)로 */
   const local = (e) => {
@@ -131,7 +133,38 @@ export function createView({ root, shop, run, events, actions }) {
     return el('div', 'badge ok', '살 수 있음');
   }
 
+  const statLine = () => STATS.filter((s) => statLevel(run, s.id)).map((s) => `${s.name} ${s.show(statLevel(run, s.id))}`).join(' · ');
+
+  function statCard(i) {
+    const cost = statPriceOf(shop.bought);
+    const card = el('div', 'card catcard c-mod',
+      el('div', 'ribbon', `[${i + 1}] 스탯 강화`),
+      el('div', 'portrait', icon('robot', 144)),
+      el('div', 'big', '내 로봇을 강화합니다'),
+      el('div', 'desc', '스탯 3개 중 하나를 고릅니다'),
+      el('div', 'warnText', ' '),
+      el('div', 'cost', cost === 0 ? pix('무료', PAL.green) : pix(`${cost} 비트`, cost > run.bits ? PAL.red : PAL.gold)),
+      shop.bought === 0 ? el('div', 'badge ok', '첫 구매는 무료') : cost > run.bits ? el('div', 'badge no', `못 삼: ${cost - bits()}비트 모자람`) : el('div', 'badge ok', '살 수 있음'));
+    card.dataset.cat = String(i);
+    return card;
+  }
+
+  function statOffer(o, i) {
+    const s = STAT_BY_ID[o.stat], lv = statLevel(run, o.stat);
+    const card = el('div', `card offer c-mod${o.price > run.bits ? ' poor' : ''}`,
+      el('div', 'ribbon', `[${i + 1}] 스탯 ${lv}/${s.max} 단계`),
+      el('div', 'portrait', icon('robot', 96)),
+      el('div', 'big', s.name),
+      el('div', 'meta', `${lv ? s.show(lv) : '지금 0'} → ${s.show(lv + 1)}`),
+      el('div', 'desc', s.desc),
+      el('div', 'cost', o.price === 0 ? pix('무료', PAL.green) : pix(`${o.price} 비트`, o.price > run.bits ? PAL.red : PAL.gold)),
+      badge(o.price));
+    card.dataset.offer = String(i);
+    return card;
+  }
+
   function catCard(cat, i) {
+    if (cat === 'stat') return statCard(i);
     const cost = shop.bought === 0 ? pix('무료', PAL.green) : pix(`${price(cat, 'N')} 비트부터`, price(cat, 'N') > run.bits ? PAL.red : PAL.gold);
     const card = el('div', `card catcard c-${cat}`,
       el('div', 'ribbon', `[${i + 1}] ${CATS[cat].name} 블록`),
@@ -146,6 +179,7 @@ export function createView({ root, shop, run, events, actions }) {
   }
 
   function offerCard(o, i) {
+    if (o.stat) return statOffer(o, i);
     const b = BY_ID[o.id];
     const full = shop.loose().length >= STORAGE;
     const idle = b.cat === 'mod' && Array.isArray(b.on) && !shop.nodes.some((n) => { const a = BY_ID[n.id]; return a.cat === 'action' && b.on.includes(a.type); });
@@ -166,15 +200,16 @@ export function createView({ root, shop, run, events, actions }) {
   function status() {
     return el('div', 'status',
       el('div', 'statusHead', '지금 내 블록', pix(`안 쓰는 블록 ${shop.loose().length}/${STORAGE}`, PAL.visor)),
-      ...shop.trees().map((t, i) => el('div', 'row', lineSummary(t, i))));
+      el('div', 'rows', ...shop.trees().map((t, i) => el('div', 'row', lineSummary(t, i))), statLine() && el('div', 'row stats', `스탯 · ${statLine()}`)));
   }
 
   function renderShop() {
     if (shop.phase === 'category') {
-      header(shop.source === 'chest' ? '상자 상점' : '레벨 업!', '어떤 종류를 살까요? 고르면 그 종류의 블록 3개가 나옵니다.');
+      header(shop.source === 'chest' ? '상자 상점' : '레벨 업!', '코드 블록을 살까요, 스탯을 올릴까요? 고르면 3개가 나옵니다.');
       host.append(el('div', 'cards two', ...shop.cats.map(catCard)));
     } else {
-      header(`${CATS[shop.cat].name} 블록 사기`, '하나만 살 수 있습니다. 산 블록은 바로 조립판에 이어 붙입니다.');
+      if (shop.cat === 'stat') header('스탯 강화', '하나만 고를 수 있습니다. 이번 판 동안 계속 적용됩니다.');
+      else header(`${CATS[shop.cat].name} 블록 사기`, '하나만 살 수 있습니다. 산 블록은 바로 조립판에 이어 붙입니다.');
       host.append(el('div', 'cards three', ...shop.offers.map(offerCard)));
     }
     const btns = el('div', 'btns bottom');
@@ -246,7 +281,7 @@ export function createView({ root, shop, run, events, actions }) {
       if (b.cat === 'start' && info) {
         // 이 줄이 쓴 메모리(12칸 중)
         const used = memoryOf(info.tree.ids);
-        node.append(el('div', 'membar', ...Array.from({ length: MEMORY }, (_, i) => el('i', i < used ? 'on' : ''))));
+        node.append(el('div', 'membar', ...Array.from({ length: memoryLimit() }, (_, i) => el('i', i < used ? 'on' : ''))));
       }
       if (b.cat !== 'start') node.append(el('i', 'port in'));
       const out = el('i', 'port out');
@@ -328,24 +363,31 @@ export function createView({ root, shop, run, events, actions }) {
     detail.replaceChildren();
     const n = key != null && shop.node(key);
     if (!n) {
-      detail.append(...shop.trees().map((t, i) => el('div', 'line', lineSummary(t, i))));
+      const rows = shop.trees().map((t, i) => el('div', 'line', lineSummary(t, i)));
+      detail.append(...rows.slice(0, 2));
+      // 연계 특수 능력 조건: 한 줄에 맞춰 이으면 생긴다
+      for (const part of [COMBOS.slice(0, 3), COMBOS.slice(3)]) detail.append(el('div', 'line how combo', `★연계(한 줄) ${part.map((c) => `${c.name}=${c.need}`).join(' · ')}`));
+      if (rows.length > 2) detail.replaceChildren(...rows.slice(0, 4));
       return;
     }
     const b = BY_ID[n.id];
     detail.append(
       el('div', 'line head', icon(iconOf(b), 36), el('b', '', b.name), el('span', 'meta', `${CATS[b.cat].name} · ${RARITY[b.rar].name} · 메모리 ${RARITY[b.rar].mem}`)),
       el('div', 'line', b.desc, b.limit && el('span', 'warnText', ` (제한: ${b.limit})`)));
+    const made = shop.trees().find((t) => t.nodes.some((x) => x.key === key));
+    const active = made ? compileLine(made.ids, made.up).combos : [];
     let why = '';
     for (const t of shop.trees()) {
       const i = t.nodes.findIndex((x) => x.key === key);
       if (i >= 0 && compileLine(t.ids, t.up).unusedAt.includes(i)) why = whyUnused(t.ids, i, t.up);
     }
     if (!why && !n.tray && shop.loose().some((x) => x.key === key)) why = '지금은 작동하지 않습니다. 시작 블록에서 이어지는 선에 연결하세요.';
-    detail.append(el('div', `line ${why ? 'badText' : 'how'}`, why || CAT_HOW[b.cat]));
+    detail.append(el('div', `line ${why ? 'badText' : 'how'}`, why || (active.length ? active.map((c) => `★${c.name}: ${c.desc}`).join(' · ') : CAT_HOW[b.cat])));
   }
 
   let palCat = 'start';
-  /* 시뮬레이션 전용 블록 창고: 92개 전부를 눌러서 보관함에 담는다(돈 0) */
+  let guide = false; // '배치 추천' 표가 열려 있는가
+  /* 시뮬레이션 전용 블록 창고: 93개 전부를 눌러서 보관함에 담는다(돈 0) */
   function renderPalette() {
     const box = el('div', 'palette');
     box.append(el('div', 'palTitle', '블록 창고', el('small', '', `컬렉션 ${readCollection().size}/${BLOCKS.length} · 눌러서 보관함에 담고 판에 끌어 놓기`)));
@@ -375,10 +417,16 @@ export function createView({ root, shop, run, events, actions }) {
     const btns = el('div', 'btns top');
     if (shop.phase === 'place') btns.append(button('계속하기 [Space]', 'continue', 'go', actions.close));
     else btns.append(button('닫기 [Tab]', 'close', 'go', actions.close));
+    btns.append(button(guide ? '배치 추천 닫기' : '배치 추천', 'guide', '', () => { guide = !guide; render(); }));
     modal.append(how, btns);
     renderBoard();
     renderTray();
     if (shop.sandbox && shop.phase === 'stack') renderPalette();
+    if (guide) modal.append(el('div', 'guide',
+      el('b', '', '추천 배치 순서: 시작 → 조건 → 바꾸기 → 동작 → (다음 조건·바꾸기 → 다음 동작)'),
+      ...[['시작', '맨 앞에 하나. 언제 실행할지'], ['조건', '꾸며 줄 동작 앞. 맞을 때만 실행하거나 세게'], ['바꾸기', '꾸며 줄 동작 앞. 공격 모양을 바꿈'], ['동작', '조건·바꾸기 뒤. 실제 공격']].map(([a, b]) => el('div', '', `${a} · ${b}`)),
+      el('div', 'how', '조건·바꾸기는 "다음에 만나는 동작 하나"에만 붙습니다. 맨 끝에 두면 아무 일도 안 합니다.'),
+      el('div', 'how', '갈라지기 전에 두면 양쪽에 붙습니다. 예외: 최적화 컴파일러·무한 재귀는 어디든, "명중했으면"은 동작 뒤.')));
     detail = el('div', 'detail');
     modal.append(detail);
   }
@@ -494,7 +542,7 @@ export function createView({ root, shop, run, events, actions }) {
       const t = e.target.closest?.('.node[data-key], .offer[data-offer]');
       let id = null;
       if (t?.dataset.key != null) id = shop.node(+t.dataset.key)?.id;
-      else if (t) id = shop.offers[+t.dataset.offer]?.id;
+      else if (t) id = shop.offers[+t.dataset.offer]?.id; // 스탯 카드는 id 가 없어 예시 화면도 없다
       if (id !== demoId) {
         demoStop();
         if (id) { demoId = id; const p = local(e); demoTimer = setTimeout(() => demo.show(id, p.x, p.y, DW, 2160), 2000); }
@@ -592,14 +640,15 @@ export function createView({ root, shop, run, events, actions }) {
   /* 플레이 중 왼쪽 위에 보이는 내 줄(작은 이름표). 갈라진 곳은 들여 쓴다 */
   let mini = null, miniKey = '';
   function renderMini(lines) {
-    const key = JSON.stringify([lines, shop.loose().length]);
+    const key = JSON.stringify([lines, shop.loose().length, run.stats]);
     if (key === miniKey && mini) return;
     miniKey = key;
     mini?.remove();
     mini = el('div', 'mini', ...lines.map((line) => {
       const unused = new Set(compileLine(line.ids, line.up).unusedAt);
       const indent = [];
-      return el('div', 'ln', ...line.ids.map((id, i) => {
+      const combos = compileLine(line.ids, line.up).combos;
+      return el('div', 'ln', ...combos.map((c) => el('div', 'kept', `★ ${c.name}`)), ...line.ids.map((id, i) => {
         const b = BY_ID[id];
         const p = line.up[i];
         indent[i] = p < 0 ? 0 : indent[p] + (p === i - 1 ? 0 : 1);

@@ -12,27 +12,30 @@ export function nearest(THREE, tex) {
   return tex;
 }
 
+/* s.outline = '#hex': 불투명 픽셀 둘레에 1px 테두리를 둘러(사방 한 칸씩 커진다) 겹쳐도 개체가 갈라져 보이게 한다. */
+export function outlined(s) {
+  if (!s.outline) return s;
+  const w0 = Math.max(...s.rows.map((r) => r.length)), h0 = s.rows.length;
+  const solid = (r, c) => { const ch = s.rows[r]?.[c]; return !!ch && ch !== '.' && ch !== ' '; };
+  const rows = [];
+  for (let r = -1; r <= h0; r++) {
+    let line = '';
+    for (let c = -1; c <= w0; c++) {
+      if (solid(r, c)) line += s.rows[r][c];
+      else if (solid(r - 1, c) || solid(r + 1, c) || solid(r, c - 1) || solid(r, c + 1)) line += '#';
+      else line += '.';
+    }
+    rows.push(line);
+  }
+  return { ...s, rows, key: { ...s.key, '#': s.outline } };
+}
+
 /* sprites: [{ name, rows: ['..ab', ...], key: { a: '#hex', b: '#hex' } }]  '.' 과 ' ' 는 투명 */
 export function buildAtlas(THREE, sprites, width = 512) {
   let x = 0, y = 0, rowH = 0;
   const placed = [];
   // s.outline = '#hex': 불투명 픽셀 둘레에 1px 테두리를 둘러(사방 한 칸씩 커진다) 겹쳐도 개체가 갈라져 보이게 한다.
-  sprites = sprites.map((s) => {
-    if (!s.outline) return s;
-    const w0 = Math.max(...s.rows.map((r) => r.length)), h0 = s.rows.length;
-    const solid = (r, c) => { const ch = s.rows[r]?.[c]; return !!ch && ch !== '.' && ch !== ' '; };
-    const rows = [];
-    for (let r = -1; r <= h0; r++) {
-      let line = '';
-      for (let c = -1; c <= w0; c++) {
-        if (solid(r, c)) line += s.rows[r][c];
-        else if (solid(r - 1, c) || solid(r + 1, c) || solid(r, c - 1) || solid(r, c + 1)) line += '#';
-        else line += '.';
-      }
-      rows.push(line);
-    }
-    return { ...s, rows, key: { ...s.key, '#': s.outline } };
-  });
+  sprites = sprites.map(outlined);
   for (const s of sprites) {
     const w = Math.max(...s.rows.map((r) => r.length)), h = s.rows.length;
     if (x + w > width) { x = 0; y += rowH + 1; rowH = 0; }

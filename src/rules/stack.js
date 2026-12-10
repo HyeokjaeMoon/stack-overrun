@@ -5,10 +5,15 @@
  * 바꾸기와 조건은 "선을 따라 다음에 만나는 동작"에 붙는다. 갈라지기 전에 있으면 갈라진 모든 쪽에 붙는다.
  * 줄 전체형 바꾸기(최적화 컴파일러, 무한 재귀)는 위치와 상관없다. */
 import { BY_ID, RARITY } from '../blocks/table.js';
+import { combosOf } from './combos.js';
 
 export const MAX_LINES = 4;
 export const SLOTS = 6;
 export const MEMORY = 12;
+/* '메모리 크기' 스탯만큼 한도가 늘어난다 */
+let memoryBonus = 0;
+export const setMemoryBonus = (n) => { memoryBonus = n; };
+export const memoryLimit = () => MEMORY + memoryBonus;
 
 export const memoryOf = (ids) => ids.reduce((n, id) => n + RARITY[BY_ID[id].rar].mem, 0);
 
@@ -20,7 +25,7 @@ export function insertError(ids, id, index = ids.length) {
   if (b.cat === 'start') return 'start-on-top';
   if (index < 1) return 'start-on-top';
   if (ids.length >= SLOTS) return 'slots';
-  if (memoryOf(ids) + RARITY[b.rar].mem > MEMORY) return 'memory';
+  if (memoryOf(ids) + RARITY[b.rar].mem > memoryLimit()) return 'memory';
   return '';
 }
 
@@ -68,7 +73,7 @@ export function compileLine(ids, up = chainUp(ids)) {
   for (const u of units) {
     for (const c of u.conds) if (c.test === 'balance' && kinds >= c.need_kinds) cycleMult = c.cycle_mult;
   }
-  return { ids, up, unused, unusedAt, start, units, lineMods, normals, kinds, weight: Math.max(0, weight), cycleMult };
+  return { combos: combosOf(units), ids, up, unused, unusedAt, start, units, lineMods, normals, kinds, weight: Math.max(0, weight), cycleMult };
 }
 
 const TYPE_NAME = { proj: '탄', chain: '번개', beam: '빔', beamzone: '빔', area: '범위', zone: '장판', slow: '감속', summon: '소환' };

@@ -1,169 +1,81 @@
-/* 블록에 마우스를 2초 올리면 뜨는 작은 예시 화면.
- * 로봇 하나와 버그 셋이 나오고, 그 블록이 하는 일을 2.4초짜리 그림으로 되풀이해서 보여 준다. 모두 코드로 그린다(외장 에셋 0). */
+/* 블록에 마우스를 2초 올리면 뜨는 예시 화면.
+ * 그림을 따로 그리지 않고, 게임과 같은 규칙(버그·실행기)을 작게 돌려 같은 그림으로 보여 준다: 그 블록을 끼운 실제 플레이 장면이다. */
 import { BY_ID } from '../../blocks/table.js';
+import { makeRng } from '../../core/rng.js';
+import { createEnemyWorld } from '../../rules/enemies.js';
+import { createRuntime } from '../../rules/runtime.js';
+import { outlined } from '../01-pixel-render/pixel.js';
+import { drawText } from '../01-pixel-render/font.js';
+import { PAL } from '../01-pixel-render/palette.js';
+import { robotSprites, DIRS, FACE } from '../03-player/sprites.js';
+import { bugSprites } from '../04-enemies/sprites.js';
+import { attackSprites } from '../05-code-runtime/sprites.js';
+import { drawAttacks } from '../05-code-runtime/draw.js';
+import { ZONES, paintZone } from '../02-arena/tiles.js';
 
-const W = 160, H = 96, LOOP = 2400;
-const ROBOT = { x: 26, y: 50 };
-const BUGS = [{ x: 112, y: 30 }, { x: 132, y: 56 }, { x: 104, y: 74 }];
-const C = { bullet: '#ffe14a', fire: '#ff7a3a', cyan: '#48e0ff', green: '#5cff7a', white: '#f4f6f8', red: '#d83a3a', dark: '#7a1c24', gold: '#f2c23a' };
+const W = 256, H = 160, DT = 1 / 60;
+const LOOP = 600; // 10초마다 처음부터
+const ACTION_FOR = { proj: 'a01', chain: 'a13', beam: 'a16', zone: 'a08', area: 'a05', summon: 'a25', slow: 'a17', beamzone: 'a29' };
 
-const rect = (g, x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
-const ease = (a, b, t) => Math.max(0, Math.min(1, (t - a) / (b - a)));
-
-function bug(g, b, t, hitAt) {
-  const dead = hitAt != null && t > hitAt + 300;
-  if (dead && ((t / 120) | 0) % 2) return;
-  const flash = hitAt != null && t > hitAt && t < hitAt + 160;
-  const body = flash ? C.white : C.red;
-  rect(g, b.x - 4, b.y - 2, 8, 5, body);
-  rect(g, b.x - 6, b.y - 1, 2, 3, C.dark); rect(g, b.x + 4, b.y - 1, 2, 3, C.dark);
-  rect(g, b.x - 5, b.y - 4, 1, 2, C.dark); rect(g, b.x + 4, b.y - 4, 1, 2, C.dark);
-  rect(g, b.x - 5, b.y + 3, 1, 2, C.dark); rect(g, b.x + 4, b.y + 3, 1, 2, C.dark);
-}
-function robot(g, flash) {
-  const c = flash ? C.red : C.cyan;
-  rect(g, ROBOT.x - 5, ROBOT.y - 7, 10, 12, '#1a2a3a');
-  rect(g, ROBOT.x - 4, ROBOT.y - 6, 8, 5, c);
-  rect(g, ROBOT.x - 3, ROBOT.y - 5, 2, 2, '#0d0f14'); rect(g, ROBOT.x + 1, ROBOT.y - 5, 2, 2, '#0d0f14');
-  rect(g, ROBOT.x - 3, ROBOT.y + 2, 2, 4, c); rect(g, ROBOT.x + 1, ROBOT.y + 2, 2, 4, c);
-}
-function ring(g, cx, cy, r, c) {
-  const n = Math.max(8, r * 3);
-  for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; rect(g, cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.8, 2, 2, c); }
-}
-const line = (g, x0, y0, x1, y1, c, w = 2) => {
-  const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 2);
-  for (let i = 0; i <= n; i++) rect(g, x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, w, w, c);
-};
-
-/* 블록 → 예시 그림의 설정 */
-function spec(b) {
-  let a = { type: 'proj', n: 1, big: false, tag: '', back: false, crit: false };
-  const base = (type) => { a.type = type || 'proj'; };
-  if (b.cat === 'action') base(b.type);
-  else if (b.cat === 'mod') {
-    base((b.on && b.on[0]) || 'proj');
-    if (b.count_mult || b.count_add || b.count_set) a.n = Math.min(5, b.count_set || (b.count_mult ? Math.round(b.count_mult) : 1 + (b.count_add || 0)) + (b.count_mult ? 0 : 0)) || 3;
-    if (b.dmg_mult > 1 || b.crit_mult || b.boss_mult) a.big = true;
-    if (b.back) a.back = true;
-    if (b.crit) a.crit = true;
-    if (b.area_mult > 1 && a.type === 'proj') a.type = 'area';
-    a.tag = b.poison ? 'poison' : b.bounce ? 'bounce' : b.pierce_add ? 'pierce' : b.repeat ? 'repeat' : '';
-  } else if (b.cat === 'cond') { base('proj'); a.cond = true; a.big = true; }
-  else if (b.cat === 'start') { base('proj'); a.start = b.kind || 'timer'; }
-  return a;
+/* 그 블록을 보여 줄 줄 구성과 상황 */
+function plan(b) {
+  const o = { lines: [['s01', b.id]], bugs: 10, move: false };
+  if (b.cat === 'action') {
+    if (b.id === 'a32') o.lines = [['s01', 'a32', 'a01', 'a02']];
+    if (b.id === 'a33') o.lines = [['s01', 'a14', 'a33']];
+    if (b.type === 'heal') { o.lines = [['s01', 'a11', 'a01']]; o.hp = 40; }
+    if (b.type === 'shield') { o.lines = [['s01', b.id, 'a01']]; o.hurtEvery = 90; }
+  } else if (b.cat === 'mod') {
+    if (b.on === 'line') o.lines = [['s01', b.id, 'a01', 'a02']];
+    else o.lines = [['s01', b.id, b.on === 'any' ? 'a01' : ACTION_FOR[b.on[0]] || 'a01']];
+    if (b.boss_mult) o.elite = true;
+  } else if (b.cat === 'cond') {
+    o.lines = [['s01', b.id, 'a02']];
+    if (b.test === 'moving') o.move = true;
+    if (b.test === 'lowHp') o.hp = 35;
+    if (b.test === 'boss') o.queen = true;
+    if (b.test === 'elite') o.elite = true;
+    if (b.test === 'sparse') o.bugs = 4;
+    if (b.test === 'crowd') o.bugs = 24;
+    if (b.test === 'bits') o.bits = 300;
+  } else {
+    o.lines = [[b.id, 'a02']];
+    if (b.active === 'moving') o.move = true;
+    if (b.kind === 'hurt' || b.hurt_burst) o.hurtEvery = 100;
+    if (b.low_period) o.hp = 35;
+    if (b.crowd_period) o.bugs = 24;
+    if (b.kind === 'kill' || b.kind === 'pickup') o.lines = [['s01', 'a01'], [b.id, 'a05']];
+    if (b.kind === 'hit' || b.kind === 'echo') o.lines = [['s01', 'a01'], [b.id, 'a05']];
+    if (b.overclock) o.lines = [[b.id, 'a01', 'a02']];
+  }
+  return o;
 }
 
-function drawAction(g, a, t0, t) {
-  // t0: 이 동작이 시작하는 시각(ms)
-  const k = t - t0;
-  const type = a.type;
-  const tgt = BUGS[0];
-  if (type === 'proj' || type === 'copy') {
-    const shots = type === 'copy' ? [0, 380] : a.tag === 'repeat' ? [0, 300] : [0];
-    for (const d of shots) {
-      const p = ease(d, d + 520, k);
-      if (p <= 0 || p >= 1) continue;
-      for (let i = 0; i < a.n; i++) {
-        const off = a.n === 1 ? 0 : (i - (a.n - 1) / 2) * 0.28;
-        const dx = tgt.x - ROBOT.x, dy = tgt.y - ROBOT.y;
-        const ang = Math.atan2(dy, dx) + off;
-        const dist = Math.hypot(dx, dy) * p;
-        const s = a.big ? 5 : 3;
-        rect(g, ROBOT.x + Math.cos(ang) * dist, ROBOT.y + Math.sin(ang) * dist, s, s, a.big ? C.fire : C.bullet);
-        if (a.back) rect(g, ROBOT.x - Math.cos(ang) * dist, ROBOT.y - Math.sin(ang) * dist, s, s, C.bullet);
-      }
-    }
-    return 520;
-  }
-  if (type === 'chain') {
-    const pts = [ROBOT, ...BUGS];
-    const upto = Math.floor(ease(0, 360, k) * (pts.length - 1)) + 1;
-    if (k < 700) for (let i = 0; i < upto; i++) line(g, pts[i].x, pts[i].y, pts[i + 1].x + ((k / 60) % 2 ? 2 : -2), pts[i + 1].y, C.cyan);
-    return 360;
-  }
-  if (type === 'beam' || type === 'beamzone') {
-    if (k > 0 && k < 520) line(g, ROBOT.x + 6, ROBOT.y - 2, 150, tgt.y, k % 120 < 60 ? C.white : C.cyan, a.big ? 5 : 3);
-    if (type === 'beamzone' && k > 400 && k < 1700) ring(g, tgt.x, tgt.y, 14, C.fire);
-    return 260;
-  }
-  if (type === 'area') {
-    const p = ease(0, 520, k);
-    if (p > 0 && p < 1) ring(g, ROBOT.x, ROBOT.y, 6 + p * (a.big ? 56 : 44), a.big ? C.fire : C.gold);
-    return 300;
-  }
-  if (type === 'zone' || type === 'slow') {
-    if (k > 0 && k < 1500) {
-      const r = 20 + (((k / 200) | 0) % 2) * 2;
-      ring(g, 120, 56, r, type === 'slow' ? C.cyan : C.green);
-    }
-    return 700;
-  }
-  if (type === 'heal') {
-    const p = ease(0, 700, k);
-    if (p > 0 && p < 1) { const y = ROBOT.y - 12 - p * 14; rect(g, ROBOT.x - 1, y, 3, 9, C.green); rect(g, ROBOT.x - 4, y + 3, 9, 3, C.green); }
-    return 0;
-  }
-  if (type === 'shield') {
-    if (k > 0 && k < 1700) ring(g, ROBOT.x, ROBOT.y - 1, 15 + (((k / 150) | 0) % 2), C.cyan);
-    return 0;
-  }
-  if (type === 'summon') {
-    if (k > 0) {
-      const ang = (k / 400) * Math.PI * 2;
-      const dx = ROBOT.x + 18 + Math.cos(ang) * 8, dy = ROBOT.y - 16 + Math.sin(ang) * 6;
-      rect(g, dx - 3, dy - 2, 6, 4, C.cyan); rect(g, dx - 1, dy - 4, 2, 2, C.white);
-      const p = ease(500, 900, k);
-      if (p > 0 && p < 1) rect(g, dx + (tgt.x - dx) * p, dy + (tgt.y - dy) * p, 3, 3, C.bullet);
-    }
-    return 900;
-  }
-  if (type === 'storm') {
-    for (let i = 0; i < 8; i++) {
-      const at = 100 + i * 140;
-      if (k > at && k < at + 140) { const x = 40 + ((i * 37) % 110), y = 14 + ((i * 53) % 70); line(g, x, y - 12, x, y + 4, C.white, 2); rect(g, x - 3, y + 4, 8, 3, C.bullet); }
-    }
-    return 900;
-  }
-  return 0;
+/* 문자열 격자 스프라이트 → 2D 캔버스(게임과 같은 그림) */
+function bake(list) {
+  const map = new Map(list.map((s) => [s.name, s]));
+  const cache = new Map();
+  return (name, tint) => {
+    const key = tint ? `${name}|${tint}` : name;
+    let c = cache.get(key);
+    if (c) return c;
+    const raw = map.get(name);
+    if (!raw) return null;
+    const s = outlined(raw);
+    c = document.createElement('canvas');
+    c.width = Math.max(...s.rows.map((r) => r.length)); c.height = s.rows.length;
+    const g = c.getContext('2d');
+    s.rows.forEach((row, y) => [...row].forEach((ch, x) => {
+      if (ch === '.' || ch === ' ' || !s.key[ch]) return;
+      g.fillStyle = tint || s.key[ch];
+      g.fillRect(x, y, 1, 1);
+    }));
+    cache.set(key, c);
+    return c;
+  };
 }
 
-/* 한 장면(t: 0~LOOP ms)을 그린다 */
-function scene(g, a, t) {
-  g.fillStyle = '#0c1812'; g.fillRect(0, 0, W, H);
-  for (let x = 0; x < W; x += 16) rect(g, x, 0, 1, H, '#14271c');
-  for (let y = 0; y < H; y += 16) rect(g, 0, y, W, 1, '#14271c');
-  const start = 500;
-  let hurtFlash = false;
-  let hitAt = null;
-  if (a.start) {
-    // 시작 블록: 신호가 오면 동작이 나간다
-    if (a.start === 'timer') { rect(g, 6, 6, 40, 5, '#343b49'); rect(g, 6, 6, 40 * ease(0, start, t), 5, C.green); }
-    else if (a.start === 'hurt') hurtFlash = t < start && ((t / 100) | 0) % 2 === 0;
-    else if (a.start === 'kill') { /* 버그가 먼저 쓰러진다 */ }
-    else if (a.start === 'pickup') { if (t < start) rect(g, 40 + ease(0, start, t) * -14, 56, 4, 4, C.green); }
-    else { rect(g, 6, 6, 8, 8, C.gold); if (t > start - 100 && t < start + 100) rect(g, 6, 6, 8, 8, C.white); }
-  }
-  if (a.cond) {
-    const on = t > 150 && t < start + 200;
-    if (on) { ring(g, BUGS[0].x, BUGS[0].y, 11, C.green); rect(g, 10, 8, 3, 3, C.green); rect(g, 13, 11, 3, 3, C.green); rect(g, 16, 5, 3, 8, C.green); }
-  }
-  if (a.tag === 'poison' && t > start + 500) rect(g, BUGS[0].x - 2, BUGS[0].y - 9, 4, 4, '#9a5cff');
-  if (a.tag === 'bounce' && t > start + 520 && t < start + 900) {
-    const p = ease(520, 900, t - start);
-    rect(g, BUGS[0].x + (BUGS[1].x - BUGS[0].x) * p, BUGS[0].y + (BUGS[1].y - BUGS[0].y) * p, 3, 3, C.bullet);
-  }
-  const done = drawAction;
-  const trav = { proj: 520, copy: 520, chain: 360, beam: 260, beamzone: 260, area: 300, zone: 700, slow: 700, summon: 900, storm: 900, heal: 0, shield: 0 }[a.type] || 0;
-  hitAt = trav ? start + trav + (a.tag === 'repeat' ? 300 : a.type === 'copy' ? 380 : 0) : null;
-  BUGS.forEach((b, i) => {
-    const bugHit = a.type === 'chain' ? (start + 120 * (i + 1)) : (a.type === 'area' || a.type === 'zone' || a.type === 'storm' || a.type === 'slow') ? hitAt : i === 0 ? hitAt : null;
-    bug(g, b, t, a.start === 'kill' && i === 0 ? Math.min(bugHit ?? 9999, 220) : bugHit);
-  });
-  robot(g, hurtFlash);
-  done(g, a, start, t);
-  void trav;
-}
+const hexOf = (t) => (t ? `rgb(${t.slice(0, 3).map((v) => Math.round(v * 255)).join(',')})` : null);
 
 export function createDemo(root) {
   const box = document.createElement('div');
@@ -178,22 +90,124 @@ export function createDemo(root) {
   box.style.display = 'none';
   root.append(box);
   const g = cv.getContext('2d');
-  let raf = 0, a = null, t0 = 0;
+  g.imageSmoothingEnabled = false;
+
+  let sprite = null, floor = null, sim = null, raf = 0, last = 0, acc = 0, block = null;
+  const blit = (name, x, y, { tint, flip } = {}) => {
+    const img = sprite(name, tint);
+    if (!img) return;
+    const left = Math.round(x) - (img.width >> 1), top = Math.round(y) - (img.height >> 1);
+    if (!flip) { g.drawImage(img, left, top); return; }
+    g.save(); g.translate(left + img.width, top); g.scale(-1, 1); g.drawImage(img, 0, 0); g.restore();
+  };
+  const layer = { push: (name, x, y, o) => blit(name, x, y, { tint: hexOf(o?.tint) }) };
+
+  /* 처음부터 다시: 버그 세계와 실행기를 새로 만든다 */
+  function restart() {
+    const o = plan(block);
+    const events = { log() {} };
+    const world = createEnemyWorld({ rng: makeRng(7), events });
+    world.spawning = false;
+    const p = {
+      x: 0, y: 0, r: 6, bodyR: 12, bodyDy: -3, hp: o.hp || 100, maxHp: 100, hitAt: -999, dead: false, dir: 'e', moving: false,
+      damage() { return false; }, // 예시에서는 닳지 않는다
+      heal(n) { p.hp = Math.min(p.maxHp, p.hp + n); },
+    };
+    const rt = createRuntime({ rng: makeRng(11), events, world, player: p, run: { bits: o.bits || 0 } });
+    const nums = [];
+    world.onHit((e, dealt, source, at = e) => { if (dealt >= 1 && nums.length < 14) nums.push({ x: at.x, y: at.y - 16, n: Math.round(dealt), age: 0 }); });
+    world.onKill((e) => { rt.addFx('death', { x: e.x, y: e.y, life: 12 }); rt.signal('pickup'); });
+    rt.setStack(o.lines);
+    sim = { o, world, p, rt, nums, tick: 0, rng: makeRng(3), n: 0 };
+    if (o.queen) world.spawn('queen', 90, -10);
+    for (let i = 0; i < o.bugs; i++) addBug(60 + sim.rng.next() * 50);
+  }
+
+  function addBug(dist) {
+    const { world, p, rng } = sim;
+    const a = rng.next() * Math.PI * 2;
+    const kind = sim.n++ % 4 === 3 ? 'beetle' : 'ant';
+    const elite = !!sim.o.elite && !world.list.some((e) => e.elite);
+    const e = world.spawn(kind, p.x + Math.cos(a) * dist * 1.4, p.y + Math.sin(a) * dist * 0.9, { elite, quiet: true });
+    if (e) { e.hp = e.maxHp = elite ? 600 : kind === 'ant' ? 24 : 60; e.armor = 0; }
+  }
+
+  function step() {
+    const { o, world, p, rt, nums } = sim;
+    sim.tick++;
+    p.moving = o.move;
+    if (o.move) { // 크게 원을 그리며 걷는다
+      const a = sim.tick / 70, vx = -Math.sin(a) * 0.55, vy = Math.cos(a) * 0.55;
+      p.x += vx; p.y += vy;
+      p.dir = DIRS[(Math.round(Math.atan2(vy, vx) / (Math.PI / 4)) + 8) % 8];
+    }
+    if (o.hurtEvery && sim.tick % o.hurtEvery === 30) { p.hitAt = sim.tick; if (rt.shield > 0) rt.absorb(1); }
+    if (sim.tick % 20 === 0 && world.list.length < o.bugs) addBug(130);
+    world.focus.x = p.x; world.focus.y = p.y;
+    world.update(DT, p);
+    rt.update(DT);
+    for (const n of nums) n.age++;
+    while (nums.length && nums[0].age > 30) nums.shift();
+    if (sim.tick >= LOOP) restart();
+  }
+
+  function draw() {
+    const { world, p, rt, nums, tick } = sim;
+    const cx = Math.round(p.x), cy = Math.round(p.y);
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.drawImage(floor, 200 + cx, 200 + cy, W, H, 0, 0, W, H);
+    g.setTransform(1, 0, 0, 1, W / 2 - cx, H / 2 - cy);
+    const view = { L: cx - W / 2 - 8, R: cx + W / 2 + 8, T: cy - H / 2 - 8, B: cy + H / 2 + 8 };
+    const over = [];
+    drawAttacks(rt, p, layer, { push: (...a) => over.push(a) }, view);
+    for (const e of world.list) {
+      const f = Math.floor((tick + e.phase) / 6) % 2;
+      const tint = e.flash > 0 ? '#ffffff' : null;
+      if (e.elite) blit(`elite-aura-${Math.floor(tick / 12) % 2}`, e.x, e.y);
+      blit(`${e.kind}-${e.dir}-${f}${e.elite ? '-e0' : ''}`, e.x, e.y, { tint });
+      if (e.elite) blit('crown', e.x, e.y - 22);
+    }
+    const [face, flip] = FACE[p.dir];
+    const hurt = tick - p.hitAt < 12;
+    blit('bot-shadow', p.x, p.y + 8);
+    const pose = p.moving ? 1 + (Math.floor(tick / 8) % 4) : 0;
+    blit(`bot-${face}-${pose}-halo`, p.x, p.y - 2, { flip });
+    blit(`bot-${face}-${pose}${hurt ? '-w' : ''}`, p.x, p.y - 2, { flip });
+    for (const a of over) layer.push(...a);
+    for (const n of nums) {
+      const text = String(n.n), x = Math.round(n.x - text.length * 3), y = Math.round(n.y - n.age * 0.4);
+      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) drawText(g, text, x + dx, y + dy, PAL.ink);
+      drawText(g, text, x, y, n.age < 8 ? PAL.yellow : PAL.white);
+    }
+    // 체력 막대
+    g.fillStyle = PAL.ink; g.fillRect(cx - 11, cy + 13, 22, 4);
+    g.fillStyle = PAL.green; g.fillRect(cx - 10, cy + 14, Math.round(20 * p.hp / p.maxHp), 2);
+  }
+
   const frame = (now) => {
-    scene(g, a, (now - t0) % LOOP);
+    acc = Math.min(0.1, acc + (now - last) / 1000);
+    last = now;
+    while (acc >= DT) { step(); acc -= DT; }
+    draw();
     raf = requestAnimationFrame(frame);
   };
+
   return {
     show(id, x, y, maxX, maxY) {
-      const b = BY_ID[id];
-      if (!b) return;
-      a = spec(b);
-      title.textContent = b.name;
-      cap.textContent = b.desc;
+      block = BY_ID[id];
+      if (!block) return;
+      // 그림은 처음 보여 줄 때 한 번만 만든다
+      sprite ||= bake([...robotSprites(), ...bugSprites(), ...attackSprites()]);
+      floor ||= paintZone(ZONES[0], makeRng(5).next).base;
+      title.textContent = block.name;
+      cap.textContent = block.desc;
       box.style.display = 'block';
-      box.style.left = `${Math.max(16, Math.min(maxX - 520, x + 40))}px`;
-      box.style.top = `${Math.max(16, Math.min(maxY - 440, y + 40))}px`;
-      t0 = performance.now();
+      box.style.left = `${Math.max(16, Math.min(maxX - 1080, x + 40))}px`;
+      box.style.top = `${Math.max(16, Math.min(maxY - 860, y + 40))}px`;
+      restart();
+      for (let i = 0; i < 30; i++) step();
+      draw();
+      last = performance.now(); acc = 0;
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(frame);
     },

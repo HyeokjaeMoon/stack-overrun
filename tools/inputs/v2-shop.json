@@ -1,0 +1,14 @@
+{ "camera": "start", "query": { "flow": "menu" }, "frames": 440, "every": 40, "keys": [],
+  "actions": [
+    { "f": 5, "click": "[data-flow=start]" },
+    { "f": 170, "call": ["god", true] },
+    { "f": 175, "call": ["giveBits", 500] },
+    { "f": 180, "call": ["openShop", "levelup"] },
+    { "f": 215, "call": ["shopAct", "pickCategory", 1] },
+    { "f": 255, "call": ["shopAct", "buy", 0] },
+    { "f": 262, "call": ["setStack", [["s01","a01","a02","a03"], ["s07","a28","a05"]]] },
+    { "f": 270, "call": ["shopAct", "openStack"] },
+    { "f": 330, "call": ["shopAct", "close"] },
+    { "f": 340, "call": ["flowJump", 1798] },
+    { "f": 380, "call": ["hitQueen"] }
+  ] }

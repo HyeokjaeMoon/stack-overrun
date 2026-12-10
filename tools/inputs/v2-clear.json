@@ -1,0 +1,8 @@
+{ "camera": "start", "query": { "flow": "menu" }, "frames": 640, "every": 40, "keys": [{ "f": 520, "key": "Digit1", "down": true }, { "f": 523, "key": "Digit1", "down": false }],
+  "actions": [
+    { "f": 5, "click": "[data-flow=start]" },
+    { "f": 170, "call": ["god", true] },
+    { "f": 175, "call": ["flowJump", 1798] },
+    { "f": 385, "call": ["hitQueen"] },
+    { "f": 560, "call": ["setOpt", "size-"] }
+  ] }

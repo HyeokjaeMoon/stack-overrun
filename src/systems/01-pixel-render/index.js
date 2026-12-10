@@ -65,15 +65,16 @@ export default {
     const blitMat = blitScene.children[0].material;
 
     const view = { scale: 2, x: 0, y: 0, w: W * 2, h: H * 2, bufW: 1, bufH: 1, dpr: 1 };
-    let zoom = 1; // 환경설정의 그래픽 크기(0.5~1): 화면에 그리는 크기만 줄인다
+    let maxW = 0; // 환경설정의 게임 화면 크기(가로 px, 640~1920). 0 = 창에 꽉 차게(메뉴)
     function resize() {
       const dpr = window.devicePixelRatio || 1;
       const bw = Math.max(1, Math.floor(innerWidth * dpr)), bh = Math.max(1, Math.floor(innerHeight * dpr));
       renderer.setPixelRatio(1);
       renderer.setSize(bw, bh, false);
-      const s = Math.max(1, Math.min(bw / W, bh / H) * zoom);
+      const fit = Math.min(bw / W, bh / H); // 창이 더 작으면 창에 맞춘다
+      const s = maxW ? Math.min(fit, maxW / W) : Math.max(1, fit);
       const w = Math.round(W * s), h = Math.round(H * s);
-      blitMat.uniforms.scale.value = s;
+      blitMat.uniforms.scale.value = Math.max(1, s);
       Object.assign(view, { scale: s, w, h, x: Math.floor((bw - w) / 2), y: Math.floor((bh - h) / 2), bufW: bw, bufH: bh, dpr });
     }
     addEventListener('resize', resize);
@@ -107,7 +108,7 @@ export default {
       },
       /* 게임 좌표 → 내부 화면 픽셀 */
       worldToScreen(x, y) { return { x: Math.round(x) - center.x + W / 2, y: Math.round(y) - center.y + H / 2 }; },
-      setZoom(z) { zoom = Math.max(0.3, Math.min(1, z)); resize(); this.markHud(); },
+      setMaxWidth(w) { maxW = w ? Math.max(640, Math.min(1920, w)) : 0; resize(); this.markHud(); },
       followTarget: null, // 플레이어 시스템이 {x, y} 를 넣으면 카메라가 따라간다
     };
 

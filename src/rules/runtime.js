@@ -6,6 +6,7 @@
  * 시간 단위 = 1/60초 틱. 난수는 받은 rng 만 쓴다. */
 import { BY_ID, RARITY } from '../blocks/table.js';
 import { compileLine, linePeriod, insertError, uniqueTaken, toLine, MAX_LINES } from './stack.js';
+import { statBonus } from './stats.js';
 import { EFFECTS, effectPower, canFire } from './effects.js';
 
 export const MAX_CHAIN = 3;
@@ -62,6 +63,8 @@ export function createRuntime({ rng, events, world, player, run }) {
       if (grown && old.line.ids.length !== ids.length) { state.hit = {}; state.cd = {}; }
       const line = compileLine(ids, up);
       for (const m of line.unused) events.log('block-unused', { line: i, block: m });
+      const had = old?.line.combos || [];
+      for (const c of line.combos) if (!had.includes(c)) events.log('combo', { line: i, id: c.id, name: c.name });
       return { line, state };
     });
     dropRemoved(new Set(out.flatMap((l) => l.ids)));
@@ -114,13 +117,13 @@ export function createRuntime({ rng, events, world, player, run }) {
   /* 적 하나에 피해. 모든 공격이 여기를 지난다. */
   rt.damage = (e, amount, a) => {
     if (e.dead) return 0;
-    let raw = amount;
+    let raw = amount * (1 + statBonus(run, 'dmg'));
     let crit = false;
     if (a.crit && rng.next() < a.crit.p) { raw *= a.crit.mult; crit = true; }
     if (a.bossMult && e.kind === 'queen') raw *= a.bossMult;
     const dealt = world.hit(e, raw, a.id, false, (d) => {
       events.log('hit', { block: a.id, line: a.line, depth: a.depth, id: e.id, kind: e.kind, raw: round1(raw), dealt: round1(d), armor: round1(e.armor), ...(a.via ? { via: a.via } : {}), ...(crit ? { crit: true } : {}) });
-    });
+    }, !a.noPush);
     rt.addFx('spark', { x: e.x, y: e.y, col: a.col, life: 5 });
     const l = rt.lines[a.line];
     if (l) l.state.hit[a.unit] = true;
@@ -165,7 +168,7 @@ export function createRuntime({ rng, events, world, player, run }) {
   };
 
   rt.heal = (amount) => {
-    const v = Math.min(amount, rt.healLeft);
+    const v = Math.min(amount * (1 + statBonus(run, 'regen') / 1.5), rt.healLeft);
     if (v <= 0) return;
     rt.healLeft -= v;
     player.heal(v);
@@ -195,7 +198,7 @@ export function createRuntime({ rng, events, world, player, run }) {
     for (let i = 0; i < rt.lines.length; i++) if (rt.lines[i].line.start.kind === kind) rt.trigger(i);
   };
 
-  const periodOf = (line) => linePeriod(line, { hpRatio: player.hp / player.maxHp, crowd: line.start.crowd_period ? rt.crowd() : 0 });
+  const periodOf = (line) => linePeriod(line, { hpRatio: player.hp / player.maxHp, crowd: line.start.crowd_period ? rt.crowd() : 0 }) * (1 - statBonus(run, 'haste'));
 
   const TESTS = {
     weakNear: () => { let ok = false; world.query(player.x, player.y, 80, (e) => { if (e.hp <= e.maxHp / 2) ok = true; }); return ok; },
@@ -252,6 +255,13 @@ export function createRuntime({ rng, events, world, player, run }) {
         cast(i, u, unit, depth, mult, chainAdd);
       });
     }
+    // 연계 특수 능력: 몇 번에 한 번 따로 발동한다
+    for (const c of line.combos) {
+      if (!c.act || state.exec % c.every) continue;
+      const { a } = buildAttack(i, 8, { act: c.act, mods: [], conds: [] }, depth, lineMult, 0);
+      c.tune?.(a);
+      if (canFire(rt, c.act, a)) { events.log('combo-fire', { line: i, id: c.id }); EFFECTS[c.act.fx](rt, c.act, a); }
+    }
     events.log('run', { line: i, n: state.exec });
     // 공명: 다른 줄이 실행되면 함께
     if (start.kind !== 'echo') {
@@ -265,7 +275,7 @@ export function createRuntime({ rng, events, world, player, run }) {
     const a = {
       id: act.id, col: act.col, line: i, unit: u, depth, nth: 0,
       scale: mult * RARITY[act.rar].dmg,      // 피해 배수
-      area: 1, dur: 1, speed: 1, pierce: act.pierce || 0, bounce: 0, chainAdd,
+      area: 1 + statBonus(run, 'area'), dur: 1, speed: 1, pierce: act.pierce || 0, bounce: 0, chainAdd,
       count: 1, back: false, extra: 0, maxAdd: 0, homing: !!act.homing,
       onKill: [], poison: 0, crit: null, aimStrong: false, bossMult: 0, lifesteal: act.lifesteal || 0,
     };
@@ -291,6 +301,8 @@ export function createRuntime({ rng, events, world, player, run }) {
       if (m.repeat) repeat = m.repeat;
       if (m.second) second = m.second;
     }
+    if (unit.conds.some((c) => c.aim_strong)) a.aimStrong = true; // '강적 우선' 조건
+    for (const c of rt.lines[i]?.line.combos || []) c.boost?.(a, act);
     return { a, repeat, second };
   }
 
@@ -325,7 +337,7 @@ export function createRuntime({ rng, events, world, player, run }) {
   /* ───── 한 틱 ───── */
   rt.update = (dt) => {
     rt.tick++;
-    if (rt.tick % 60 === 0) { rt.healLeft = HEAL_PER_SEC; rt.shieldLeft = SHIELD_PER_SEC; }
+    if (rt.tick % 60 === 0) { rt.healLeft = HEAL_PER_SEC * (1 + statBonus(run, 'regen') / 1.5); rt.shieldLeft = SHIELD_PER_SEC; }
 
     // 맞았을 때 시작하는 줄
     if (player.hitAt !== rt.hurtSeen) {
@@ -444,11 +456,15 @@ export function createRuntime({ rng, events, world, player, run }) {
         world.query(f.x, f.y, f.r, (e) => {
           if (e.kind === 'queen' || e.segs) return;
           const dx = f.x - e.x, dy = f.y - e.y, d = Math.hypot(dx, dy);
-          if (d > 6) { e.x += (dx / d) * 0.55; e.y += (dy / d) * 0.55; }
+          if (d > 6) { e.x += (dx / d) * 0.8; e.y += (dy / d) * 0.8; }
         });
       }
-      if (f.age % 15 === 1) rt.blast(f.x, f.y, f.r, f.dmg, f.a, { fx: false, slow: f.slow, slowTime: 0.4 });
+      if (f.age % 15 === 1) rt.blast(f.x, f.y, f.r, f.dmg, { ...f.a, noPush: true }, { fx: false, slow: f.slow, slowTime: 0.4 });
       if (f.age < f.life) rt.fields[n++] = f;
+      else if (f.a.nova) { // 특이점: 모아 놓은 적을 한 번에 터뜨린다
+        rt.blast(f.x, f.y, f.r * 1.3, f.dmg * 20, { ...f.a, via: 'x6' });
+        rt.addFx('boom', { x: f.x, y: f.y, r: f.r * 1.3, col: 'white', life: 18 });
+      }
     }
     rt.fields.length = n;
 
@@ -479,7 +495,7 @@ export function createRuntime({ rng, events, world, player, run }) {
           world.query(player.x + Math.cos(l.ang) * d, player.y - 3 + Math.sin(l.ang) * d, 4, (e) => {
             if ((l.next.get(e.id) || 0) > l.age) return;
             l.next.set(e.id, l.age + 15);
-            rt.damage(e, l.dmg, l.a);
+            rt.damage(e, l.dmg, { ...l.a, noPush: true });
           });
         }
       }
@@ -518,7 +534,7 @@ export function createRuntime({ rng, events, world, player, run }) {
         const e = rt.target(s.a, s.x, s.y);
         if (e && Math.hypot(e.x - s.x, e.y - s.y) < 170) {
           rt.addFx('tracer', { x: s.x, y: s.y - 5, tx: e.x, ty: e.y, col: s.a.col, life: 12 });
-          rt.damage(e, s.dmg, s.a);
+          rt.damage(e, s.dmg, { ...s.a, noPush: true });
         }
       }
       if (s.age < s.life) rt.summons[n++] = s;

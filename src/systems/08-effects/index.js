@@ -40,10 +40,12 @@ export default {
       }
     };
 
-    ctx.enemies.onHit((e, dealt) => {
-      if (e.elite || e.kind === 'centipede') { bars.set(e, { t: 130, prev: e.hp + dealt, at: tick }); if (dealt >= 1) { kick = SHAKE.length; ctx.hitStop = 2; kick = SHAKE.length + 1; } }
-      burst(e.x, e.y - 2, e.elite ? 8 : 6, 1.6, 9, ['white', 'yellow'], 'd4');
-      if (dealt >= 1 && nums.length < MAX_NUMS && ctx.settings?.nums !== false) nums.push({ x: e.x + ((e.id * 7) % 13) - 6, y: e.y - (e.elite ? e.r + 24 : 30), text: String(Math.round(dealt)), age: 0 });
+    ctx.enemies.onHit((e, dealt, source, at = e) => {
+      // 체력 막대는 보스(여왕 버그)에게만
+      if (e.kind === 'queen') bars.set(e, { t: 130, prev: e.hp + dealt, at: tick });
+      if ((e.elite || e.kind === 'centipede' || e.kind === 'queen') && dealt >= 1) { ctx.hitStop = 2; kick = SHAKE.length + 1; }
+      burst(at.x, at.y - 2, e.elite ? 8 : 6, 1.6, 9, ['white', 'yellow'], 'd4');
+      if (dealt >= 1 && nums.length < MAX_NUMS && ctx.settings?.nums !== false) nums.push({ x: at.x + ((e.id * 7) % 13) - 6, y: at.y - (e.elite ? e.r + 24 : 30), text: String(Math.round(dealt)), age: 0 });
     });
     ctx.enemies.onKill((e) => {
       const big = e.elite || e.kind === 'queen' || e.kind === 'centipede';
@@ -52,6 +54,8 @@ export default {
       parts.push({ x: e.x, y: e.y, vx: 0, vy: 0, age: 0, life: 9, col: 'orange', size: 'ring' });
       if (big) { kick = SHAKE.length + 1; events.log('kill-shake', { kind: e.kind }); }
     });
+    // 지네 마디가 떨어져 나갈 때의 작은 터짐
+    ctx.enemies.onSegment((e, at) => burst(at.x, at.y, 8, 1.4, 11, ['orange', 'yellow', 'white'], 'd4'));
     ctx.fxShake = { get x() { return kick > 0 && ctx.settings?.shake !== false ? SHAKE[Math.min(SHAKE.length, kick + 4) - 1 - 0] * 0 + SHAKE[SHAKE.length - Math.min(kick, SHAKE.length)] : 0; } };
 
     this.step = () => {
@@ -83,7 +87,7 @@ export default {
     });
 
     gfx.onHud((h) => {
-      // 큰 버그 체력 막대: 맞은 뒤 1.5초 동안 머리 위에 나온다(검은 틀, 붉은 칸, 줄어든 만큼 어두운 칸)
+      // 보스 체력 막대: 맞은 뒤 1.5초 동안 머리 위에 나온다(검은 틀, 붉은 칸, 줄어든 만큼 어두운 칸)
       for (const [e, b] of bars) {
         const s = gfx.worldToScreen(e.x, e.y - e.r - 16);
         const w = 40, x = Math.round(s.x - w / 2), y = s.y;

@@ -31,32 +31,30 @@
   },
   {
    "f": 280,
-   "click": "[data-cat=\"0\"]"
+   "click": "[data-tut=next]"
   },
   {
    "f": 320,
-   "click": "[data-offer=\"1\"]"
+   "click": "[data-cat=\"0\"]"
   },
   {
    "f": 360,
-   "call": [
-    "shopAct",
-    "close"
-   ]
+   "click": "[data-offer=\"1\"]"
   },
   {
    "f": 400,
    "call": [
     "shopAct",
-    "openStack"
+    "close"
    ]
   },
   {
    "f": 440,
-   "call": [
-    "shopAct",
-    "close"
-   ]
+   "click": "[data-cat=\"1\"]"
+  },
+  {
+   "f": 480,
+   "click": "[data-offer=\"0\"]"
   }
  ]
 }

@@ -14,10 +14,10 @@ export default {
   init(ctx) {
     const { gfx, events } = ctx;
     const atlas = gfx.buildAtlas(bugSprites(), 1024);
-    const shadows = gfx.layer(atlas, 400, { layer: 1, name: 'bug-shadows' });
-    const crawl = gfx.layer(atlas, 800, { layer: 2, name: 'bugs' });
-    const air = gfx.layer(atlas, 400, { layer: 2.4, name: 'bugs-air' });
-    const elite = gfx.layer(atlas, 120, { layer: 2.7, name: 'bugs-elite' });
+    const shadows = gfx.layer(atlas, 900, { layer: 1, name: 'bug-shadows' });
+    const crawl = gfx.layer(atlas, 2200, { layer: 2, name: 'bugs' });
+    const air = gfx.layer(atlas, 800, { layer: 2.4, name: 'bugs-air' });
+    const elite = gfx.layer(atlas, 300, { layer: 2.7, name: 'bugs-elite' });
     const fx = gfx.layer(atlas, 700, { layer: 4, name: 'bug-fx' });
 
     const world = createEnemyWorld({ rng: ctx.rng.fork('enemies'), events });
@@ -51,8 +51,8 @@ export default {
             if (!on(s.x, s.y)) continue;
             const part = s.tail ? 'pedeTail' : 'pedeSeg';
             // 마디마다 다리 박자를 어긋나게 해서 물결처럼 움직인다. 앞 마디가 위에 온다.
-            // 맞아 번쩍이는 것은 머리만(몸 전체가 하얗게 뭉개지지 않게)
-            layer.push(`${part}-${s.dir}-${(f + i) % 2}${suffix}`, s.x, s.y, { z: (e.segs.length - i) * 0.05 });
+            // 맞은 마디만 번쩍인다
+            layer.push(`${part}-${s.dir}-${(f + i) % 2}${suffix}`, s.x, s.y, { z: (e.segs.length - i) * 0.05, tint: s.flash > 0 ? FLASH : null });
             if (e.elite) layer.push(`${part}-${s.dir}-${(f + i) % 2}-b${blink}`, s.x, s.y, { z: -1.5 });
           }
           if (on(e.x, e.y)) {

@@ -1,10 +1,10 @@
 /* 2번 시스템: 회로판 경기장(3구역 바닥).
- * 바닥은 끝이 없고, 판의 시간에 따라 구역이 바뀐다(0~5분 메모리, 5~10분 CPU 코어, 10분~ 손상된 섹터).
+ * 바닥은 끝이 없고, 판의 시간에 따라 구역이 바뀐다(0~10분 메모리, 10~20분 CPU 코어, 20분~ 손상된 섹터).
  * 구역이 바뀔 때는 화면 가운데에서 16px 블록 단위로 새 바닥이 번져 나온다.
  * 고정 카메라 memory / core / sector 는 해당 구역을 바로 보여 준다. */
 import { ZONES, TILE, paintZone } from './tiles.js';
 
-export const ZONE_SECONDS = 300;
+export const ZONE_SECONDS = 600;
 const WIPE_TICKS = 90;
 
 export default {

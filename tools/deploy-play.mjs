@@ -14,6 +14,8 @@ try {
   run(`git clone --depth 1 ${REPO} .`, dir);
   for (const f of ['src']) rmSync(path.join(dir, f), { recursive: true, force: true });
   for (const f of ['index.html', 'src', 'game.config.json']) if (existsSync(path.join(src, f))) cpSync(path.join(src, f), path.join(dir, f), { recursive: true });
+  // 언어 주소: GitHub Pages 는 en.html 을 /en 으로 연다
+  for (const lang of ['ko', 'en', 'ja']) cpSync(path.join(src, 'index.html'), path.join(dir, `${lang}.html`));
   writeFileSync(path.join(dir, '.nojekyll'), '');
   const sha = run('git rev-parse --short HEAD', src);
   run('git add -A', dir);

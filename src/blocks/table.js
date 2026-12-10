@@ -1,4 +1,4 @@
-/* 블록 92개의 데이터 표. 이름·등급·설명·숫자의 기준은 docs/블록표.md 이며 바꿀 때는 둘을 함께 고친다.
+/* 블록 93개의 데이터 표. 이름·등급·설명·숫자의 기준은 docs/블록표.md 이며 바꿀 때는 둘을 함께 고친다.
  * 블록을 늘리려면: 여기 한 줄 + (새로운 동작 방식이면) src/rules/effects.js 에 함수 하나.
  * 상점·실행기·화면은 이 표를 읽기만 한다.
  * cat: start 시작 / action 동작 / mod 바꾸기 / cond 조건.  rar: N R E L.  col: 공격 색(5계열). */
@@ -109,6 +109,7 @@ export const BLOCKS = [
   { id: 'c14', name: '연쇄 감지', cat: 'cond', rar: 'E', desc: '이번 실행에 연쇄가 일어났으면 참, 참이면 아래 동작 피해 3배·연쇄 +1', test: 'chained', bonus: 3, chain_add: 1 },
   { id: 'c15', name: '전력 집중', cat: 'cond', rar: 'E', desc: '항상 참, 아래 동작 피해 +80%, 대신 이 줄 다른 동작 피해 -20%', test: 'always', bonus: 1.8, others: 0.8 },
   { id: 'c16', name: '균형 검사기', cat: 'cond', rar: 'L', desc: '이 줄에 3가지 이상 등급이 섞여 있으면 참, 참이면 아래 동작 피해 2.5배·이 줄 주기 -20%', test: 'balance', bonus: 2.5, cycle_mult: 0.8, need_kinds: 3 },
+  { id: 'c17', name: '강적 우선', cat: 'cond', rar: 'R', desc: '항상 참, 아래 동작이 가장 가까운 적 대신 체력이 가장 많은 적을 노림', test: 'always', bonus: 1, aim_strong: true },
 ];
 
 export const BY_ID = Object.fromEntries(BLOCKS.map((b) => [b.id, b]));

@@ -5,6 +5,8 @@
 import { BLOCKS, BY_ID, RARITY, CATS } from '../../blocks/table.js';
 import { QUEEN_AT } from '../../rules/enemies.js';
 import { readCollection, writeCollection } from '../../rules/collection.js';
+import { CODEX, codexKind, readCodex, writeCodex } from '../../rules/codex.js';
+import { codexCells } from './codex-view.js';
 import { LANGS, LANG, setLang, startI18n } from '../../i18n/index.js';
 import { createTutorial } from './tutorial.js';
 import { loadFont } from '../../fonts/font.js';
@@ -57,6 +59,16 @@ const CSS = `
 #flow .cell b { display: block; font-size: 27px; line-height: 33px; }
 #flow .tip { color: #8a93a2; font-size: 30px; line-height: 36px; }
 #flow .new { color: #62e08a; }
+#flow .btn.tab { min-width: 480px; font-size: 42px; line-height: 54px; }
+#flow .bugs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; width: 100%; }
+#flow .bug { height: 396px; border: 4px solid #3c8a5c; background: #16241c; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 16px; text-align: center; }
+#flow .bug .pic { height: 192px; display: flex; align-items: center; justify-content: center; }
+#flow .bug img { image-rendering: pixelated; }
+#flow .bug b { color: #fff2b0; font-size: 42px; line-height: 51px; }
+#flow .bug span { font-size: 30px; line-height: 36px; }
+#flow .bug small { color: #62e08a; font-size: 30px; line-height: 36px; }
+#flow .bug.nope { border-color: #2c3640; background: #10181d; }
+#flow .bug.nope b, #flow .bug.nope span { color: #5a6270; }
 #flow .tut { position: absolute; left: 50%; top: 96px; transform: translateX(-50%); max-width: 2600px; padding: 20px 48px; background: rgba(5, 12, 9, .9); border: 4px solid #62e08a; font: 700 54px/72px MonaS12, sans-serif; text-align: center; pointer-events: none; display: none; white-space: pre-line; }
 #flow .tut.on { display: block; }
 #flow .tut.sim { font-size: 42px; line-height: 54px; top: 72px; padding: 8px 40px; }
@@ -94,6 +106,9 @@ export default {
     };
     let collection = readCollection();
     const boughtNow = new Set();   // 이번 판에 처음 산 블록
+    const codex = readCodex();     // 잡아 본 버그: 종류 → 잡은 수
+    let codexDirty = false, codexSavedAt = 0, tab = 'blocks';
+    const saveCodex = () => { if (codexDirty) { writeCodex(codex); codexDirty = false; } };
     let kills = 0, playTicks = 0, bootT = 0, endT = -1, endKind = '', recKeys = [], recOps = [], prevKeys = {};
     let replay = null;
     let tut = null;
@@ -135,12 +150,13 @@ export default {
         <div class="tip">WASD 이동 · 공격은 자동 · Tab 조립판 · Esc 일시정지 · M 소리 끄기</div></div>`;
     };
     const buildCollection = () => {
-      const cells = BLOCKS.map((b) => {
+      const head = `<h2>컬렉션</h2><div class="row"><div class="btn tab${tab === 'blocks' ? ' on' : ''}" data-flow="tab-blocks">블록 ${collection.size} / ${BLOCKS.length}</div><div class="btn tab${tab === 'bugs' ? ' on' : ''}" data-flow="tab-bugs">버그 ${codex.size} / ${CODEX.length}</div></div>`;
+      const body = tab === 'bugs' ? `<div class="bugs">${codexCells(codex)}</div>` : `<div class="grid">${BLOCKS.map((b) => {
         const have = collection.has(b.id), c = CAT_COL[b.cat];
         if (!have) return `<div class="cell nope" style="border-color:${c}55;color:${c}99">???</div>`;
         return `<div class="cell have" style="border-color:${RAR_COL[b.rar]}"><b style="color:${c}">${b.name}</b>${RARITY[b.rar].name} · ${b.desc}</div>`;
-      }).join('');
-      coll.innerHTML = `<div class="panel wide"><h2>컬렉션 ${collection.size} / ${BLOCKS.length}</h2><div class="grid">${cells}</div>
+      }).join('')}</div>`;
+      coll.innerHTML = `<div class="panel wide">${head}${body}
         <div class="row"><div class="btn" data-flow="back">돌아가기 <small>(Esc)</small></div></div></div>`;
     };
     const buildPause = () => {
@@ -178,7 +194,16 @@ export default {
     buildMenu(); buildCollection(); buildPause(); buildSettings();
 
     // ── 이벤트 관찰: 처치 수, 산 블록 기록 ──
-    ctx.enemies.onKill(() => { if (flow.state === 'play') kills++; });
+    ctx.enemies.onKill((e) => {
+      if (flow.state !== 'play') return;
+      kills++;
+      if (tut?.on || sim.on) return; // 연습 화면에서 잡은 것은 도감에 넣지 않는다
+      const kind = codexKind(e.kind), first = !codex.has(kind);
+      codex.set(kind, (codex.get(kind) || 0) + 1);
+      codexDirty = true;
+      if (first) saveCodex(); // 처음 잡은 종류는 바로, 잡은 수는 몇 초마다 저장한다
+    });
+    addEventListener('pagehide', saveCodex);
     const origLog = events.log.bind(events);
     events.log = (type, data) => {
       const r = origLog(type, data);
@@ -191,6 +216,7 @@ export default {
     const endRun = (win) => {
       if (flow.state === 'result') return;
       flash.style.opacity = '0';
+      saveCodex();
       buildResult(win);
       origLog('run-end', { win, score: flow.score, survive: Math.floor(ctx.enemies.t), kills, stack: ctx.stack.stackLines().map((l) => l.ids.join('>')), fresh: [...boughtNow] });
       setState('result');
@@ -233,6 +259,7 @@ export default {
       else if (k === 'tutorial') startTutorial();
       else if (k === 'sim') startSim();
       else if (k === 'collection') { buildCollection(); setState('collection'); }
+      else if (k === 'tab-blocks' || k === 'tab-bugs') { tab = k.slice(4); buildCollection(); }
       else if (k === 'back') { buildMenu(); setState('menu'); }
       else if (k === 'resume') setState('play');
       else if (k === 'home') go(`${base()}flow=menu`);
@@ -277,6 +304,7 @@ export default {
         }
       }
       playTicks++;
+      if (codexDirty && playTicks - codexSavedAt >= 180) { codexSavedAt = playTicks; saveCodex(); }
     };
     this.apply = (name, args) => ctx.shopActions?.[name]?.(...args);
     ctx.flowRecord = (name, args) => { if (!replay && flow.state === 'play' && REC_ACTIONS.has(name)) recOps.push({ c: playTicks, name, args: JSON.parse(JSON.stringify(args)) }); };
@@ -301,6 +329,7 @@ export default {
       probe: () => ({ t: +ctx.enemies.t.toFixed(3), kills, px: +player.x.toFixed(3), py: +player.y.toFixed(3), bits: Math.floor(run.bits), level: run.level, bugs: ctx.enemies.list.length, hp: player.hp }),
       flowReplay: (rec) => { replay = rec; if (flow.state !== 'play') startPlay(); },
       collection: () => [...collection],
+      codex: () => Object.fromEntries(codex),
     });
 
     this.setOpt = (k) => {

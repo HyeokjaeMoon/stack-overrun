@@ -31,20 +31,6 @@ export const CONFIG = {
   },
   "cameras": [
     {
-      "name": "newbugs",
-      "pos": [
-        -560,
-        120,
-        240.01
-      ],
-      "look": [
-        -560,
-        0,
-        240
-      ],
-      "fov": 30
-    },
-    {
       "name": "start",
       "pos": [
         0,
@@ -111,6 +97,20 @@ export const CONFIG = {
         0,
         0,
         620
+      ],
+      "fov": 30
+    },
+    {
+      "name": "newbugs",
+      "pos": [
+        -560,
+        120,
+        240.01
+      ],
+      "look": [
+        -560,
+        0,
+        240
       ],
       "fov": 30
     }

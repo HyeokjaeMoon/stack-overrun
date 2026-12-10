@@ -1,5 +1,26 @@
 /* [한국어, English, 日本語]. {0} {1} … 은 값이 들어가는 자리(값도 다시 번역한다). 블록 글은 blocks.js */
 export const STRINGS = [
+  // ── 버그 도감 ──
+  ['블록 {0} / {1}', 'Blocks {0} / {1}', 'ブロック {0} / {1}'],
+  ['버그 {0} / {1}', 'Bugs {0} / {1}', 'バグ {0} / {1}'],
+  ['처치 {0}', 'Killed {0}', '撃破 {0}'],
+  ['아직 잡지 못했습니다', 'Not killed yet', 'まだ倒していません'],
+  ['약하지만 줄지어 몰려옵니다', 'Weak, but comes in long lines', '弱いが列をなして押し寄せる'],
+  ['날아서 지그재그로 옵니다. 장판과 지뢰를 피합니다', 'Flies in zigzags and avoids zones and mines', '飛んでジグザグに来る。床と地雷を避ける'],
+  ['장갑이 두꺼워 약한 공격은 잘 안 들어갑니다', 'Thick armor shrugs off weak hits', '装甲が厚く弱い攻撃は通りにくい'],
+  ['거리를 두고 맴돌다 침을 쏩니다', 'Circles at range and shoots stingers', '距離を取って回り、針を撃つ'],
+  ['마디마다 체력이 있고 하나씩 부서집니다', 'Each segment has HP and breaks off one by one', '節ごとに体力があり一つずつ壊れる'],
+  ['가까이 오면 웅크렸다가 뛰어듭니다', 'Crouches nearby, then leaps', '近づくと身をかがめて飛びかかる'],
+  ['빨간 점선을 보여 준 뒤 그쪽으로 돌진합니다', 'Shows a red dotted line, then charges along it', '赤い点線を見せてからその方へ突進'],
+  ['가까이 오면 터집니다. 터지기 전에 잡으세요', 'Explodes up close. Kill it before it does', '近づくと爆発。爆発する前に倒そう'],
+  ['몸을 말면 빠르게 굴러오고 더 단단해집니다', 'Curls up to roll fast and gets tougher', '丸まると速く転がり、固くなる'],
+  ['30분에 나타나는 거대 버그. 알을 낳습니다', 'The giant bug at minute 30. It lays eggs', '30分に現れる巨大バグ。卵を産む'],
+  ['떼개미', 'Swarm Ant', '群れアリ'],
+  ['딱정 버그', 'Beetle Bug', '甲虫バグ'],
+  ['왕지네', 'Giant Centipede', '大ムカデ'],
+  ['날파리 떼', 'Gnat Swarm', '羽虫の群れ'],
+  ['독침 말벌', 'Stinger Wasp', '毒針スズメバチ'],
+  ['여왕 버그', 'Queen Bug', '女王バグ'],
   // ── 새 버그 ──
   ['새 버그 등장', 'New bug', '新しいバグ出現'],
   ['톡톡 벼룩', 'Hop Flea', 'ぴょんノミ'],

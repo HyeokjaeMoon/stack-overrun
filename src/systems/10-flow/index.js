@@ -63,7 +63,8 @@ const CSS = `
 #flow .cell b { display: block; font-size: 27px; line-height: 33px; }
 #flow .tip { color: #8a93a2; font-size: 30px; line-height: 36px; }
 #flow .new { color: #62e08a; }
-#flow .home .btn.corner { position: absolute; right: 56px; top: 56px; min-width: 0; min-height: 0; height: auto; padding: 12px 48px; font-size: 42px; line-height: 60px; }
+#flow .home .corners { position: absolute; right: 56px; top: 56px; display: flex; gap: 48px; }
+#flow .home .btn.corner { min-width: 0; min-height: 0; height: auto; padding: 12px 48px; font-size: 42px; line-height: 60px; }
 #flow .home .btn.corner::before, #flow .home .btn.corner::after { display: none; }
 #flow .credits { display: grid; grid-template-columns: auto auto; gap: 24px 72px; text-align: left; font-size: 42px; line-height: 60px; }
 #flow .credits span { color: #8a93a2; }
@@ -92,7 +93,9 @@ const CSS = `
 #flow .home .head { display: flex; flex-direction: column; align-items: center; gap: 28px; }
 #flow .home h1 { font-size: 216px; line-height: 240px; letter-spacing: 12px; text-shadow: 12px 12px 0 #000, 0 0 60px rgba(98, 224, 138, .55); }
 #flow .home .sub { font-size: 60px; line-height: 72px; color: #c8ffd8; text-shadow: 4px 4px 0 #000; }
-#flow .home .menu-grid { display: grid; grid-template-columns: repeat(3, 900px); gap: 32px; }
+#flow .home .menu-grid { display: grid; grid-template-columns: repeat(4, 667px); gap: 32px; }
+#flow .home .btn.start { grid-column: 1 / -1; justify-self: center; width: 1500px; padding-top: 40px; padding-bottom: 40px; font-size: 120px; line-height: 144px; border-color: #e8c04a; background: #1c3a2a; }
+#flow .home .btn.start small { font-size: 42px; line-height: 54px; }
 #flow .home .btn { min-width: 0; height: 196px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0; font-size: 66px; line-height: 84px; background: rgba(4, 18, 11, .86); }
 #flow .home .btn small { font-size: 39px; line-height: 48px; }
 #flow .home .btn:hover { background: #1c3a2a; }
@@ -236,13 +239,12 @@ export default {
       const best = top ? ` · <span>최고 점수</span> <span>${top.score.toLocaleString('en-US')}</span>` : '';
       menu.innerHTML = `<div class="head"><h1>STACK OVERRUN</h1><div class="sub">낡은 컴퓨터 속, 버그 소탕 대작전</div></div>
         <div class="menu-grid">
-        <div class="btn" data-flow="start">시작 <small><span>(Enter)</span>${best}</small></div>
+        <div class="btn start" data-flow="start">시작 <small><span>(Enter)</span>${best}</small></div>
         <div class="btn" data-flow="sim">시뮬레이션 <small>모든 블록으로 덱 짜 보기</small></div>
         <div class="btn" data-flow="tutorial">튜토리얼 <small>해 보면서 배우기</small></div>
         <div class="btn" data-flow="collection">컬렉션 <small>${collection.size} / ${BLOCKS.length}</small></div>
-        <div class="btn" data-flow="settings">환경설정</div>
         <div class="btn off" data-flow="board">리더보드 <small>준비 중</small></div></div>
-        <div class="btn corner" data-flow="credits">크레딧</div>`;
+        <div class="corners"><div class="btn corner" data-flow="settings">환경설정</div><div class="btn corner" data-flow="credits">크레딧</div></div>`;
     };
     const buildCollection = () => {
       const head = `<h2>컬렉션</h2><div class="row"><div class="btn tab${tab === 'blocks' ? ' on' : ''}" data-flow="tab-blocks">블록 ${collection.size} / ${BLOCKS.length}</div><div class="btn tab${tab === 'bugs' ? ' on' : ''}" data-flow="tab-bugs">버그 ${codex.size} / ${CODEX.length}</div></div>`;

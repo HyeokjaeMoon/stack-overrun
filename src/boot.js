@@ -13,11 +13,11 @@
   let lang = location.pathname.match(/\/(ko|en|ja)\/?$/)?.[1];
   if (!lang) { try { lang = localStorage.getItem('stack-overrun.lang'); } catch { /* 저장소를 못 쓰면 한국어 */ } }
   const TEXT = {
-    ko: ['메모리 검사 중', '벌레 스캔: 이상 발견', '스택 실행기 적재 중', '패치 도구 준비 중', '패치 준비 완료', '아무 키나 눌러 건너뛰기'],
+    ko: ['메모리 검사 중', '버그 스캔: 이상 발견', '스택 실행기 적재 중', '패치 도구 준비 중', '패치 준비 완료', '아무 키나 눌러 건너뛰기'],
     en: ['Checking memory', 'Bug scan: anomaly found', 'Loading stack runner', 'Preparing patch tools', 'Patch ready', 'Press any key to skip'],
     ja: ['メモリ検査中', 'バグスキャン: 異常を検出', 'スタック実行器を読込中', 'パッチツール準備中', 'パッチ準備完了', 'キーを押してスキップ'],
   }[lang] || null;
-  const T = TEXT || ['메모리 검사 중', '벌레 스캔: 이상 발견', '스택 실행기 적재 중', '패치 도구 준비 중', '패치 준비 완료', '아무 키나 눌러 건너뛰기'];
+  const T = TEXT || ['메모리 검사 중', '버그 스캔: 이상 발견', '스택 실행기 적재 중', '패치 도구 준비 중', '패치 준비 완료', '아무 키나 눌러 건너뛰기'];
 
   const W = 480, H = 270, MIN_MS = ['autostart', 'flow', 'sim', 'tutorial'].some((k) => params.has(k)) ? 700 : 2600; // 게임 안에서 다시 읽을 때는 짧게
   root.innerHTML = '';

@@ -29,19 +29,19 @@ const PLAYER_MASS = 12;            // 걷는 로봇이 버그보다 얼마나 �
  * 버그는 모두 충돌 원을 가진다. 기는 것끼리, 날것끼리, 그리고 로봇과는 겹치지 않는다. 날것은 기는 것 위로 지나간다.
  * 몸이 닿으면 touch 만큼 피해(다시 맞기까지의 쿨타임은 플레이어 쪽에서 0.5초). */
 export const KINDS = {
-  ant:       { name: '떼개미',   hp: 0.45, armor: [0, 0],   speed: 27, r: 8,  touch: 4,  bits: 1, xp: 1, fly: false },
-  beetle:    { name: '딱정 버그', hp: 1.5,  armor: [2, 0.5], speed: 18, r: 10.5, touch: 7,  bits: 1, xp: 2, fly: false },
-  centipede: { name: '왕지네',   hp: 22,   armor: [5, 0.7], speed: 21, r: 6.5, touch: 16, bits: 5, xp: 12, fly: false },
-  fly:       { name: '날파리 떼', hp: 0.7,  armor: [0, 0],   speed: 40, r: 7,  touch: 4,  bits: 1, xp: 1, fly: true },
-  wasp:      { name: '독침 말벌', hp: 1,    armor: [1, 0.3], speed: 30, r: 10, touch: 5,  bits: 2, xp: 3, fly: true },
+  ant:       { name: '무한 루프',   hp: 0.45, armor: [0, 0],   speed: 27, r: 8,  touch: 4,  bits: 1, xp: 1, fly: false },
+  beetle:    { name: '하드코딩', hp: 1.5,  armor: [2, 0.5], speed: 18, r: 10.5, touch: 7,  bits: 1, xp: 2, fly: false },
+  centipede: { name: '스파게티 코드',   hp: 22,   armor: [5, 0.7], speed: 21, r: 6.5, touch: 16, bits: 5, xp: 12, fly: false },
+  fly:       { name: '하이젠버그', hp: 0.7,  armor: [0, 0],   speed: 40, r: 7,  touch: 4,  bits: 1, xp: 1, fly: true },
+  wasp:      { name: 'SQL 인젝션', hp: 1,    armor: [1, 0.3], speed: 30, r: 10, touch: 5,  bits: 2, xp: 3, fly: true },
   /* 아래는 새로 더한 버그들 */
-  flea:      { name: '톡톡 벼룩',   hp: 0.45, armor: [0, 0],   speed: 25, r: 7,  touch: 3,  bits: 1, xp: 1, fly: false },
-  mite:      { name: '분열 진드기', hp: 0.6,  armor: [0, 0],   speed: 21, r: 10.5, touch: 6,  bits: 1, xp: 2, fly: false },
-  mitelet:   { name: '새끼 진드기', hp: 0.1,  armor: [0, 0],   speed: 36, r: 6,  touch: 2,  bits: 0, xp: 1, fly: false },
-  mantis:    { name: '돌진 사마귀', hp: 1.0,  armor: [0, 0.2], speed: 22, r: 10, touch: 5, bits: 2, xp: 4, fly: false },
-  bomber:    { name: '폭탄 반딧불', hp: 0.8,  armor: [0, 0],   speed: 36, r: 8,  touch: 3,  bits: 2, xp: 3, fly: true },
-  roller:    { name: '갑옷 공벌레', hp: 1.3,  armor: [1, 0.35], speed: 16, r: 10, touch: 7,  bits: 2, xp: 4, fly: false },
-  queen:     { name: '여왕 버그', hp: 0,    armor: [4, 0],   speed: 9,  r: 22, touch: 20, bits: 50, xp: 0, fly: false },
+  flea:      { name: '오프바이원',   hp: 0.45, armor: [0, 0],   speed: 25, r: 7,  touch: 3,  bits: 1, xp: 1, fly: false },
+  mite:      { name: '포크 폭탄', hp: 0.6,  armor: [0, 0],   speed: 21, r: 10.5, touch: 6,  bits: 1, xp: 2, fly: false },
+  mitelet:   { name: '자식 프로세스', hp: 0.1,  armor: [0, 0],   speed: 36, r: 6,  touch: 2,  bits: 0, xp: 1, fly: false },
+  mantis:    { name: '널 포인터', hp: 1.0,  armor: [0, 0.2], speed: 22, r: 10, touch: 5, bits: 2, xp: 4, fly: false },
+  bomber:    { name: '커널 패닉', hp: 0.8,  armor: [0, 0],   speed: 36, r: 8,  touch: 3,  bits: 2, xp: 3, fly: true },
+  roller:    { name: '데드락', hp: 1.3,  armor: [1, 0.35], speed: 16, r: 10, touch: 7,  bits: 2, xp: 4, fly: false },
+  queen:     { name: '메모리 누수', hp: 0,    armor: [4, 0],   speed: 9,  r: 22, touch: 20, bits: 50, xp: 0, fly: false },
 };
 
 /* 자연 등장은 한 번에 3종까지. 처음 3분은 1분마다 한 종씩 늘고(OPENING),
@@ -112,6 +112,7 @@ export function createEnemyWorld({ rng, events }) {
     t: 0,                // 판 시간(초)
     endless: false,      // 보스를 잡고 계속하는 중
     spawning: true,      // 자연 등장 켜기
+    only: null,          // 이 종류만 나온다(시뮬레이션: 도감에 있는 버그)
     queen: null,
     focus: { x: 0, y: 0 },   // 플레이어 위치(왕지네가 몸을 뻗는 방향 계산)
     hazards: [],             // 장판·지뢰 자리(날파리가 피해 간다). 실행기가 매 틱 채운다.
@@ -121,7 +122,7 @@ export function createEnemyWorld({ rng, events }) {
       world.hazards.length = 0;
       list.length = 0; stings.length = 0; pops.length = 0; grid.clear(); occupied.clear();
       births.length = 0; world.blasts.length = 0; world.seen.clear();
-      Object.assign(world, { kinds: [], minute: -1, wave: makeWave(['flea'], 0) });
+      Object.assign(world, { kinds: [], minute: -1, wave: makeWave(['flea'], 0), only: null });
       Object.assign(world, { t: 0, queen: null, acc: 0, giantT: 0, nextElite: ELITE_EVERY, nextSwarm: SWARM_FROM, queenSpawned: false, endless: false });
     },
 
@@ -638,19 +639,31 @@ export function createEnemyWorld({ rng, events }) {
 
   /* 판이 시작할 때: 화면이 넓어 가장자리에서 오면 한참 걸리므로, 첫 무리 몇 개는 중간 거리에서 걸어 들어온다 */
   function openingGroups(p) {
+    const first = world.only ? smallOnly()[0] : 'flea';
     for (let g = 0; g < 6; g++) {
       const a = (g / 6) * Math.PI * 2 + rng.range(-0.4, 0.4);
       const ux = Math.cos(a), uy = Math.sin(a);
-      for (let i = 0; i < 4; i++) world.spawn('flea', p.x + ux * (210 + i * 11), p.y + uy * (170 + i * 11));
+      for (let i = 0; i < 4; i++) world.spawn(first, p.x + ux * (210 + i * 11), p.y + uy * (170 + i * 11));
     }
   }
+
+  /* only 가 있을 때 쓸 수 있는 작은 버그. 하나도 없으면(처음 온 사람) 맨 처음 만나는 버그 */
+  const smallOnly = () => { const a = world.only.filter((k) => WEIGHT[k]); return a.length ? a : ['flea']; };
+  /* only 안에서 무작위 3종까지(처음 3분은 1종씩 늘린다) */
+  const pickOnly = (minute) => {
+    const pool = world.only.includes('centipede') ? [...smallOnly(), 'centipede'] : [...smallOnly()];
+    const small = smallOnly(), out = [small[Math.floor(rng.next() * small.length)]];
+    pool.splice(pool.indexOf(out[0]), 1);
+    while (out.length < Math.min(3, minute + 1) && pool.length) out.push(pool.splice(Math.floor(rng.next() * pool.length), 1)[0]);
+    return out;
+  };
 
   function spawnTick(dt, p) {
     if (world.t <= dt) openingGroups(p);
     // 1분마다 3종 구성이 바뀐다. 새로 들어온 종류의 첫 무리는 가까이로 들어와 바로 보이게 한다
     while (world.minute < Math.floor(world.t / 60)) {
       const minute = ++world.minute, before = world.kinds;
-      world.kinds = nextKinds(before, minute, rng);
+      world.kinds = world.only ? pickOnly(minute) : nextKinds(before, minute, rng);
       world.wave = makeWave(world.kinds, minute);
       if (world.t - minute * 60 > 2) continue; // 시간을 건너뛴 장면에서는 알리지 않는다
       for (const kind of world.kinds.filter((k) => !before.includes(k))) {
@@ -707,7 +720,7 @@ export function createEnemyWorld({ rng, events }) {
       const kinds = Object.keys(wave.mix).filter((k) => wave.mix[k] > 0);
       world.spawn(kinds[Math.floor(rng.next() * kinds.length)], q.x, q.y, { elite: true });
     }
-    if (world.t >= QUEEN_AT && !world.queenSpawned) {
+    if (world.t >= QUEEN_AT && !world.queenSpawned && (!world.only || world.only.includes('queen'))) {
       world.queenSpawned = true;
       world.spawn('queen', p.x, p.y - 190);
     }

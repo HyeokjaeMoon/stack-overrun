@@ -17,8 +17,6 @@ export const REROLL_PRICE = 15;
 export const PRICE_GROWTH = 1.14;
 /* 30분 판: 열 번째 구매부터는 값이 천천히 오른다 */
 export const priceGrowth = (bought) => PRICE_GROWTH ** Math.min(bought, 10) * 1.07 ** Math.max(0, bought - 10);
-export const STAT_PRICE = 24;
-export const statPriceOf = (bought) => (bought === 0 ? 0 : Math.round(STAT_PRICE * priceGrowth(bought)));
 const CAT_IDS = ['start', 'action', 'mod', 'cond'];
 const RARS = ['N', 'R', 'E', 'L'];
 
@@ -40,7 +38,7 @@ export const priceOf = (id, bought) => {
 export function createShop({ rng, events, run, getTime = () => 0, onStack = () => {}, onStat = () => {} }) {
   const shop = {
     nodes: [],          // 가진 블록 모두: { key, id, paid, from(선을 보낸 블록 key|null), x, y, tray }
-    bought: 0,          // 산 횟수(블록+스탯). 값이 여기에 따라 오른다
+    bought: 0,          // 산 블록 수. 블록 값이 여기에 따라 오른다(스탯은 무료라 세지 않는다)
     phase: null,        // null | 'category' | 'offer' | 'place' | 'stack'
     cats: [],
     cat: null,
@@ -179,7 +177,7 @@ export function createShop({ rng, events, run, getTime = () => 0, onStack = () =
     const pool = STATS.filter((s) => statLevel(run, s.id) < s.max).map((s) => s.id);
     const picked = [];
     while (picked.length < 3 && pool.length) picked.push(pool.splice(Math.floor(rng.next() * pool.length), 1)[0]);
-    shop.offers = (shop.script?.stats || picked).map((stat) => ({ stat, price: statPriceOf(shop.bought) }));
+    shop.offers = (shop.script?.stats || picked).map((stat) => ({ stat, price: 0 })); // 스탯 강화는 비트가 들지 않는다
   };
   const rollAll = () => (shop.cat === 'stat' ? rollStats() : rollOffers());
 
@@ -216,7 +214,6 @@ export function createShop({ rng, events, run, getTime = () => 0, onStack = () =
       run.stats = run.stats || {};
       run.stats[o.stat] = statLevel(run, o.stat) + 1;
       if (o.stat === 'memory') setMemoryBonus(run.stats.memory);
-      shop.bought++;
       onStat(o.stat, run.stats[o.stat]);
       events.log('buy-stat', { stat: o.stat, name: STAT_BY_ID[o.stat].name, level: run.stats[o.stat], price: o.price, bits: Math.floor(run.bits) });
       if (shop.script) shop.script.lock = false;

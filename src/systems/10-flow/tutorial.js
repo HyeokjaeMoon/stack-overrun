@@ -159,11 +159,11 @@ export function createTutorial({ ctx, root, log, exit, getKills }) {
         const moved = Math.hypot(player.x - tut.x0, player.y - tut.y0) > 70;
         const k = Math.min(5, getKills() - tut.k0);
         if (!moved && !tut.sub) say('WASD 로 움직여 보세요', '화살표 키도 됩니다. 공격은 자동입니다');
-        else { tut.sub = 1; say(`벌레를 5마리 잡으세요 (${k}/5)`, '공격은 자동으로 나갑니다. 도망 다니며 지켜보세요'); if (k >= 5) chapter(2); }
+        else { tut.sub = 1; say(`버그를 5마리 잡으세요 (${k}/5)`, '공격은 자동으로 나갑니다. 도망 다니며 지켜보세요'); if (k >= 5) chapter(2); }
         break;
       }
       case 2:
-        say('레벨이 오르면 상점이 열리고 게임이 멈춥니다', '왼쪽은 코드 블록(공격을 만듦), 오른쪽은 스탯 강화(로봇을 키움). 하나만 고릅니다.\n비트는 벌레를 잡아 법니다. 첫 구매는 무료, 마음에 안 들면 다시 뽑기(R), 안 사려면 건너뛰기(Space)', { next: true });
+        say('레벨이 오르면 상점이 열리고 게임이 멈춥니다', '왼쪽은 코드 블록(공격을 만듦), 오른쪽은 스탯 강화(로봇을 키움). 하나만 고릅니다.\n비트는 버그를 잡아 법니다. 첫 블록과 스탯 강화는 무료, 마음에 안 들면 다시 뽑기(R), 안 사려면 건너뛰기(Space)', { next: true });
         break;
       case 3:
         if (phase() === 'category') say('왼쪽 "코드 블록" 카드를 누르세요 (1)', '블록은 네 종류: 시작(언제) · 동작(공격) · 바꾸기(모양) · 조건(언제만)');

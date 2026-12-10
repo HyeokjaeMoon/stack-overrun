@@ -3,7 +3,7 @@
  * 상점(종류 2택, 블록 3택)은 고르는 것만 크게 보이고, 조립판은 블록을 원하는 곳에 놓고 선으로 잇는다. */
 import { BLOCKS, BY_ID, CATS, RARITY } from '../../blocks/table.js';
 import { compileLine, linePeriod, memoryOf, memoryLimit, whyUnused, MAX_LINES } from '../../rules/stack.js';
-import { STORAGE, REROLL_PRICE, priceGrowth, statPriceOf, NODE_W, NODE_H, BOARD_W, BOARD_H, CHAR_X, CHAR_Y, START_X, START_YS } from '../../rules/shop.js';
+import { STORAGE, REROLL_PRICE, priceGrowth, NODE_W, NODE_H, BOARD_W, BOARD_H, CHAR_X, CHAR_Y, START_X, START_YS } from '../../rules/shop.js';
 import { COMBOS } from '../../rules/combos.js';
 import { STATS, STAT_BY_ID, statLevel } from '../../rules/stats.js';
 import { readCollection } from '../../rules/collection.js';
@@ -136,29 +136,28 @@ export function createView({ root, shop, run, events, actions }) {
   const statLine = () => STATS.filter((s) => statLevel(run, s.id)).map((s) => `${s.name} ${s.show(statLevel(run, s.id))}`).join(' · ');
 
   function statCard(i) {
-    const cost = statPriceOf(shop.bought);
     const card = el('div', 'card catcard c-mod',
       el('div', 'ribbon', `[${i + 1}] 스탯 강화`),
       el('div', 'portrait', icon('robot', 144)),
       el('div', 'big', '내 로봇을 강화합니다'),
       el('div', 'desc', '스탯 3개 중 하나를 고릅니다'),
       el('div', 'warnText', ' '),
-      el('div', 'cost', cost === 0 ? pix('무료', PAL.green) : pix(`${cost} 비트`, cost > run.bits ? PAL.red : PAL.gold)),
-      shop.bought === 0 ? el('div', 'badge ok', '첫 구매는 무료') : cost > run.bits ? el('div', 'badge no', `못 삼: ${cost - bits()}비트 모자람`) : el('div', 'badge ok', '살 수 있음'));
+      el('div', 'cost', pix('무료', PAL.green)),
+      el('div', 'badge ok', '비트가 들지 않음'));
     card.dataset.cat = String(i);
     return card;
   }
 
   function statOffer(o, i) {
     const s = STAT_BY_ID[o.stat], lv = statLevel(run, o.stat);
-    const card = el('div', `card offer c-mod${o.price > run.bits ? ' poor' : ''}`,
+    const card = el('div', 'card offer c-mod',
       el('div', 'ribbon', `[${i + 1}] 스탯 ${lv}/${s.max} 단계`),
       el('div', 'portrait', icon('robot', 96)),
       el('div', 'big', s.name),
       el('div', 'meta', `${lv ? s.show(lv) : '지금 0'} → ${s.show(lv + 1)}`),
       el('div', 'desc', s.desc),
-      el('div', 'cost', o.price === 0 ? pix('무료', PAL.green) : pix(`${o.price} 비트`, o.price > run.bits ? PAL.red : PAL.gold)),
-      badge(o.price));
+      el('div', 'cost', pix('무료', PAL.green)),
+      el('div', 'badge ok', '비트가 들지 않음'));
     card.dataset.offer = String(i);
     return card;
   }

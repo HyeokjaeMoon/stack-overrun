@@ -21,7 +21,7 @@ const RES = [[640, 360], [960, 540], [1280, 720], [1600, 900], [1920, 1080]]; //
 const LAST_STORE = 'stack-overrun.lastRun';
 const MOVE_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 const REC_ACTIONS = new Set(['pickCategory', 'buy', 'reroll', 'close', 'edit', 'openStack']);
-const BOOT_LINES = ['STACK OVERRUN  BIOS v0.9', '메모리 검사 ........ 640K OK', '벌레 스캔 ........ 이상 발견', '스택 실행기 적재 .... OK', '패치 도구 준비 ...... OK', '> 패치를 시작합니다'];
+const BOOT_LINES = ['STACK OVERRUN  BIOS v0.9', '메모리 검사 ........ 640K OK', '버그 스캔 ........ 이상 발견', '스택 실행기 적재 .... OK', '패치 도구 준비 ...... OK', '> 패치를 시작합니다'];
 const CAT_COL = { start: '#4aa86a', action: '#d8a838', mod: '#5a8ad8', cond: '#b868d0' };
 const RAR_COL = { N: '#aeb6c2', R: '#4aa8e8', E: '#c068e8', L: '#f0c040' };
 
@@ -63,6 +63,11 @@ const CSS = `
 #flow .cell b { display: block; font-size: 27px; line-height: 33px; }
 #flow .tip { color: #8a93a2; font-size: 30px; line-height: 36px; }
 #flow .new { color: #62e08a; }
+#flow .home .btn.corner { position: absolute; right: 56px; top: 56px; min-width: 0; min-height: 0; height: auto; padding: 12px 48px; font-size: 42px; line-height: 60px; }
+#flow .home .btn.corner::before, #flow .home .btn.corner::after { display: none; }
+#flow .credits { display: grid; grid-template-columns: auto auto; gap: 24px 72px; text-align: left; font-size: 42px; line-height: 60px; }
+#flow .credits span { color: #8a93a2; }
+#flow .credits b { font-weight: 400; color: #f2f4f8; }
 #flow .scr.select { background: rgba(1, 8, 5, .85); word-break: keep-all; flex-direction: column; gap: 72px; }
 #flow .select h2 { font-size: 108px; line-height: 132px; color: #62e08a; margin: 0; text-shadow: 8px 8px 0 #000; }
 #flow .chars { display: flex; gap: 64px; }
@@ -188,16 +193,16 @@ export default {
     document.head.append(style);
     document.body.append(root);
     const el = (cls, html = '') => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; return d; };
-    const sett = el('scr menu'), clear = el('scr menu'), menu = el('scr home'), boot = el('boot'), result = el('scr menu'), coll = el('scr menu'), pause = el('scr menu'), flash = el('flash'), sel = el('scr select'), tutEl = el('tut'), clock = el('clock');
+    const sett = el('scr menu'), clear = el('scr menu'), menu = el('scr home'), boot = el('boot'), result = el('scr menu'), coll = el('scr menu'), pause = el('scr menu'), flash = el('flash'), sel = el('scr select'), cred = el('scr menu'), tutEl = el('tut'), clock = el('clock');
     const homeBg = createMenuBackground();
-    root.append(homeBg.el, sett, clear, menu, sel, boot, result, coll, pause, flash, tutEl, clock);
-    const screens = { menu, select: sel, result, collection: coll, pause, settings: sett, clear };
+    root.append(homeBg.el, sett, clear, menu, sel, cred, boot, result, coll, pause, flash, tutEl, clock);
+    const screens = { menu, credits: cred, select: sel, result, collection: coll, pause, settings: sett, clear };
 
     const origLogSafe = (t, d) => events.log(t, d);
     const open = (name) => { for (const [k, v] of Object.entries(screens)) v.classList.toggle('on', k === name); boot.classList.toggle('on', name === 'boot'); };
     const setState = (s) => {
       flow.state = s; ctx.flowHold = s !== 'play'; origLogSafe('flow-screen', { screen: s });
-      homeBg.show(s === 'menu' || s === 'select' || s === 'collection' || (s === 'settings' && settingsFrom === 'menu'), ctx.capture);
+      homeBg.show(s === 'menu' || s === 'select' || s === 'credits' || s === 'collection' || (s === 'settings' && settingsFrom === 'menu'), ctx.capture);
       open(s); clock.classList.toggle('on', s === 'play');
       ctx.gfx.setMaxWidth(s === 'play' ? RES[settings.res]?.[0] ?? 1920 : 0); // 메뉴 화면은 늘 꽉 차게, 화면 크기는 플레이 중에만
       if (typeof sim !== 'undefined') tutEl.classList.toggle('on', sim.on && s === 'play');
@@ -208,6 +213,14 @@ export default {
     const base = () => `${location.pathname}?`;
     const newSeed = () => String((Date.now() >>> 0) % 1000000);
 
+    // ── 크레딧 ──
+    const showCredits = () => {
+      const rows = [['기획', 'HyeokjaeMoon'], ['코드·그림·소리', 'Claude (Claude Code)'], ['글꼴', 'Mona S · SIL OFL 1.1'], ['라이브러리', 'three.js · MIT']];
+      cred.innerHTML = `<div class="panel"><h2>크레딧</h2><div class="credits">${rows.map(([a, b]) => `<span>${a}</span><b>${b}</b>`).join('')}</div>
+        <div class="tip">그림과 소리는 모두 코드로 만들었습니다</div><div class="row"><div class="btn" data-flow="back">돌아가기 <small>(Esc)</small></div></div></div>`;
+      setState('credits');
+    };
+    this.showCredits = showCredits;
     // ── 캐릭터 선택 ──
     let character = readCharacter().id;
     const buildSelect = () => {
@@ -228,7 +241,8 @@ export default {
         <div class="btn" data-flow="tutorial">튜토리얼 <small>해 보면서 배우기</small></div>
         <div class="btn" data-flow="collection">컬렉션 <small>${collection.size} / ${BLOCKS.length}</small></div>
         <div class="btn" data-flow="settings">환경설정</div>
-        <div class="btn off" data-flow="board">리더보드 <small>준비 중</small></div></div>`;
+        <div class="btn off" data-flow="board">리더보드 <small>준비 중</small></div></div>
+        <div class="btn corner" data-flow="credits">크레딧</div>`;
     };
     const buildCollection = () => {
       const head = `<h2>컬렉션</h2><div class="row"><div class="btn tab${tab === 'blocks' ? ' on' : ''}" data-flow="tab-blocks">블록 ${collection.size} / ${BLOCKS.length}</div><div class="btn tab${tab === 'bugs' ? ' on' : ''}" data-flow="tab-bugs">버그 ${codex.size} / ${CODEX.length}</div></div>`;
@@ -347,6 +361,7 @@ export default {
       else if (k === 'finish') finish();
       else if (k === 'start') showSelect();
       else if (k === 'pick') pick(b.dataset.char);
+      else if (k === 'credits') showCredits();
       else if (k === 'go') startBoot();
       else if (k === 'tutorial') startTutorial();
       else if (k === 'sim') startSim();
@@ -362,6 +377,7 @@ export default {
     const sim = { on: false };
     const startSim = () => {
       sim.on = true; player.god = true; ctx.api.sandbox(true); setState('play');
+      ctx.enemies.only = [...readCodex().keys()]; // 아직 만나지 못한 버그는 나오지 않는다
       tutEl.innerHTML = '시뮬레이션 · Tab 으로 조립판, 오른쪽 블록 창고에서 담기<small>쓰러지지 않습니다 · Esc 로 메인 화면</small>'; tutEl.classList.add('on', 'sim');
       origLog('sim-start', {});
     };
@@ -457,7 +473,7 @@ export default {
       root.style.transform = `translate(${x}px, ${y}px) scale(${s})`;
     };
     // 가운데 정렬용 무대
-    for (const s of [result, coll, pause, clear]) s.style.padding = '0';
+    for (const s of [result, coll, pause, clear, cred]) s.style.padding = '0';
   },
 
   update(ctx) {
@@ -488,6 +504,7 @@ export default {
     const { input } = ctx, f = this.flow;
     this.tutTick();
     if (f.state === 'menu') { if (input.justPressed('Enter')) this.showSelect(); }
+    else if (f.state === 'credits') { if (input.justPressed('Escape')) this.showMenu(); }
     else if (f.state === 'select') {
       if (input.justPressed('Escape')) this.showMenu();
       else if (input.justPressed('Enter')) this.startBoot();

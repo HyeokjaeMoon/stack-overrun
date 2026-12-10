@@ -1,11 +1,11 @@
 /* 4번 시스템: 버그 무리. 규칙은 src/rules/enemies.js, 여기서는 연결과 그리기만 한다.
  * ctx.enemies = 버그 세계(spawn, hit, query, nearest, list ...). ctx.run.t = 판 시간(초).
  * 고정 카메라: start 는 실제 게임처럼 자연 등장, 나머지는 비평용 장면(등장 멈춤, 로봇은 맞지만 죽지 않음). */
-import { createEnemyWorld, WINDUP_TICKS, MAX_BUGS } from '../../rules/enemies.js';
+import { createEnemyWorld, WINDUP_TICKS, MANTIS_WINDUP, FUSE_TICKS, BLAST_R, MAX_BUGS } from '../../rules/enemies.js';
 import { bugSprites } from './sprites.js';
 import { scenario } from './scenarios.js';
 
-const ANIM = { ant: 4, beetle: 8, fly: 2, wasp: 3, centipede: 5, queen: 16 };
+const ANIM = { flea: 6, mite: 7, mitelet: 4, mantis: 6, bomber: 4, roller: 6, ant: 4, beetle: 8, fly: 2, wasp: 3, centipede: 5, queen: 16 };
 const FLASH = [1, 1, 1, 1];
 
 export default {
@@ -13,7 +13,7 @@ export default {
 
   init(ctx) {
     const { gfx, events } = ctx;
-    const atlas = gfx.buildAtlas(bugSprites(), 1024);
+    const atlas = gfx.buildAtlas(bugSprites(), 2048);
     const shadows = gfx.layer(atlas, 900, { layer: 1, name: 'bug-shadows' });
     const crawl = gfx.layer(atlas, 2200, { layer: 2, name: 'bugs' });
     const air = gfx.layer(atlas, 800, { layer: 2.4, name: 'bugs-air' });
@@ -77,11 +77,36 @@ export default {
           }
         } else if (e.kind === 'fly') {
           (e.elite ? elite : air).push(`fly-${e.dir}-${f}${suffix}`, e.x, e.y + (f ? -1 : 0), opts);
+        } else if (e.kind === 'flea') {
+          // 뛰는 동안 몸이 뜨고 그림자는 바닥에 남는다
+          const h = e.state === 'hop' ? Math.round(Math.sin((e.stateT / 20) * Math.PI) * 9) : 0;
+          if (h) shadows.push('fly-shadow', e.x, e.y + 4);
+          (e.elite ? elite : crawl).push(`flea-${e.dir}-${e.state === 'hop' ? 1 : 0}${suffix}`, e.x, e.y - h, opts);
+        } else if (e.kind === 'mantis') {
+          const wind = e.state === 'windup';
+          const x = e.x + (wind ? (Math.floor(e.stateT / 2) % 2 ? 1 : -1) : 0); // 돌진 전에 부르르 떤다
+          (e.elite ? elite : crawl).push(`mantis-${e.dir}-${e.state === 'move' || e.state === 'dash' ? f : 0}${suffix}`, x, e.y, opts);
+          if (wind) {
+            const n = 3 + Math.floor((e.stateT / MANTIS_WINDUP) * 8);
+            for (let i = 0; i < n; i++) fx.push('fuse', e.x + e.hx * (16 + i * 9), e.y + e.hy * (16 + i * 9));
+          }
+        } else if (e.kind === 'bomber') {
+          const wind = e.state === 'windup';
+          const flick = wind && Math.floor(e.stateT / 4) % 2;
+          (e.elite ? elite : air).push(`bomber-${e.dir}-${f}${suffix}`, e.x, e.y, flick ? { tint: [1, 0.35, 0.2, 0.7] } : opts);
+          if (wind) {
+            // 터지는 범위를 점으로 두른다
+            const n = 24, lit = Math.ceil((e.stateT / FUSE_TICKS) * n);
+            for (let i = 0; i < lit; i++) fx.push('fuse', e.x + Math.cos((i / n) * Math.PI * 2) * BLAST_R, e.y + Math.sin((i / n) * Math.PI * 2) * BLAST_R);
+          }
+        } else if (e.kind === 'roller' && e.state === 'roll') {
+          (e.elite ? elite : crawl).push(`rollball-${e.dir}-${Math.floor(t / 4) % 2}${suffix}`, e.x, e.y, opts);
         } else {
           (e.elite ? elite : crawl).push(`${e.kind}-${e.dir}-${f}${suffix}`, e.x, e.y, opts);
         }
       }
       for (const s of world.stings) if (on(s.x, s.y)) fx.push(`sting-${s.dir}`, s.x, s.y);
+      for (const b of world.blasts) if (on(b.x, b.y)) fx.push(`blast-${b.age < 4 ? 0 : b.age < 9 ? 1 : 2}`, b.x, b.y);
       for (const q of world.pops) fx.push(q.age < 6 ? 'pop-0' : 'pop-1', q.x, q.y);
       shadows.end(); crawl.end(); air.end(); elite.end(); fx.end();
     });

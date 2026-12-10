@@ -1,5 +1,22 @@
 /* [한국어, English, 日本語]. {0} {1} … 은 값이 들어가는 자리(값도 다시 번역한다). 블록 글은 blocks.js */
 export const STRINGS = [
+  // ── 새 버그 ──
+  ['새 버그 등장', 'New bug', '新しいバグ出現'],
+  ['톡톡 벼룩', 'Hop Flea', 'ぴょんノミ'],
+  ['분열 진드기', 'Split Mite', '分裂ダニ'],
+  ['새끼 진드기', 'Mitelet', '子ダニ'],
+  ['돌진 사마귀', 'Charger Mantis', '突撃カマキリ'],
+  ['폭탄 반딧불', 'Bomb Firefly', '爆弾ホタル'],
+  ['갑옷 공벌레', 'Armor Pillbug', '鎧ダンゴムシ'],
+  ['빠르게 지그재그로 몰려옵니다', 'Swarms in fast zigzags', '素早くジグザグに群がる'],
+  ['웅크렸다가 뛰어듭니다', 'Crouches, then leaps at you', '身をかがめて飛びかかる'],
+  ['껍질이 단단합니다', 'Hard shell', '殻が固い'],
+  ['죽으면 새끼 셋으로 갈라집니다', 'Splits into three when killed', '倒すと子ダニ3匹に分裂'],
+  ['멀리서 침을 쏩니다', 'Shoots stingers from afar', '遠くから針を撃つ'],
+  ['빨간 점선 쪽으로 돌진합니다', 'Charges along the red dotted line', '赤い点線の方へ突進'],
+  ['마디를 하나씩 부수세요', 'Break its segments one by one', '節を一つずつ壊そう'],
+  ['가까이 오면 터집니다. 먼저 잡으세요', 'Explodes up close. Kill it first', '近づくと爆発。先に倒そう'],
+  ['몸을 말면 빠르고 더 단단합니다', 'Curls up: faster and tougher', '丸まると速くて固い'],
   // ── 부팅·메뉴·설정 ──
   ['메모리 검사 ........ 640K OK', 'Memory check ....... 640K OK', 'メモリ検査 ........ 640K OK'],
   ['벌레 스캔 ........ 이상 발견', 'Bug scan ........... anomaly found', 'バグスキャン ...... 異常を検出'],

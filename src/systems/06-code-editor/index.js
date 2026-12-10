@@ -84,6 +84,20 @@ export default {
       rt.signal('pickup');
     });
 
+    // 새 버그가 처음 나오면 위쪽에 잠깐 알린다
+    ctx.enemies.onNewKind((n) => {
+      root.querySelector('.newbug')?.remove();
+      const el = document.createElement('div');
+      el.className = 'newbug';
+      for (const [tag, text] of [['small', '새 버그 등장'], ['b', KINDS[n.kind].name], ['span', n.tip]]) {
+        const part = document.createElement(tag);
+        part.textContent = text;
+        el.append(part);
+      }
+      el.addEventListener('animationend', () => el.remove());
+      root.append(el);
+    });
+
     // 지네 마디를 부수면 조금씩 받는다
     ctx.enemies.onSegment(() => { run.bits += 1 + statBonus(run, 'bits'); run.xp += 1 + statBonus(run, 'xp'); });
 

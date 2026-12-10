@@ -8,6 +8,12 @@ const QUEEN_BODY = 36;
 export const BASE = { hp0: 3, hpT: 450, hpPow: 0.95, lateT: 500, latePow: 2.4, spawn0: 1.0, spawnK: 0.012, eliteMult: 10, queenHp: 8000 };
 export const ELITE_EVERY = 90;
 export const QUEEN_AT = 1800;     // 30분에 보스
+export const MANTIS_WINDUP = 40;    // 돌진 예고
+const MANTIS_DASH = 36;
+const MANTIS_SPEED = 170;
+export const FUSE_TICKS = 50;       // 폭탄 반딧불이 터지기까지
+export const BLAST_R = 40;
+const BLAST_DMG = 9;
 export const WINDUP_TICKS = 30;   // 말벌 예비 동작 0.5초(기획서 최소 0.4초)
 const SHOT_COOL = 200;            // 말벌 발사 간격
 const STING_SPEED = 100;
@@ -28,18 +34,52 @@ export const KINDS = {
   centipede: { name: '왕지네',   hp: 22,   armor: [5, 0.7], speed: 21, r: 6.5, touch: 16, bits: 5, xp: 12, fly: false },
   fly:       { name: '날파리 떼', hp: 0.7,  armor: [0, 0],   speed: 40, r: 7,  touch: 4,  bits: 1, xp: 1, fly: true },
   wasp:      { name: '독침 말벌', hp: 1,    armor: [1, 0.3], speed: 30, r: 10, touch: 5,  bits: 2, xp: 3, fly: true },
+  /* 아래는 새로 더한 버그들 */
+  flea:      { name: '톡톡 벼룩',   hp: 0.45, armor: [0, 0],   speed: 25, r: 7,  touch: 3,  bits: 1, xp: 1, fly: false },
+  mite:      { name: '분열 진드기', hp: 0.6,  armor: [0, 0],   speed: 21, r: 10.5, touch: 6,  bits: 1, xp: 2, fly: false },
+  mitelet:   { name: '새끼 진드기', hp: 0.1,  armor: [0, 0],   speed: 36, r: 6,  touch: 2,  bits: 0, xp: 1, fly: false },
+  mantis:    { name: '돌진 사마귀', hp: 1.0,  armor: [0, 0.2], speed: 22, r: 10, touch: 5, bits: 2, xp: 4, fly: false },
+  bomber:    { name: '폭탄 반딧불', hp: 0.8,  armor: [0, 0],   speed: 36, r: 8,  touch: 3,  bits: 2, xp: 3, fly: true },
+  roller:    { name: '갑옷 공벌레', hp: 1.3,  armor: [1, 0.35], speed: 16, r: 10, touch: 7,  bits: 2, xp: 4, fly: false },
   queen:     { name: '여왕 버그', hp: 0,    armor: [4, 0],   speed: 9,  r: 22, touch: 20, bits: 50, xp: 0, fly: false },
 };
 
-export const WAVES = [
-  { at: 0,   mix: { ant: 0.70, beetle: 0.00, fly: 0.30, wasp: 0.00 }, giantEvery: 0 },
-  { at: 180, mix: { ant: 0.50, beetle: 0.20, fly: 0.20, wasp: 0.10 }, giantEvery: 20 },
-  { at: 360, mix: { ant: 0.40, beetle: 0.25, fly: 0.15, wasp: 0.20 }, giantEvery: 10 },
-  { at: 600, mix: { ant: 0.35, beetle: 0.30, fly: 0.15, wasp: 0.20 }, giantEvery: 6 },
-  { at: 1080, mix: { ant: 0.25, beetle: 0.40, fly: 0.15, wasp: 0.20 }, giantEvery: 5 },
-  { at: 1440, mix: { ant: 0.20, beetle: 0.45, fly: 0.10, wasp: 0.25 }, giantEvery: 4 },
-];
-export const waveAt = (t) => WAVES.reduce((a, w) => (w.at <= t ? w : a), WAVES[0]);
+/* 자연 등장은 한 번에 3종까지. 처음 3분은 1분마다 한 종씩 늘고(OPENING),
+ * 그 뒤로는 1분마다 하나를 무작위로 빼고 지금 없는 것 가운데 하나를 무작위로 넣는다 */
+export const OPENING = ['flea', 'mite', 'mantis'];
+export const POOL = ['flea', 'mite', 'mantis', 'bomber', 'roller', 'ant', 'fly', 'beetle', 'wasp', 'centipede'];
+const WEIGHT = { ant: 1, fly: 0.8, flea: 0.8, beetle: 0.8, mite: 0.6, wasp: 0.55, mantis: 0.3, bomber: 0.35, roller: 0.4 };
+export function nextKinds(kinds, minute, rng) {
+  if (minute < OPENING.length) return [...kinds, OPENING[minute]];
+  const pick = (list) => list[Math.floor(rng.next() * list.length)];
+  const out = pick(kinds), add = pick(POOL.filter((k) => !kinds.includes(k)));
+  return [...kinds.filter((k) => k !== out), add];
+}
+/* mix: 등장 비율. giantEvery: 왕지네가 지금 3종에 들어 있을 때의 간격(초) */
+export const makeWave = (kinds, minute) => {
+  const small = kinds.filter((k) => k !== 'centipede');
+  const total = small.reduce((a, k) => a + WEIGHT[k], 0);
+  return { mix: Object.fromEntries(small.map((k) => [k, WEIGHT[k] / total])), giantEvery: kinds.includes('centipede') ? (minute < 18 ? 12 : minute < 24 ? 8 : 5) : 0 };
+};
+/* 센 버그가 많이 섞인 3종일수록 마릿수를 줄인다 */
+const COST = { ant: 1, fly: 1, flea: 1.1, beetle: 2, mite: 3, wasp: 2.2, mantis: 3, bomber: 2.5, roller: 2.6 };
+const crowd = (mix) => Math.min(1, 1.0 / Object.entries(mix).reduce((a, [k, v]) => a + COST[k] * v, 0));
+/* 포위 돌진·여왕의 알은 지금 3종 가운데 앞에 적힌 것부터 고른다(위험한 종류가 한꺼번에 쏟아지지 않게) */
+const MILD = ['ant', 'fly', 'flea', 'mite', 'beetle', 'roller', 'mantis', 'wasp', 'bomber'];
+const mild = (mix) => MILD.find((k) => mix[k]);
+/* 종류가 들어올 때 바로 오는 첫 무리와, 그 판에 처음 나올 때 띄우는 설명 */
+export const FIRST = {
+  flea:      { count: 0,  tip: '웅크렸다가 뛰어듭니다' },
+  mite:      { count: 5,  tip: '죽으면 새끼 셋으로 갈라집니다' },
+  mantis:    { count: 3,  tip: '빨간 점선 쪽으로 돌진합니다' },
+  bomber:    { count: 4,  tip: '가까이 오면 터집니다. 먼저 잡으세요' },
+  roller:    { count: 4,  tip: '몸을 말면 빠르고 더 단단합니다' },
+  ant:       { count: 15, tip: '줄지어 옵니다' },
+  fly:       { count: 10, tip: '빠르게 지그재그로 몰려옵니다' },
+  beetle:    { count: 5,  tip: '껍질이 단단합니다' },
+  wasp:      { count: 3,  tip: '멀리서 침을 쏩니다' },
+  centipede: { count: 1,  tip: '마디를 하나씩 부수세요' },
+};
 /* 5분까지는 완만하게(초반 난이도 유지), 그 뒤로 가파르게 단단해진다 */
 export const baseHp = (t) => BASE.hp0 * (1 + t / BASE.hpT) ** BASE.hpPow * (1 + (Math.max(0, t - 420) / BASE.lateT) ** BASE.latePow);
 /* 8분 뒤부터 빨라진다(30분에 1.4배) */
@@ -57,11 +97,18 @@ export function createEnemyWorld({ rng, events }) {
   const killListeners = [];
   const segListeners = [];
   const hitListeners = [];
+  const newListeners = [];
+  const births = [];       // 다음 틱에 태어날 새끼(맞는 도중에 목록을 바꾸지 않는다)
   let nextId = 1;
   let frame = 0;
 
   const world = {
     list, stings, pops,
+    blasts: [],          // 터진 자리(그리기용)
+    kinds: [],           // 지금 자연 등장하는 종류
+    minute: -1,          // kinds 를 마지막으로 바꾼 분
+    wave: makeWave(['flea'], 0),
+    seen: new Set(),     // 이번 판에 알린 종류
     t: 0,                // 판 시간(초)
     endless: false,      // 보스를 잡고 계속하는 중
     spawning: true,      // 자연 등장 켜기
@@ -73,12 +120,15 @@ export function createEnemyWorld({ rng, events }) {
     clear() {
       world.hazards.length = 0;
       list.length = 0; stings.length = 0; pops.length = 0; grid.clear(); occupied.clear();
+      births.length = 0; world.blasts.length = 0; world.seen.clear();
+      Object.assign(world, { kinds: [], minute: -1, wave: makeWave(['flea'], 0) });
       Object.assign(world, { t: 0, queen: null, acc: 0, giantT: 0, nextElite: ELITE_EVERY, nextSwarm: SWARM_FROM, queenSpawned: false, endless: false });
     },
 
     onKill(fn) { killListeners.push(fn); },
     onHit(fn) { hitListeners.push(fn); },
     onSegment(fn) { segListeners.push(fn); },
+    onNewKind(fn) { newListeners.push(fn); },
 
     spawn(kind, x, y, { elite = false, quiet = false } = {}) {
       const def = KINDS[kind];
@@ -141,6 +191,7 @@ export function createEnemyWorld({ rng, events }) {
         if (e === world.queen) world.queen = null;
         events.log('kill', { kind: e.kind, elite: e.elite, id: e.id, source });
         for (const fn of killListeners) fn(e, source);
+        if (e.kind === 'mite') for (let i = 0; i < 3; i++) births.push({ x: e.x + Math.cos(i * 2.1) * 8, y: e.y + Math.sin(i * 2.1) * 8 });
       }
       return dealt;
     },
@@ -220,6 +271,10 @@ export function createEnemyWorld({ rng, events }) {
         world.t += dt;
         spawnTick(dt, player);
       }
+      for (const b of births) world.spawn('mitelet', b.x, b.y, { quiet: true });
+      births.length = 0;
+      for (const b of world.blasts) b.age++;
+      while (world.blasts.length && world.blasts[0].age > 16) world.blasts.shift();
       for (const e of list) if (!e.dead) move(e, dt, player);
       // 죽은 것 치우기(순서 유지)
       let n = 0;
@@ -395,7 +450,56 @@ export function createEnemyWorld({ rng, events }) {
     if (e.slowT > 0) { e.slowT--; speed *= 1 - e.slowF; }
     const age = frame + e.phase;
 
-    if (e.kind === 'ant') {
+    if (e.kind === 'flea') {
+      // 웅크리기(느림) → 뛰기(빠름). 뛰는 동안에는 방향을 바꾸지 않는다
+      e.stateT++;
+      if (e.state === 'hop') {
+        ux = e.hx; uy = e.hy; speed = 95 * (e.slowT > 0 ? 1 - e.slowF : 1);
+        if (e.stateT >= 20) { e.state = 'move'; e.stateT = 0; }
+      } else if (dist < 120) {
+        speed *= 0.2; // 웅크리기
+        if (e.stateT >= 60 + (e.id % 5) * 8) { e.state = 'hop'; e.stateT = 0; e.hx = ux; e.hy = uy; }
+      } else e.stateT = Math.min(e.stateT, 30);
+    } else if (e.kind === 'mantis') {
+      e.stateT++;
+      if (e.state === 'windup') {
+        speed = 0; ux = e.hx; uy = e.hy;
+        if (e.stateT >= MANTIS_WINDUP) { e.state = 'dash'; e.stateT = 0; events.log('attack-active', { id: e.id, kind: 'dash' }); }
+      } else if (e.state === 'dash') {
+        ux = e.hx; uy = e.hy; speed = MANTIS_SPEED * (e.slowT > 0 ? 1 - e.slowF : 1);
+        if (e.stateT >= MANTIS_DASH) { e.state = 'recoil'; e.stateT = 0; }
+      } else if (e.state === 'recoil') {
+        speed = 0;
+        if (e.stateT >= 50) { e.state = 'move'; e.stateT = 0; }
+      } else if (e.stateT >= 60 && dist < 150 && Math.abs(dy) < 130) {
+        e.state = 'windup'; e.stateT = 0; e.hx = ux; e.hy = uy;
+        events.log('attack-windup', { id: e.id, kind: 'dash', ticks: MANTIS_WINDUP });
+      }
+    } else if (e.kind === 'bomber') {
+      if (e.state === 'windup') {
+        speed = 0;
+        if (++e.stateT >= FUSE_TICKS) {
+          // 스스로 터지면 처치가 아니다(보상 없음)
+          e.dead = true;
+          world.blasts.push({ x: e.x, y: e.y, age: 0 });
+          const hurt = dist < BLAST_R + (p.bodyR ?? p.r) && !p.dead ? p.damage(BLAST_DMG * (e.elite ? 1.5 : 1), 'bomber') : false;
+          events.log('explode', { id: e.id, hurt: !!hurt });
+          return;
+        }
+      } else {
+        const w = Math.sin(age / 17) * 0.5 * Math.min(1, dist / 80);
+        [ux, uy] = [ux - uy * w, uy + ux * w];
+        if (dist < 30) { e.state = 'windup'; e.stateT = 0; events.log('attack-windup', { id: e.id, kind: 'blast', ticks: FUSE_TICKS }); }
+      }
+    } else if (e.kind === 'roller') {
+      // 걷기 150틱 → 몸 말고 굴러오기 90틱(빠르고 장갑이 늘어난다)
+      e.stateT++;
+      const base = def.armor[0] + def.armor[1] * (world.t / 60);
+      if (e.state === 'roll') {
+        speed = 75 * (e.slowT > 0 ? 1 - e.slowF : 1);
+        if (e.stateT >= 90) { e.state = 'move'; e.stateT = 0; e.armor = base; }
+      } else if (e.stateT >= 150 && dist < 300) { e.state = 'roll'; e.stateT = 0; e.armor = base + 3; }
+    } else if (e.kind === 'ant') {
       const w = Math.sin(age / 22) * 0.35;
       [ux, uy] = [ux - uy * w, uy + ux * w];
     } else if (e.kind === 'fly') {
@@ -439,7 +543,8 @@ export function createEnemyWorld({ rng, events }) {
       if (e.stateT >= 240) {
         e.stateT = 0;
         const a = e.dir * Math.PI / 4 + Math.PI;
-        for (let i = 0; i < 6; i++) world.spawn('ant', e.x + Math.cos(a) * 38 + rng.range(-8, 8), e.y + Math.sin(a) * 38 + rng.range(-8, 8));
+        const egg = mild(world.wave.mix);
+        for (let i = 0; i < 6; i++) world.spawn(egg, e.x + Math.cos(a) * 38 + rng.range(-8, 8), e.y + Math.sin(a) * 38 + rng.range(-8, 8));
         events.log('queen-lay', { count: 6 });
       }
     }
@@ -452,7 +557,8 @@ export function createEnemyWorld({ rng, events }) {
     // 보는 방향: 말벌은 늘 플레이어를 본다
     // 예비 동작에서는 꽁무니(침)를 로봇 쪽으로 돌린다
     if (e.kind === 'wasp') e.dir = e.state === 'move' ? dir8(dx, dy) : dir8(-dx, -dy);
-    else if (e.kind === 'fly') { if ((frame + e.id) % 8 === 0) e.dir = dir8(dx, dy); }  // 지그재그에 몸이 홱홱 돌지 않게
+    else if (e.kind === 'flea' || e.kind === 'mantis') e.dir = e.state === 'move' ? dir8(dx, dy) : dir8(e.hx, e.hy);
+    else if (e.kind === 'fly' || e.kind === 'bomber') { if ((frame + e.id) % 8 === 0) e.dir = dir8(dx, dy); }  // 지그재그에 몸이 홱홱 돌지 않게
     else if ((e.vx || e.vy) && (frame + e.id) % 4 === 0) e.dir = dir8(e.vx, e.vy);
 
     // 너무 멀어진 버그는 반대편 가장자리로 다시 데려온다
@@ -527,7 +633,7 @@ export function createEnemyWorld({ rng, events }) {
   function pickKind(mix) {
     let r = rng.next();
     for (const [k, v] of Object.entries(mix)) { r -= v; if (r <= 0) return k; }
-    return 'ant';
+    return Object.keys(mix)[0];
   }
 
   /* 판이 시작할 때: 화면이 넓어 가장자리에서 오면 한참 걸리므로, 첫 무리 몇 개는 중간 거리에서 걸어 들어온다 */
@@ -535,22 +641,38 @@ export function createEnemyWorld({ rng, events }) {
     for (let g = 0; g < 6; g++) {
       const a = (g / 6) * Math.PI * 2 + rng.range(-0.4, 0.4);
       const ux = Math.cos(a), uy = Math.sin(a);
-      for (let i = 0; i < 4; i++) world.spawn('ant', p.x + ux * (210 + i * 11), p.y + uy * (170 + i * 11));
+      for (let i = 0; i < 4; i++) world.spawn('flea', p.x + ux * (210 + i * 11), p.y + uy * (170 + i * 11));
     }
   }
 
   function spawnTick(dt, p) {
     if (world.t <= dt) openingGroups(p);
-    const wave = waveAt(world.t);
+    // 1분마다 3종 구성이 바뀐다. 새로 들어온 종류의 첫 무리는 가까이로 들어와 바로 보이게 한다
+    while (world.minute < Math.floor(world.t / 60)) {
+      const minute = ++world.minute, before = world.kinds;
+      world.kinds = nextKinds(before, minute, rng);
+      world.wave = makeWave(world.kinds, minute);
+      if (world.t - minute * 60 > 2) continue; // 시간을 건너뛴 장면에서는 알리지 않는다
+      for (const kind of world.kinds.filter((k) => !before.includes(k))) {
+        const { count, tip } = FIRST[kind];
+        const a = rng.range(0, Math.PI * 2), cx = p.x + Math.cos(a) * 300, cy = p.y + Math.sin(a) * 200;
+        for (let i = 0; i < count; i++) world.spawn(kind, cx + rng.range(-40, 40), cy + rng.range(-40, 40));
+        if (world.seen.has(kind)) continue;
+        world.seen.add(kind);
+        events.log('new-bug', { kind });
+        for (const fn of newListeners) fn({ kind, tip });
+      }
+    }
+    const wave = world.wave;
     // 초반 2분은 더 빽빽하게(처음 2.1배 → 2분에 1배): 사람 플레이에서 초반이 루즈하다고 함
     const early = 1 + 1.1 * Math.max(0, 1 - world.t / 120);
     // 15분 뒤에는 마릿수보다 단단함으로 어려워진다(화면 상한 때문)
     const rate = BASE.spawn0 + Math.min(world.t, 900) * BASE.spawnK + Math.max(0, world.t - 900) * BASE.spawnK * 0.4;
-    world.acc += rate * early * dt;
+    world.acc += rate * early * crowd(wave.mix) * dt;
     if (world.t >= world.nextSwarm) {
       world.nextSwarm += SWARM_EVERY;
       const n = Math.min(70, 28 + Math.floor((world.t - SWARM_FROM) / 30));
-      const kind = rng.next() < 0.5 ? 'ant' : 'fly';
+      const kind = mild(wave.mix);
       for (let i = 0; i < n; i++) {
         const a = (i / n) * Math.PI * 2;
         world.spawn(kind, p.x + Math.cos(a) * 300, p.y + Math.sin(a) * 210);
@@ -561,7 +683,7 @@ export function createEnemyWorld({ rng, events }) {
       const kind = pickKind(wave.mix);
       const q = ringPoint(p);
       // 떼개미는 줄지어, 날파리는 뭉쳐서 온다
-      const group = kind === 'ant' ? 5 : kind === 'fly' ? 4 : 1;
+      const group = kind === 'ant' ? 5 : kind === 'fly' ? 4 : kind === 'flea' ? 3 : 1;
       if (world.acc < group) break;
       world.acc -= group;
       const ox = q.x - p.x, oy = q.y - p.y, d = Math.hypot(ox, oy) || 1;

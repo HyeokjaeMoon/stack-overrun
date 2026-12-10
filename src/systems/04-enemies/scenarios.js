@@ -20,6 +20,15 @@ export function scenario(world, name, p, rng) {
     ready(at('wasp', -70, -95), 130);
     at('centipede', 170, 85);
     at('ant', 40, -90, { elite: true });
+  } else if (name === 'newbugs') {
+    for (let i = 0; i < 4; i++) at('flea', -180 + i * 24, -80 + (i % 2) * 14);
+    for (let i = 0; i < 3; i++) at('mite', -60 + i * 28, -95);
+    for (let i = 0; i < 3; i++) at('mitelet', -50 + i * 16, -66);
+    for (let i = 0; i < 3; i++) at('mantis', 90 + i * 34, -80);
+    for (let i = 0; i < 3; i++) at('bomber', -170 + i * 28, 70);
+    for (let i = 0; i < 3; i++) at('roller', 60 + i * 30, 75);
+    const ball = at('roller', 170, 40); if (ball) { ball.state = 'roll'; ball.stateT = 10; }
+    at('ant', -110, 5); at('beetle', 115, 0); at('fly', -70, 100); at('wasp', 20, 100);
   } else if (name === 'core') {
     world.t = 420;
     const kinds = ['ant', 'ant', 'ant', 'beetle', 'fly', 'ant'];

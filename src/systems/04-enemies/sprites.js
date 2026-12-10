@@ -12,6 +12,11 @@ const PALETTES = {
   fly:    { body: '#9aa0b4', hi: '#c8cede', dk: '#585e74', leg: '#6c7286', eye: '#ff3c3c', wing: '#98b4cc' },
   wasp:   { body: '#d4aa20', hi: '#f0d050', dk: '#8a6600', leg: '#9a8040', eye: '#ff5a30', wing: '#5c7694', dark: '#9a7a2c' },
   pede:   { body: '#b86622', hi: '#d89044', dk: '#6c340e', leg: '#b08650', eye: '#ffe880', head: '#a82e18', headHi: '#e06440' },
+  flea:   { body: '#3fae6a', hi: '#8ae0a0', dk: '#1c5c3a', leg: '#6aa878', eye: '#f4ffd0' },
+  mite:   { body: '#d4709c', hi: '#f4a8c4', dk: '#80344e', leg: '#a86c84', eye: '#2a0a18', spot: '#f8d8e4' },
+  mantis: { body: '#86b02c', hi: '#c0e060', dk: '#46600c', leg: '#8a9c4c', eye: '#ff5a30', blade: '#e4f4a8' },
+  bomber: { body: '#6a4a3c', hi: '#9a7460', dk: '#34201a', leg: '#8a7060', eye: '#ffe0a0', wing: '#c8a878', lamp: '#ff8a1c', lampHi: '#ffe060' },
+  roller: { body: '#8892a0', hi: '#c4ccd8', dk: '#464e5c', leg: '#707a88', eye: '#ffd070' },
   queen:  { body: '#b44cd4', hi: '#e8a0fc', dk: '#5c1c78', leg: '#d49ce4', eye: '#ffe14a', egg: '#d8aec0', eggHi: '#f0d8e4', eggDk: '#8a5470', gold: '#ffd426' },
 };
 
@@ -87,6 +92,85 @@ const DESIGNS = {
       E(2.4, 0, 2.8, 2.7, P.dark),
       E(6.4, 0, 2.3, 2.8, P.body, { hi: P.hi, dk: P.dk }),
       D(7.2, 2, P.eye), D(7.2, -2, P.eye), D(6.4, 2, P.eye), D(6.4, -2, P.eye),
+    ];
+  },
+  /* 벼룩: 큰 뒷다리. f 1 = 다리를 뻗고 뛰는 자세 */
+  flea(f) {
+    const P = PALETTES.flea;
+    return [
+      ...pair((m) => [
+        T(-1, m * 2, f ? -6 : 1, m * (f ? 5 : 7), P.leg), T(f ? -6 : 1, m * (f ? 5 : 7), f ? -10 : -6, m * (f ? 4 : 6.5), P.leg),
+        L(2, m * 2, 4, m * 5, P.leg), L(4, m * 5, 6, m * 5.5, P.leg),
+      ]),
+      E(-1.5, 0, 4.6, 2.9, P.body, { hi: P.hi, dk: P.dk }),
+      L(-2, -2.5, -2, 2.5, P.dk), L(0, -2.5, 0, 2.5, P.dk),
+      E(4, 0, 2.2, 2.1, P.body, { hi: P.hi, dk: P.dk }),
+      D(5, 1.2, P.eye), D(5, -1.2, P.eye),
+    ];
+  },
+  /* 분열 진드기: 둥근 몸 안에 새끼 셋이 비쳐 보인다 */
+  mite(f) {
+    const P = PALETTES.mite, s = f ? 1.2 : -1.2;
+    return [
+      ...pair((m) => [-1, 0, 1].map((d) => T(d * 3, m * 4, d * 5 + s * m * (d ? 1 : -1), m * 8.5, P.leg))),
+      E(-1, 0, 6.4, 6.2, P.body, { hi: P.hi, dk: P.dk }),
+      E(-3.5, -2.2, 1.7, 1.7, P.spot), E(-3.5, 2.4, 1.7, 1.7, P.spot), E(0.8, 0, 1.7, 1.7, P.spot),
+      E(6, 0, 1.9, 2.2, P.dk),
+      D(7, 1.2, P.eye), D(7, -1.2, P.eye),
+    ];
+  },
+  mitelet(f) {
+    const P = PALETTES.mite, s = f ? 1 : -1;
+    return [
+      ...pair((m) => [L(1, m * 2, 2 + s * m, m * 5, P.leg), L(-1, m * 2, -2 - s * m, m * 5, P.leg)]),
+      E(0, 0, 3.4, 3.1, P.body, { hi: P.hi, dk: P.dk }),
+      D(2, 1, P.eye), D(2, -1, P.eye),
+    ];
+  },
+  /* 사마귀: 긴 가슴, 세모 머리, 앞에 접은 낫 두 개 */
+  mantis(f) {
+    const P = PALETTES.mantis, s = f ? 1.4 : -1.4;
+    return [
+      ...pair((m) => [
+        T(-1, m * 2, -2 + s * m, m * 7, P.leg), L(-2 + s * m, m * 7, -4 + s * m, m * 9, P.leg),
+        T(-4, m * 2, -7 - s * m, m * 6, P.leg), L(-7 - s * m, m * 6, -11, m * 7, P.leg),
+        T(4, m * 1.5, 7, m * 6.5, P.leg), T(7, m * 6.5, 12 + (f ? 1 : 0), m * 4, P.blade), L(12, m * 4, 10, m * 2.5, P.blade),
+      ]),
+      E(-6, 0, 5.2, 2.9, P.body, { hi: P.hi, dk: P.dk }),
+      E(1.5, 0, 4.6, 1.7, P.dk, { hi: P.body }),
+      E(7.4, 0, 2, 3.2, P.body, { hi: P.hi, dk: P.dk }),
+      D(8, 2.4, P.eye), D(8, -2.4, P.eye), D(7, 2.4, P.eye), D(7, -2.4, P.eye),
+    ];
+  },
+  /* 폭탄 반딧불: 몸 뒤의 커다란 주황 등불 */
+  bomber(f) {
+    const P = PALETTES.bomber;
+    return [
+      ...pair((m) => [L(2, m * 2, 4, m * 5.5, P.leg), L(0, m * 2, -1, m * 6, P.leg)]),
+      ...pair((m) => [WING(f ? -1 : 1, m * 5.4, 2, 4.6, m * (f ? 0.9 : 0.35), P.wing)]),
+      E(-4.4, 0, 4.8, 4.4, P.lamp, { hi: P.lampHi }),
+      E(-5, 0, f ? 2.2 : 1.4, f ? 2.2 : 1.4, P.lampHi),
+      E(1.6, 0, 2.6, 2.8, P.body, { hi: P.hi, dk: P.dk }),
+      E(5.4, 0, 2, 2.1, P.dk),
+      D(6.2, 1.2, P.eye), D(6.2, -1.2, P.eye),
+    ];
+  },
+  /* 공벌레: 마디 갑옷 */
+  roller(f) {
+    const P = PALETTES.roller, s = f ? 1 : -1;
+    return [
+      ...pair((m) => [-1, 0, 1].map((d) => T(d * 4, m * 4, d * 4 + s * m * (d ? 1 : -1), m * 7.5, P.leg))),
+      E(-1, 0, 8, 5.4, P.body, { hi: P.hi, dk: P.dk }),
+      L(-5, -4.5, -5, 4.5, P.dk), L(-1.5, -5.4, -1.5, 5.4, P.dk), L(2, -5, 2, 5, P.dk),
+      E(7.6, 0, 1.9, 3, P.dk, { hi: P.body }),
+      D(8.6, 1.5, P.eye), D(8.6, -1.5, P.eye),
+    ];
+  },
+  /* 몸을 만 공벌레: 구르는 띠가 장마다 움직인다 */
+  rollball(f) {
+    const P = PALETTES.roller;
+    return [
+      E(0, 0, 7.2, 7.2, P.body, { hi: P.hi, dk: P.dk, stripe: [(x) => (Math.floor((x + 20 + f * 1.8) / 1.8) % 2 === 0), P.dk] }),
     ];
   },
   pedeSeg(f) {
@@ -253,6 +337,8 @@ function toSprite(name, g) {
 /* [디자인, 격자 크기, 장 수, 정예 여부] */
 const SET = [
   ['ant', 20, 2, true], ['beetle', 26, 2, true], ['fly', 20, 2, true], ['wasp', 32, 4, true],
+  ['flea', 24, 2, true], ['mite', 22, 2, true], ['mitelet', 14, 2, false], ['mantis', 30, 2, true],
+  ['bomber', 22, 2, true], ['roller', 22, 2, true], ['rollball', 20, 2, true],
   ['pedeSeg', 24, 2, true], ['pedeHead', 30, 2, true], ['pedeTail', 26, 2, true], ['queen', 80, 2, false],
 ];
 export const ELITE_SCALE = 1.5;
@@ -320,9 +406,21 @@ export function bugSprites() {
     }));
     list.push(toSprite(`elite-aura-${f}`, g));
   }
+  for (let f = 0; f < 3; f++) {
+    const n = 88, r = [20, 32, 40][f];
+    const g = Array.from({ length: n }, (_, y) => Array.from({ length: n }, (_, x) => {
+      const d = Math.hypot(x + 0.5 - n / 2, y + 0.5 - n / 2);
+      if (d > r) return null;
+      if (d > r - 3) return f === 2 ? '#c4481c' : '#ff8a1c';
+      if (f === 0) return d < 10 ? '#ffffff' : '#ffe060';
+      return f === 1 && (x + y) % 2 === 0 && d > r - 10 ? '#ffe060' : null;
+    }));
+    list.push(toSprite(`blast-${f}`, g));
+  }
+  list.push({ name: 'fuse', rows: ['.kk.', 'krrk', 'krrk', '.kk.'], key: { k: INK, r: '#ff3c3c' } });
   list.push({ name: 'pop-0', rows: ['w...w', '.w.w.', '..r..', '.w.w.', 'w...w'], key: { w: '#ffffff', r: '#ff4a6a' } });
   list.push({ name: 'pop-1', rows: ['r.....r', '.......', '.......', '.......', 'r.....r'], key: { r: '#ff4a6a' } });
   // 가시성 리포트 3순위: 몸 스프라이트마다 1px 어두운 테두리(효과 그림은 제외)
-  for (const s of list) if (/^(ant|beetle|fly|wasp|pede)/.test(s.name) && !s.name.includes('-b')) s.outline = INK;
+  for (const s of list) if (/^(ant|beetle|fly|wasp|pede|flea|mite|mantis|bomber|roller|rollball)/.test(s.name) && !s.name.includes('-b')) s.outline = INK;
   return list;
 }

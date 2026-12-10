@@ -39,6 +39,7 @@ export const STRINGS = [
   ['가까이 오면 터집니다. 먼저 잡으세요', 'Explodes up close. Kill it first', '近づくと爆発。先に倒そう'],
   ['몸을 말면 빠르고 더 단단합니다', 'Curls up: faster and tougher', '丸まると速くて固い'],
   // ── 부팅·메뉴·설정 ──
+  ['낡은 컴퓨터 속, 버그 소탕 대작전', 'Inside an old computer: the great bug hunt', '古いパソコンの中、バグ掃討大作戦'],
   ['메모리 검사 ........ 640K OK', 'Memory check ....... 640K OK', 'メモリ検査 ........ 640K OK'],
   ['벌레 스캔 ........ 이상 발견', 'Bug scan ........... anomaly found', 'バグスキャン ...... 異常を検出'],
   ['스택 실행기 적재 .... OK', 'Loading stack runner OK', 'スタック実行器を読込 OK'],

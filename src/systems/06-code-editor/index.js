@@ -70,11 +70,6 @@ export default {
     ctx.shopActions = actions;
     this.refresh = refresh;
 
-    const hint = document.createElement('div');
-    hint.className = 'hint';
-    hint.textContent = 'WASD 이동 · 공격은 자동 · 버그를 잡으면 블록을 삽니다 · Tab 조립판';
-    root.append(hint);
-
     // 처치 → 비트와 데이터 조각
     ctx.enemies.onKill((e) => {
       const k = KINDS[e.kind];

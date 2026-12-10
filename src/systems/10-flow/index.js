@@ -7,6 +7,7 @@ import { QUEEN_AT } from '../../rules/enemies.js';
 import { readCollection, writeCollection } from '../../rules/collection.js';
 import { CODEX, codexKind, readCodex, writeCodex } from '../../rules/codex.js';
 import { codexCells } from './codex-view.js';
+import { createMenuBackground } from './menu-bg.js';
 import { LANGS, LANG, setLang, startI18n } from '../../i18n/index.js';
 import { createTutorial } from './tutorial.js';
 import { loadFont } from '../../fonts/font.js';
@@ -44,7 +45,7 @@ const CSS = `
 #flow .btn:active { transform: translate(4px, 4px); background: #2a5a3a; }
 #flow .btn:hover { background: #1c3a2a; border-color: #e8c04a; }
 #flow .btn.off { border-color: #4a5260; color: #6e7684; cursor: default; background: #12161c; }
-#flow .btn small { font: 400 30px/36px MonaS12, sans-serif; color: #8a93a2; }
+#flow .btn small { display: block; font: 400 30px/36px MonaS12, sans-serif; color: #8a93a2; }
 #flow .btn.small { min-width: 120px; } #flow .btn.wide2 { min-width: 600px; cursor: default; letter-spacing: 2px; font-size: 42px; }
 #flow .row { display: flex; gap: 24px; align-items: center; justify-content: center; flex-wrap: wrap; }
 #flow .stat { display: grid; grid-template-columns: auto auto; gap: 6px 48px; font-size: 42px; line-height: 54px; }
@@ -59,6 +60,15 @@ const CSS = `
 #flow .cell b { display: block; font-size: 27px; line-height: 33px; }
 #flow .tip { color: #8a93a2; font-size: 30px; line-height: 36px; }
 #flow .new { color: #62e08a; }
+#flow .homebg { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; display: none; }
+#flow .scr.home { background: none; flex-direction: column; justify-content: space-between; padding: 110px 0 90px; box-sizing: border-box; }
+#flow .home .head { display: flex; flex-direction: column; align-items: center; gap: 28px; }
+#flow .home h1 { font-size: 216px; line-height: 240px; letter-spacing: 12px; text-shadow: 12px 12px 0 #000, 0 0 60px rgba(98, 224, 138, .55); }
+#flow .home .sub { font-size: 60px; line-height: 72px; color: #c8ffd8; text-shadow: 4px 4px 0 #000; }
+#flow .home .menu-grid { display: grid; grid-template-columns: repeat(3, 900px); gap: 32px; }
+#flow .home .btn { min-width: 0; height: 196px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0; font-size: 66px; line-height: 84px; background: rgba(4, 18, 11, .86); }
+#flow .home .btn small { font-size: 39px; line-height: 48px; }
+#flow .home .btn:hover { background: #1c3a2a; }
 #flow .btn.tab { min-width: 480px; font-size: 42px; line-height: 54px; }
 #flow .bugs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; width: 100%; }
 #flow .bug { height: 396px; border: 4px solid #3c8a5c; background: #16241c; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 16px; text-align: center; }
@@ -121,14 +131,16 @@ export default {
     document.head.append(style);
     document.body.append(root);
     const el = (cls, html = '') => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; return d; };
-    const sett = el('scr menu'), clear = el('scr menu'), menu = el('scr menu'), boot = el('boot'), result = el('scr menu'), coll = el('scr menu'), pause = el('scr menu'), flash = el('flash'), tutEl = el('tut'), clock = el('clock');
-    root.append(sett, clear, menu, boot, result, coll, pause, flash, tutEl, clock);
+    const sett = el('scr menu'), clear = el('scr menu'), menu = el('scr home'), boot = el('boot'), result = el('scr menu'), coll = el('scr menu'), pause = el('scr menu'), flash = el('flash'), tutEl = el('tut'), clock = el('clock');
+    const homeBg = createMenuBackground();
+    root.append(homeBg.el, sett, clear, menu, boot, result, coll, pause, flash, tutEl, clock);
     const screens = { menu, result, collection: coll, pause, settings: sett, clear };
 
     const origLogSafe = (t, d) => events.log(t, d);
     const open = (name) => { for (const [k, v] of Object.entries(screens)) v.classList.toggle('on', k === name); boot.classList.toggle('on', name === 'boot'); };
     const setState = (s) => {
       flow.state = s; ctx.flowHold = s !== 'play'; origLogSafe('flow-screen', { screen: s });
+      homeBg.show(s === 'menu' || s === 'collection' || (s === 'settings' && settingsFrom === 'menu'), ctx.capture);
       open(s); clock.classList.toggle('on', s === 'play');
       ctx.gfx.setMaxWidth(s === 'play' ? RES[settings.res]?.[0] ?? 1920 : 0); // 메뉴 화면은 늘 꽉 차게, 화면 크기는 플레이 중에만
       if (typeof sim !== 'undefined') tutEl.classList.toggle('on', sim.on && s === 'play');
@@ -140,14 +152,14 @@ export default {
     const newSeed = () => String((Date.now() >>> 0) % 1000000);
 
     const buildMenu = () => {
-      menu.innerHTML = `<div class="panel"><h1>STACK OVERRUN</h1><div class="sub">낡은 컴퓨터 속, 30분의 버그 소탕</div>
+      menu.innerHTML = `<div class="head"><h1>STACK OVERRUN</h1><div class="sub">낡은 컴퓨터 속, 버그 소탕 대작전</div></div>
+        <div class="menu-grid">
         <div class="btn" data-flow="start">시작 <small>(Enter)</small></div>
         <div class="btn" data-flow="sim">시뮬레이션 <small>모든 블록으로 덱 짜 보기</small></div>
         <div class="btn" data-flow="tutorial">튜토리얼 <small>해 보면서 배우기</small></div>
         <div class="btn" data-flow="collection">컬렉션 <small>${collection.size} / ${BLOCKS.length}</small></div>
         <div class="btn" data-flow="settings">환경설정</div>
-        <div class="btn off" data-flow="board">리더보드 <small>준비 중</small></div>
-        <div class="tip">WASD 이동 · 공격은 자동 · Tab 조립판 · Esc 일시정지 · M 소리 끄기</div></div>`;
+        <div class="btn off" data-flow="board">리더보드 <small>준비 중</small></div></div>`;
     };
     const buildCollection = () => {
       const head = `<h2>컬렉션</h2><div class="row"><div class="btn tab${tab === 'blocks' ? ' on' : ''}" data-flow="tab-blocks">블록 ${collection.size} / ${BLOCKS.length}</div><div class="btn tab${tab === 'bugs' ? ' on' : ''}" data-flow="tab-bugs">버그 ${codex.size} / ${CODEX.length}</div></div>`;
@@ -365,7 +377,7 @@ export default {
       root.style.transform = `translate(${x}px, ${y}px) scale(${s})`;
     };
     // 가운데 정렬용 무대
-    for (const s of [menu, result, coll, pause, clear]) s.style.padding = '0';
+    for (const s of [result, coll, pause, clear]) s.style.padding = '0';
   },
 
   update(ctx) {

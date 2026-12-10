@@ -142,8 +142,7 @@ export function createView({ root, shop, run, events, actions }) {
       el('div', 'big', '내 로봇을 강화합니다'),
       el('div', 'desc', '스탯 3개 중 하나를 고릅니다'),
       el('div', 'warnText', ' '),
-      el('div', 'cost', pix('무료', PAL.green)),
-      el('div', 'badge ok', '비트가 들지 않음'));
+      el('div', 'cost', pix('무료', PAL.green)));
     card.dataset.cat = String(i);
     return card;
   }
@@ -156,8 +155,7 @@ export function createView({ root, shop, run, events, actions }) {
       el('div', 'big', s.name),
       el('div', 'meta', `${lv ? s.show(lv) : '지금 0'} → ${s.show(lv + 1)}`),
       el('div', 'desc', s.desc),
-      el('div', 'cost', pix('무료', PAL.green)),
-      el('div', 'badge ok', '비트가 들지 않음'));
+      el('div', 'cost', pix('무료', PAL.green)));
     card.dataset.offer = String(i);
     return card;
   }
@@ -172,7 +170,7 @@ export function createView({ root, shop, run, events, actions }) {
       el('div', 'desc', CAT_TEXT[cat][1]),
       el('div', 'warnText', cat === 'start' ? '주의: 가장 비싼 종류입니다' : ' '),
       el('div', 'cost', cost),
-      catBadge(cat));
+      shop.bought === 0 ? null : catBadge(cat));
     card.dataset.cat = String(i);
     return card;
   }
@@ -191,7 +189,7 @@ export function createView({ root, shop, run, events, actions }) {
       b.limit && el('div', 'warnText', `제한: ${b.limit}`),
       idle && el('div', 'warnText', '주의: 지금 가진 동작에는 안 붙음'),
       el('div', 'cost', o.price === 0 ? pix('무료', PAL.green) : pix(`${o.price} 비트`, o.price > run.bits ? PAL.red : PAL.gold)),
-      full ? el('div', 'badge no', '보관함이 꽉 참') : badge(o.price));
+      full ? el('div', 'badge no', '보관함이 꽉 참') : o.price === 0 ? null : badge(o.price));
     card.dataset.offer = String(i);
     return card;
   }
@@ -246,8 +244,8 @@ export function createView({ root, shop, run, events, actions }) {
     modal.append(viewport);
     if (!cam) {
       const rr = root.getBoundingClientRect(), vb = viewport.getBoundingClientRect(), k = rr.width / DW;
-      const z = 0.85;
-      cam = { z, x: 24, y: vb.height / k / 2 - (BOARD_H / 2) * z };
+      const z = 1.4; // 시작 자리 넷과 내 로봇이 한 화면에 들어온다
+      cam = { z, x: 24, y: -(START_YS[0] - 56) * z };
     }
     applyCam();
     const trees = shop.trees();
@@ -262,6 +260,8 @@ export function createView({ root, shop, run, events, actions }) {
       path(d, filled ? 'wire' : 'wire ghostwire');
       if (!filled) board.append(at(el('div', 'slotGhost', icon('clock', 36), el('span', '', `시작 자리 ${i + 1}`)), START_X, y));
     });
+    const end = trees[0]?.nodes.at(-1); // 산 블록을 이을 자리를 그 옆에서 알려 준다
+    if (end && shop.phase === 'place' && shop.node(shop.justBought)?.tray) board.append(at(el('div', 'msg nextHint', '◀ 아래에서 산 블록을 끌어 여기에 이으세요'), end.x + NODE_W + 56, end.y + 16));
     const live = new Map(); // key -> { tree, i, compiled }
     for (const tree of trees) {
       const compiled = compileLine(tree.ids, tree.up);
@@ -280,7 +280,7 @@ export function createView({ root, shop, run, events, actions }) {
       if (b.cat === 'start' && info) {
         // 이 줄이 쓴 메모리(12칸 중)
         const used = memoryOf(info.tree.ids);
-        node.append(el('div', 'membar', ...Array.from({ length: memoryLimit() }, (_, i) => el('i', i < used ? 'on' : ''))));
+        node.append(el('div', 'membar', ...Array.from({ length: memoryLimit() }, (_, i) => el('i', i < used ? 'on' : ''))), el('span', 'memtxt', `메모리 ${used}/${memoryLimit()}`));
       }
       if (b.cat !== 'start') node.append(el('i', 'port in'));
       const out = el('i', 'port out');
@@ -300,7 +300,7 @@ export function createView({ root, shop, run, events, actions }) {
         board.append(cut);
       }
     }
-    if (trees.length < MAX_LINES) viewport.append(el('div', 'boardHint', `시작 블록 ${trees.length}/${MAX_LINES} · 빈 곳을 끌면 이동, 휠로 확대·축소`));
+    if (trees.length < MAX_LINES) viewport.append(el('div', 'boardHint', `시작 블록 ${trees.length}/${MAX_LINES}`));
   }
 
   function renderTray() {

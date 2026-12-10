@@ -33,9 +33,9 @@ export function drawHpBar(g, cx, y, ratio, lost) {
   const box = (bx, by, w, h, c) => { g.fillStyle = c; g.fillRect(bx, by, w, h); };
   // 바깥 검정 → 금테(위는 밝게, 아래는 어둡게) → 체력
   box(x - 1, y - 2, BAR_W + 2, BAR_H + 4, PAL.ink);
-  box(x - 1, y - 1, BAR_W + 2, 1, PAL.goldHi);
+  box(x - 1, y - 1, BAR_W + 2, 1, PAL.goldDk);
   box(x - 1, y + BAR_H, BAR_W + 2, 1, PAL.goldDk);
-  box(x, y, BAR_W, BAR_H, PAL.redDk);
+  box(x, y, BAR_W, BAR_H, PAL.ink);
   const px = (r) => Math.round(r * BAR_W);
   if (lost !== null) box(x, y, px(lost), BAR_H, PAL.white);
   const fill = ratio > 0 ? Math.max(1, px(ratio)) : 0;

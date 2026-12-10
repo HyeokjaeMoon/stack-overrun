@@ -1,5 +1,4 @@
 /* 화면 장식: 12x12 픽셀 아이콘과 회로판 배경. 모두 코드로 만든 SVG 다. */
-import { PAL } from '../01-pixel-render/palette.js';
 
 const ICONS = {
   clock: ['....####....', '..##....##..', '.#...##...#.', '.#...##...#.', '#....##....#', '#....####..#', '#....####..#', '#..........#', '.#........#.', '.#........#.', '..##....##..', '....####....'],
@@ -40,50 +39,4 @@ export function icon(name, size = 48, color = '') {
   if (color) n.style.color = color;
   n.innerHTML = `<svg viewBox="0 0 12 12" width="${size}" height="${size}" shape-rendering="crispEdges"><path d="${rects(name)}" fill="currentColor"/></svg>`;
   return n;
-}
-
-/* 회로판 배경 한 장(1920x1080): 배선, 납땜 자리, 네 귀퉁이의 칩. 어둡게 두어 글자보다 튀지 않는다. */
-export function boardBackground() {
-  const out = [];
-  const line = (pts) => out.push(`<polyline points="${pts}" fill="none" stroke="#2c3a2e" stroke-width="8"/>`);
-  const pad = (x, y) => out.push(`<rect x="${x - 12}" y="${y - 12}" width="24" height="24" fill="#4a4226"/><rect x="${x - 4}" y="${y - 4}" width="8" height="8" fill="#0b0d12"/>`);
-  const chip = (x, y, w, h) => {
-    for (let i = 16; i < w - 8; i += 32) out.push(`<rect x="${x + i}" y="${y - 12}" width="12" height="${h + 24}" fill="#4d5563"/>`);
-    out.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#1a1d24"/><rect x="${x + 8}" y="${y + 8}" width="${w - 16}" height="${h - 16}" fill="#232833"/><rect x="${x + 16}" y="${y + 16}" width="12" height="12" fill="#4d5563"/>`);
-  };
-  for (let k = 0; k < 4; k++) {
-    const y = 40 + k * 28, x = 520 + k * 40;
-    line(`0,${y} ${x},${y} ${x + 80},${y + 80}`); pad(x + 80, y + 80);
-    line(`1920,${1040 - k * 28} ${1400 - k * 40},${1040 - k * 28} ${1320 - k * 40},${960 - k * 28}`); pad(1320 - k * 40, 960 - k * 28);
-    line(`${1920 - k * 32},200 ${1840 - k * 32},280 ${1840 - k * 32},${620 + k * 40}`); pad(1840 - k * 32, 620 + k * 40);
-    line(`${k * 32},880 ${80 + k * 32},800 ${80 + k * 32},${420 - k * 40}`); pad(80 + k * 32, 420 - k * 40);
-  }
-  chip(40, 1000, 224, 56); chip(1656, 1000, 224, 56);
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" shape-rendering="crispEdges"><rect width="1920" height="1080" fill="${PAL.void}"/>${out.join('')}</svg>`;
-  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
-}
-
-/* 조립판 바닥(3600x2400): 흩어 놓은 칩과 배선. 놓을 곳을 가리지 않게 어둡게 둔다. */
-export function boardTraces(W = 4400, H = 2400) {
-  const o = [];
-  const line = (pts) => o.push(`<polyline points="${pts}" fill="none" stroke="#245235" stroke-width="8"/>`);
-  const pad = (x, y) => o.push(`<rect x="${x - 12}" y="${y - 12}" width="24" height="24" fill="#33703f"/><rect x="${x - 4}" y="${y - 4}" width="8" height="8" fill="#0c1812"/>`);
-  const chip = (x, y, w, h) => {
-    for (let i = 16; i < w - 8; i += 32) o.push(`<rect x="${x + i}" y="${y - 12}" width="12" height="${h + 24}" fill="#2a5a38"/>`);
-    o.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#173626"/><rect x="${x + 8}" y="${y + 8}" width="${w - 16}" height="${h - 16}" fill="#112a1d"/>`);
-  };
-  for (let gy = 0; gy < 4; gy++) {
-    for (let gx = 0; gx < 6; gx++) {
-      const x = 900 + gx * 560 + (gy % 2) * 120, y = 120 + gy * 600 + ((gx * 7) % 3) * 60;
-      if (x + 400 > W) continue;
-      chip(x, y, 240 + ((gx + gy) % 3) * 40, 120 + (gy % 2) * 40);
-      for (let k = 0; k < 4; k++) {
-        const ly = y + 260 + k * 24;
-        line(`${x - 120},${ly} ${x + 120},${ly} ${x + 200},${ly + 80} ${x + 420},${ly + 80}`);
-        pad(x - 120, ly);
-      }
-    }
-  }
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" shape-rendering="crispEdges">${o.join('')}</svg>`;
-  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }

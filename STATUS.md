@@ -136,3 +136,9 @@
 - 확인: npm run check, replay-check, tutorial-check, demo-check, i18n(en/ja), perf 5개 카메라 p99 13.2~14.7ms.
 - 남은 것: 봇(노말만, 8시드, 15분)의 평균 생존이 609초 → 약 495초로 어려워졌다. 사람이 해 보고 수치를 정한다. 클리어율 15% 보정은 다시 하지 않았다.
 - 시각 비평(critique/04-newbugs-r1.md, r2.md): 5/10 → 6/10. r2 의 주요 문제 2건(진드기 모양, 돌진 방향)을 고쳤고 그 뒤 재비평은 하지 않았다.
+
+## 2026-12-10 디자인 비평 5라운드와 코드 정리
+- 디자인 비평가(.claude/agents/critic-design.md) 5라운드: 4 → 5 → 6 → 6 → 6. 7점 미달. 남은 주요 1건: 블록이 적을 때 조립판 오른쪽이 빔. 원문 critique/design-r1~r5.md. 5라운드 뒤 수정(설정 값 칸)은 다시 채점하지 않았다.
+- 코드 정리: 흐름 화면 CSS 분리(10-flow/style.js)와 겹친 규칙 합치기, 안 쓰는 함수·불러오기·번역 문장 삭제, 잘못 커밋된 undefined/ 폴더 삭제. 정리 전후 화면 11장이 픽셀 단위로 같음.
+- README 를 화면 사진과 규모 통계를 넣어 다시 씀(tools/readme-shots.mjs, tools/code-stats.mjs). PROMPT.md 의 추가된 지시를 지시문 형식으로 다듬음(원문은 git 이력).
+- 검사: check, start, replay, tutorial, score, codex, collection, boot, demo, i18n 통과. perf 5개 카메라 p99 12.9~14.0ms(AMD Radeon 820M).

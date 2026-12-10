@@ -31,14 +31,17 @@ export const CSS = `
 #ui * { box-sizing: border-box; }
 #ui .icon { display: inline-block; flex: none; line-height: 0; }
 #ui .px { display: inline-block; white-space: nowrap; }
-#ui .modal { position: absolute; inset: 0; pointer-events: auto; background-color: #07090d; background-size: 3840px 2160px; }
+#ui .modal { position: absolute; inset: 0; pointer-events: auto; background-color: #07090d; background-image: linear-gradient(90deg, transparent 92px, #0c1812 92px), linear-gradient(transparent 92px, #0c1812 92px); background-size: 96px 96px; }
 @keyframes uiFade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes uiRise { from { opacity: 0; transform: translateY(120px); } to { opacity: 1; transform: none; } }
 #ui .modal.enter { animation: uiFade .3s steps(5) both; }
 #ui .modal.enter .card, #ui .modal.swap .card { animation: uiRise .4s steps(6) both; }
 #ui .modal .card:nth-child(2) { animation-delay: .08s; }
 #ui .modal .card:nth-child(3) { animation-delay: .16s; }
-#ui .stage { position: absolute; left: 960px; top: 540px; width: 1920px; height: 1080px; }
+#ui .stage { position: absolute; left: 960px; top: 540px; width: 1920px; height: 1080px; transform: scale(1.5); }
+#ui .stage .title { left: 88px; }
+#ui .stage .wallet { right: 88px; }
+#ui .stage .status { left: 88px; right: 88px; }
 #ui .warnText { color: #ffd24a; }
 #ui .badText { color: #ff9a9a; }
 
@@ -67,20 +70,17 @@ ${shapes('.body', 112, 28)}
 #ui .cards.three { gap: 56px; }
 #ui .card { position: relative; height: 624px; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 0 24px 24px; text-align: center;
   background: #161b26; border: 8px solid var(--rar, var(--cat)); box-shadow: 0 0 0 4px #0d0f14, 0 16px 0 4px rgba(0, 0, 0, .5), inset 0 0 0 4px #0d0f14; cursor: pointer; }
-#ui .card::before, #ui .card::after { content: ''; position: absolute; bottom: 12px; width: 20px; height: 20px; background: #f2c23a; box-shadow: inset 0 0 0 4px #9a6a14; }
-#ui .card::before { left: 12px; }
-#ui .card::after { right: 12px; }
 #ui .card:hover { background: #222a3a; box-shadow: 0 0 0 4px #fff2b0, 0 16px 0 4px rgba(0, 0, 0, .5), inset 0 0 0 4px #0d0f14; }
 #ui .catcard { width: 640px; }
 #ui .offer { width: 544px; gap: 8px; }
-#ui .card .ribbon { align-self: stretch; margin: 0 -24px; background: var(--cat); color: #fff; padding: 8px; font-weight: 700; box-shadow: inset 0 4px 0 rgba(255,255,255,.25), inset 0 -8px 0 rgba(0,0,0,.35); white-space: nowrap; }
+#ui .card .ribbon { align-self: stretch; max-width: none !important; margin: 0 -24px; background: var(--cat); color: #fff; padding: 8px; font-weight: 700; box-shadow: inset 0 4px 0 rgba(255,255,255,.25), inset 0 -8px 0 rgba(0,0,0,.35); white-space: nowrap; }
 #ui .card .portrait { display: flex; align-items: center; justify-content: center; color: var(--lite); background: #0d0f14; border: 4px solid var(--cat); box-shadow: 0 0 0 4px #0d0f14; margin-top: 8px; }
 #ui .catcard .portrait { width: 192px; height: 192px; }
 #ui .offer .portrait { width: 128px; height: 128px; }
 #ui .card .big { font: 700 45px/50px MonaS12, system-ui; }
 #ui .card .meta { display: flex; gap: 24px; justify-content: center; color: #48e0ff; }
 #ui .card .attack { display: flex; align-items: center; gap: 8px; color: #f4f6f8; }
-#ui .card .desc { color: #c8d2dc; }
+#ui .card .desc { color: #dde5ee; text-wrap: balance; }
 #ui .card > div { flex: none; max-width: 100%; }
 #ui .card .cost { margin-top: auto; background: #0d0f14; padding: 4px 32px; font-size: 45px; line-height: 60px; }
 #ui .swatch { display: inline-block; width: 24px; height: 24px; border: 4px solid #0d0f14; flex: none; }
@@ -101,9 +101,9 @@ ${shapes('.body', 112, 28)}
 #ui .btns.bottom { left: 0; right: 0; top: 1016px; justify-content: center; }
 #ui .btns.top { right: 520px; top: 24px; }
 #ui .btns.top .btn { min-width: 320px; text-align: center; }
-#ui .btn { background: #454c5c; border: 0; border-bottom: 8px solid #20242e; box-shadow: 0 0 0 4px #0d0f14; color: #fff; font: 400 30px/40px MonaS12, system-ui; padding: 8px 40px; cursor: pointer; pointer-events: auto; white-space: nowrap; }
+#ui .btn { background: #12261c; border: 4px solid #62e08a; border-bottom-width: 8px; box-shadow: 0 0 0 4px #0d0f14; color: #fff; font: 400 30px/40px MonaS12, system-ui; padding: 8px 40px; cursor: pointer; pointer-events: auto; white-space: nowrap; }
 #ui .btn:disabled { color: #8d97a8; background: #262b36; cursor: not-allowed; }
-#ui .btn.go { background: #1d7a3c; border-bottom-color: #0f3f20; font-weight: 700; }
+#ui .btn.go { background: #3a2e0c; border-color: #e8c04a; color: #fff2b0; font-weight: 700; }
 
 /* ───── 조립판 ───── */
 #ui .howto { position: absolute; left: 40px; right: 40px; top: 92px; display: flex; gap: 96px; white-space: nowrap; color: #c8d2dc; }
@@ -111,7 +111,7 @@ ${shapes('.body', 112, 28)}
 #ui .viewport { position: absolute; left: 40px; right: 40px; top: 156px; bottom: 332px; overflow: hidden; background: #08100c; cursor: grab;
   box-shadow: 0 0 0 4px #0d0f14, 0 0 0 12px #9a6a14, 0 0 0 16px #f2c23a, 0 0 0 20px #0d0f14; }
 #ui .viewport.panning { cursor: grabbing; }
-#ui .board { position: absolute; left: 0; top: 0; width: 4400px; height: 2400px; transform-origin: 0 0; background-color: #0c1812; }
+#ui .board { position: absolute; left: 0; top: 0; width: 4400px; height: 2400px; transform-origin: 0 0; background-color: #0c1812; background-image: linear-gradient(90deg, transparent 44px, #11221a 44px), linear-gradient(transparent 44px, #11221a 44px); background-size: 48px 48px; }
 #ui .hero { position: absolute; width: 232px; height: 112px; display: flex; align-items: center; gap: 16px; padding: 0 16px; background: #1a1d24; border: 4px solid #48e0ff; box-shadow: 0 0 0 4px #0d0f14; color: #48e0ff; pointer-events: none; }
 #ui .hero b { color: #f4f6f8; }
 #ui .wire.ghostwire { stroke: #2f6a3f; stroke-dasharray: 16 8; }
@@ -138,8 +138,10 @@ html:not([lang=ko]) #ui .body .nm, html:not([lang=ko]) #ui .body .nm.long { font
 #ui .membar { position: absolute; left: 4px; right: 4px; top: 116px; height: 12px; display: flex; gap: 2px; pointer-events: none; }
 #ui .membar i { flex: 1; background: #343b49; }
 #ui .membar i.on { background: #48e0ff; }
+#ui .memtxt { position: absolute; left: 4px; top: 132px; color: #48e0ff; white-space: nowrap; pointer-events: none; }
+#ui .msg.nextHint { color: #fff2b0; border: 4px solid #e8c04a; font-size: 33px; line-height: 45px; padding: 8px 24px; white-space: nowrap; z-index: 7; bottom: auto; right: auto; width: max-content; }
 #ui .port { position: absolute; top: 42px; width: 28px; height: 28px; background: #f2c23a; border: 4px solid #0d0f14; box-shadow: inset 0 0 0 4px #9a6a14; z-index: 2; }
-#ui .port.in { left: -14px; width: 20px; left: -8px; top: 46px; height: 20px; box-shadow: none; }
+#ui .port.in { left: -8px; top: 46px; width: 20px; height: 20px; box-shadow: none; }
 #ui .port.out { right: -14px; cursor: crosshair; }
 #ui .port.out::after { content: ''; position: absolute; inset: -16px; }
 #ui .port.out:hover { background: #5cff7a; }
@@ -168,8 +170,9 @@ html:not([lang=ko]) #ui .body .nm, html:not([lang=ko]) #ui .body .nm.long { font
 #ui .cut.over { opacity: 1; background: #fff; color: #0d0f14; }
 #ui .slotGhost { position: absolute; width: 232px; height: 112px; border: 4px dashed #3f8a54; color: #5aa06c; display: flex; align-items: center; justify-content: center; gap: 12px; pointer-events: none; white-space: nowrap; }
 #ui .boardHint { position: absolute; right: 16px; bottom: 8px; z-index: 6; color: #9db8a8; background: #0c1812; white-space: nowrap; pointer-events: none; }
-#ui .msg { position: absolute; left: 16px; bottom: 8px; max-width: 2400px; z-index: 6; background: #0d0f14; color: #ff9a9a; padding: 4px 16px; white-space: nowrap; z-index: 5; pointer-events: none; }
+#ui .msg { position: absolute; left: 16px; bottom: 8px; max-width: 2400px; z-index: 5; background: #0d0f14; color: #ff9a9a; padding: 4px 16px; white-space: nowrap; pointer-events: none; }
 #ui .msg.hintMsg { color: #5cff7a; }
+#ui .viewport:has(.nextHint) .msg.hintMsg { display: none; }
 #ui .msg.shopMsg { left: 0; right: 0; margin: 0 auto; width: max-content; bottom: auto; top: 972px; background: none; padding: 0; }
 #ui .tray { position: absolute; left: 40px; bottom: 188px; width: 1840px; height: 120px; }
 #ui .trayName { position: absolute; left: 0; top: 0; width: 208px; height: 112px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #1a1d24; border: 4px solid #f2c23a; color: #fff2b0; }
@@ -205,7 +208,7 @@ html:not([lang=ko]) #ui .body .nm, html:not([lang=ko]) #ui .body .nm.long { font
 #ui .stat .lv b { display: block; height: 100%; background: #5cff7a; }
 #ui .hint { position: absolute; left: 16px; bottom: 16px; background: #0d0f14; border: 4px solid #2b303a; padding: 4px 16px; white-space: nowrap; }
 #ui .newbug { position: absolute; left: 0; right: 0; top: 120px; margin: 0 auto; width: max-content; display: flex; flex-direction: column; align-items: center; background: #0d0f14; border: 4px solid #ff5a30; padding: 8px 40px; pointer-events: none; white-space: nowrap; animation: newbug 5s steps(50) forwards; }
-#ui .newbug small { color: #ff8a5c; }
+#ui .newbug small { color: #ff8a5c; font-size: 36px; line-height: 48px; }
 #ui .newbug b { color: #fff2b0; font-size: 45px; line-height: 60px; font-weight: 400; }
 #ui.open .newbug { display: none; }
 @keyframes newbug { 0% { opacity: 0; } 6% { opacity: 1; } 88% { opacity: 1; } 100% { opacity: 0; } }

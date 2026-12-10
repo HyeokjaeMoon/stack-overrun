@@ -46,12 +46,6 @@ function codeSheet(w, h) {
       x += line.length * 4 + 8 + Math.floor(rand() * 12);
     }
   }
-  // 밝은 네모 칸(커서·창)
-  for (let i = 0; i < (w * h) / 1800; i++) {
-    const bw = 3 + Math.floor(rand() * 8), bh = rand() < 0.6 ? 5 : 11;
-    g.fillStyle = rand() < 0.4 ? '#d8ffe4' : '#62e08a';
-    g.fillRect(Math.floor(rand() * (w - bw)), Math.floor(rand() * (h - bh)), bw, bh);
-  }
   return c;
 }
 
@@ -176,6 +170,8 @@ export function createMenuBackground() {
       BUG.forEach((row, r) => [...row].forEach((ch, c) => { if (ch === 'x') g.fillRect(Math.floor(x) + c + (legs && (r === 0 || r === 6) ? 1 : 0), y + r, 1, 1); }));
     }
     drawLiveDecor(g, t);
+    g.fillStyle = 'rgba(1, 7, 4, .5)'; g.fillRect(150, 76, 180, 94);
+    g.fillStyle = 'rgba(1, 7, 4, .45)'; g.fillRect(0, 0, W, H); // 배경 전체를 눌러 버튼이 먼저 보이게
     drawRobot(g, t);
     // 떠다니는 먼지
     g.fillStyle = 'rgba(158,255,196,.35)';

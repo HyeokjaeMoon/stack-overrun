@@ -9,9 +9,9 @@ export const STORAGE = 5;   // 시작에 이어지지 않은 블록을 가질 �
 /* 조립판 크기(화면 설계 px). 블록 한 칸과 칸 사이 */
 export const BOARD_W = 4400, BOARD_H = 2400;
 /* 마인드맵: 내 로봇은 맨 왼쪽 가운데, 시작 블록 자리 4개가 위에서 아래로 뻗는다(맨 위부터 채운다) */
-export const CHAR_X = 48, CHAR_Y = BOARD_H / 2 - 56;
+export const CHAR_X = 48, CHAR_Y = 808; // 시작 자리 넷의 가운데
 export const START_X = 520;
-export const START_YS = [0, 1, 2, 3].map((i) => 304 + i * 560);
+export const START_YS = [0, 1, 2, 3].map((i) => 304 + i * 336);
 export const NODE_W = 232, NODE_H = 112, GAP_X = 72, GAP_Y = 24;
 export const REROLL_PRICE = 15;
 export const PRICE_GROWTH = 1.14;

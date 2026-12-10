@@ -9,7 +9,7 @@ import { SPEED, MAX_HP } from '../03-player/index.js';
 import { loadFont } from '../../fonts/font.js';
 import { CSS } from './style.js';
 import { createView } from './view.js';
-import { boardBackground, boardTraces, icon } from './art.js';
+import { icon } from './art.js';
 import { PAL } from '../01-pixel-render/palette.js';
 
 export default {
@@ -41,8 +41,7 @@ export default {
     };
 
     const style = document.createElement('style');
-    style.textContent = `${CSS}\n#ui .modal { background-image: ${boardBackground()}; }
-#ui .board { background-image: ${boardTraces()}, linear-gradient(90deg, transparent 44px, #14271c 44px), linear-gradient(transparent 44px, #14271c 44px); background-size: 4400px 2400px, 48px 48px, 48px 48px; background-position: 0 0; background-repeat: no-repeat, repeat, repeat; }`;
+    style.textContent = CSS;
     const root = document.createElement('div');
     root.id = 'ui';
     document.head.append(style);

@@ -38,14 +38,6 @@ function speckle(rect, r, n, colors) {
   for (let i = 0; i < n; i++) rect(Math.floor(r() * TILE), Math.floor(r() * TILE), 1, 1, colors[(r() * colors.length) | 0]);
 }
 
-/* 은은한 격자: 64px 마다 한 칸씩 살짝 다른 색 */
-function patches(rect, r, size, colors) {
-  for (let y = 0; y < TILE; y += size) for (let x = 0; x < TILE; x += size) {
-    const c = colors[(r() * colors.length) | 0];
-    if (c) rect(x, y, size, size, c);
-  }
-}
-
 function via(p, x, y, ring, hole) { p.disc(x, y, 3, ring); p.rect(x - 1, y - 1, 2, 2, hole); }
 
 /* 기판은 128px 칸 8x8 로 나눠 칸마다 한 가지만 놓는다. 칸 안에서 끝나므로 서로 겹치거나 끊기지 않는다.

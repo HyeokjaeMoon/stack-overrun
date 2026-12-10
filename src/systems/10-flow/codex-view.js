@@ -36,7 +36,7 @@ function picture(kind, dark) {
   const cv = document.createElement('canvas');
   cv.width = Math.max(...xs) - x0 + 1; cv.height = Math.max(...ys) - y0 + 1;
   const g = cv.getContext('2d');
-  for (const [x, y, col] of dots) { g.fillStyle = dark ? '#39434f' : col; g.fillRect(x - x0, y - y0, 1, 1); }
+  for (const [x, y, col] of dots) { g.fillStyle = dark ? '#5c6b7c' : col; g.fillRect(x - x0, y - y0, 1, 1); }
   const out = { url: cv.toDataURL(), w: cv.width, h: cv.height };
   images.set(key, out);
   return out;

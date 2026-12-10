@@ -27,7 +27,8 @@ const canvas = document.getElementById('view');
 
 function fail(err) {
   console.error(err);
-  boot.classList.remove('done');
+  window.__boot?.stop();
+  boot.classList.remove('done', 'off');
   boot.innerHTML = '';
   const p = document.createElement('p');
   p.className = 'err';
@@ -43,6 +44,7 @@ async function start() {
   // 시스템 파일은 직접 import 하지 말고 ctx.THREE 를 쓰면 이 규칙이 자동으로 지켜진다.
   const THREE = CONFIG.renderer === 'webgpu' ? await import('three/webgpu') : await import('three');
 
+  window.__boot?.set(0.25);
   let renderer, backend;
   if (CONFIG.renderer === 'webgpu') {
     renderer = new THREE.WebGPURenderer({ canvas, antialias: true });
@@ -122,7 +124,7 @@ async function start() {
   addEventListener('resize', resize);
   resize();
 
-  for (const s of SYSTEMS) await s.init?.(ctx);
+  for (const [i, s] of SYSTEMS.entries()) { await s.init?.(ctx); window.__boot?.set(0.35 + 0.6 * ((i + 1) / SYSTEMS.length)); }
   setCamera(params.get('cam') || cams[0].name);
 
   function tick() {
@@ -174,7 +176,7 @@ async function start() {
   render();
   await nextFrame();
   if (capture) boot.style.display = 'none'; // 캡처에는 페이드 중인 로딩 화면이 찍히면 안 된다
-  else boot.classList.add('done');
+  else window.__boot ? window.__boot.done() : boot.classList.add('done');
 
   /* ?sync=1 (tools/perf.mjs 전용): 프레임마다 GPU 가 다 그릴 때까지 기다린다.
    * 수직 동기를 끄고 재면 명령이 끝없이 쌓여 내장 GPU 드라이버가 초기화되므로,

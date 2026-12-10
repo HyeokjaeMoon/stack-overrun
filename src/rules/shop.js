@@ -48,7 +48,6 @@ export function createShop({ rng, events, run, getTime = () => 0, onStack = () =
     queue: [],          // 아직 열지 않은 상점의 출처
     justBought: null,   // 방금 산 블록의 key
     message: '',
-    script: null,       // 튜토리얼이 정해 주는 것: { cats, offers, stats, allow, lock }
     version: 0,         // 화면이 다시 그릴 때를 아는 값
   };
   const touch = () => { shop.version++; };
@@ -122,24 +121,6 @@ export function createShop({ rng, events, run, getTime = () => 0, onStack = () =
     touch();
   };
 
-  /* 튜토리얼: 조립판을 정해진 상태로 놓는다. list = [블록 id, 앞 블록 번호(-1 = 선 없음), 보관함인가] */
-  shop.load = (list) => {
-    const made = [];
-    let col = 0, loose = 0;
-    for (const [id, from, tray] of list) {
-      const p = from >= 0 ? made[from] : null;
-      let at = { x: 0, y: 0 };
-      if (!tray) {
-        if (BY_ID[id].cat === 'start') at = { x: START_X, y: START_YS[0] };
-        else if (p) at = { x: p.x + NODE_W + GAP_X, y: p.y };
-        else at = { x: START_X + (NODE_W + GAP_X) * (1 + col++), y: START_YS[0] + (NODE_H + GAP_Y) * (1 + loose++) };
-      }
-      made.push(makeNode(id, 0, { tray: !!tray, from: p ? p.key : null, ...at }));
-    }
-    shop.nodes = made;
-    shop.justBought = null; shop.message = '';
-    touch();
-  };
 
   /* 시험 도구: 보관함에 블록을 넣어 준다 */
   shop.give = (id, paid = 20) => {
@@ -169,7 +150,7 @@ export function createShop({ rng, events, run, getTime = () => 0, onStack = () =
       if (!pool.length) pool = BLOCKS.filter(free);
       picked.push(pool[Math.floor(rng.next() * pool.length)].id);
     }
-    shop.offers = (shop.script?.offers || picked).map((id) => ({ id, price: priceOf(id, shop.bought) }));
+    shop.offers = picked.map((id) => ({ id, price: priceOf(id, shop.bought) }));
   };
 
   /* 아직 다 올리지 않은 스탯 중 3개 */
@@ -177,14 +158,14 @@ export function createShop({ rng, events, run, getTime = () => 0, onStack = () =
     const pool = STATS.filter((s) => statLevel(run, s.id) < s.max).map((s) => s.id);
     const picked = [];
     while (picked.length < 3 && pool.length) picked.push(pool.splice(Math.floor(rng.next() * pool.length), 1)[0]);
-    shop.offers = (shop.script?.stats || picked).map((stat) => ({ stat, price: 0 })); // 스탯 강화는 비트가 들지 않는다
+    shop.offers = picked.map((stat) => ({ stat, price: 0 })); // 스탯 강화는 비트가 들지 않는다
   };
   const rollAll = () => (shop.cat === 'stat' ? rollStats() : rollOffers());
 
   shop.open = (source = 'levelup') => {
     if (shop.phase && shop.phase !== 'stack') { shop.queue.push(source); return; }
     // 첫 화면은 둘 중 하나: 코드 블록(종류는 무작위) 또는 스탯 강화
-    shop.cats = shop.script?.cats?.slice() || [CAT_IDS[Math.floor(rng.next() * 4)], 'stat'];
+    shop.cats = [CAT_IDS[Math.floor(rng.next() * 4)], 'stat'];
     Object.assign(shop, { phase: 'category', source, cat: null, offers: [], rerolled: false, justBought: null, message: '' });
     events.log('shop-open', { source, cats: shop.cats, bits: Math.floor(run.bits), level: run.level || 0 });
     touch();
@@ -192,8 +173,6 @@ export function createShop({ rng, events, run, getTime = () => 0, onStack = () =
 
   shop.pickCategory = (i) => {
     if (shop.phase !== 'category' || !shop.cats[i]) return false;
-    const allow = shop.script?.allow;
-    if (allow && allow !== (shop.cats[i] === 'stat' ? 'stat' : 'action')) return false;
     shop.cat = shop.cats[i];
     shop.phase = 'offer';
     rollAll();
@@ -216,7 +195,6 @@ export function createShop({ rng, events, run, getTime = () => 0, onStack = () =
       if (o.stat === 'memory') setMemoryBonus(run.stats.memory);
       onStat(o.stat, run.stats[o.stat]);
       events.log('buy-stat', { stat: o.stat, name: STAT_BY_ID[o.stat].name, level: run.stats[o.stat], price: o.price, bits: Math.floor(run.bits) });
-      if (shop.script) shop.script.lock = false;
       shop.close();
       return true;
     }
@@ -244,7 +222,7 @@ export function createShop({ rng, events, run, getTime = () => 0, onStack = () =
 
   /* 건너뛰기 또는 계속하기. 밀린 상점이 있으면 바로 다음 것을 연다. */
   shop.close = () => {
-    if (!shop.phase || (shop.script?.lock && shop.phase !== 'stack')) return;
+    if (!shop.phase) return;
     events.log(shop.phase === 'stack' ? 'stack-close' : shop.phase === 'place' ? 'shop-close' : 'shop-skip', { bits: Math.floor(run.bits) });
     shop.phase = null;
     shop.justBought = null;
@@ -313,9 +291,36 @@ export function createShop({ rng, events, run, getTime = () => 0, onStack = () =
     return '';
   };
 
+  /* 자동 정렬: 줄은 위 시작 자리부터 가로로 펴고, 갈래는 아래 줄로, 선이 없는 블록은 맨 아래에 모은다.
+   * 위아래 순서를 지키므로 실행 순서는 바뀌지 않는다 */
+  const arrange = (nodes) => {
+    const starts = startsOf(nodes);
+    let low = 0;
+    starts.forEach((s, line) => {
+      const { nodes: tree } = treeOf(nodes, s);
+      let row = 0;
+      const sorted = tree.map((n) => ({ ...n })); // 옮기기 전의 위아래 순서로 따라간다
+      const order = (key) => kidsOf(sorted, key).map((k) => byKey(tree, k.key));
+      const walk = (n, depth) => {
+        n.x = Math.min(START_X + depth * (NODE_W + GAP_X), BOARD_W - NODE_W);
+        n.y = START_YS[line] + row * (NODE_H + GAP_Y);
+        order(n.key).forEach((k, i) => { if (i) row++; walk(k, depth + 1); });
+      };
+      walk(s, 0);
+      low = Math.max(low, START_YS[line] + row * (NODE_H + GAP_Y));
+    });
+    looseOf(nodes).filter((n) => !n.tray).forEach((n, i) => {
+      n.from = null;
+      n.x = START_X + (i % 6) * (NODE_W + GAP_X);
+      n.y = Math.min(BOARD_H - NODE_H, Math.max(low, START_YS[2]) + 2 * (NODE_H + GAP_Y) + Math.floor(i / 6) * (NODE_H + GAP_Y));
+    });
+    return nodes;
+  };
+
   /* 작업을 한 결과를 만든다(원본은 그대로) */
   const plan = (op) => {
     const nodes = shop.nodes.map((n) => ({ ...n }));
+    if (op.type === 'arrange') return { nodes: arrange(nodes) };
     const n = byKey(nodes, op.key);
     if (!n) return { reason: 'unknown' };
     if (op.type === 'place') {

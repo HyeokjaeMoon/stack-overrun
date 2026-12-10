@@ -416,6 +416,7 @@ export function createView({ root, shop, run, events, actions }) {
     const btns = el('div', 'btns top');
     if (shop.phase === 'place') btns.append(button('계속하기 [Space]', 'continue', 'go', actions.close));
     else btns.append(button('닫기 [Tab]', 'close', 'go', actions.close));
+    btns.append(button('자동 정렬', 'arrange', '', () => { cam = null; actions.edit({ type: 'arrange' }); }));
     btns.append(button(guide ? '배치 추천 닫기' : '배치 추천', 'guide', '', () => { guide = !guide; render(); }));
     modal.append(how, btns);
     renderBoard();

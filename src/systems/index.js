@@ -17,6 +17,7 @@ import player from './03-player/index.js';
 import enemies from './04-enemies/index.js';
 import codeRuntime from './05-code-runtime/index.js';
 import codeEditor from './06-code-editor/index.js';
+import supply from './07-supply/index.js';
 import effects from './08-effects/index.js';
 import sound from './09-sound/index.js';
 import flow from './10-flow/index.js';
@@ -28,6 +29,7 @@ export const SYSTEMS = [
   enemies,
   codeRuntime,
   codeEditor,
+  supply,
   effects,
   sound,
   flow,

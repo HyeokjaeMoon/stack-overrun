@@ -6,6 +6,7 @@ export function createInput(canvas, { capture }) {
   const keys = new Set();
   const pressed = new Set();   // 이번 틱에 새로 눌린 키
   const look = { dx: 0, dy: 0 };
+  const pointer = { down: false, x: 0, y: 0 }; // 왼쪽 버튼을 누른 채면 그쪽으로 걷는다(창 좌표)
 
   function press(code, down) {
     if (down) { if (!keys.has(code)) pressed.add(code); keys.add(code); }
@@ -18,13 +19,18 @@ export function createInput(canvas, { capture }) {
       if (!e.repeat) press(e.code, true);
     });
     addEventListener('keyup', (e) => press(e.code, false));
-    addEventListener('blur', () => keys.clear());
+    const at = (e) => { pointer.x = e.clientX; pointer.y = e.clientY; };
+    addEventListener('pointerdown', (e) => { if (e.button === 0 && e.target.tagName === 'CANVAS') { at(e); pointer.down = true; } });
+    addEventListener('pointermove', at);
+    addEventListener('pointerup', () => { pointer.down = false; });
+    addEventListener('pointercancel', () => { pointer.down = false; });
+    addEventListener('blur', () => { keys.clear(); pointer.down = false; });
   }
 
   return {
     down: (code) => keys.has(code),
     justPressed: (code) => pressed.has(code),
-    press,
+    press, pointer,
     lookDelta(dx, dy) { look.dx += dx; look.dy += dy; },
     consumeLook() { const d = { dx: look.dx, dy: look.dy }; look.dx = look.dy = 0; return d; },
     endTick() { pressed.clear(); },

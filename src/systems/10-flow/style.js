@@ -89,7 +89,7 @@ export const CSS = `
 #flow .home .head { display: flex; flex-direction: column; align-items: center; gap: 28px; }
 #flow .home h1 { font-size: 216px; line-height: 240px; letter-spacing: 12px; text-shadow: 12px 12px 0 #000, 0 0 60px rgba(98, 224, 138, .55); }
 #flow .home .sub { display: flex; align-items: center; gap: 36px; font-size: 60px; line-height: 72px; color: #c8ffd8; text-shadow: 4px 4px 0 #000; }
-#flow .home .menu-grid { display: grid; grid-template-columns: repeat(4, 640px); gap: 72px 40px; }
+#flow .home .menu-grid { display: grid; grid-template-columns: repeat(3, 640px); gap: 72px 40px; }
 #flow .home .btn small { color: #c2d2c8; font-size: 39px; line-height: 48px; }
 #flow .home .btn.off small { color: #6e7684; }
 #flow .home .btn.start { grid-column: 1 / -1; justify-self: center; width: 1100px; padding-top: 22px; padding-bottom: 22px; font-size: 84px; line-height: 102px; border-color: #fff2b0; background: #e8c04a; color: #1a1204; }
@@ -119,9 +119,15 @@ export const CSS = `
 #flow .bug.nope b { color: #7d8794; }
 #flow .tut { position: absolute; left: 50%; top: 96px; transform: translateX(-50%); max-width: 2600px; padding: 20px 48px; background: rgba(5, 12, 9, .9); border: 4px solid #62e08a; font: 700 54px/72px MonaS12, sans-serif; text-align: center; pointer-events: none; display: none; white-space: pre-line; }
 #flow .tut.on { display: block; }
+#flow .tut.hint { top: 340px; font-size: 48px; line-height: 66px; border-color: #e8c04a; width: max-content; }
+#flow .tut.hint small { color: #dde5ee; }
+#flow .tut.hint.low { top: auto; bottom: 24px; }
 #flow .tut.sim { font-size: 42px; line-height: 54px; top: 72px; padding: 8px 40px; }
 #flow .tut small { display: block; font: 400 33px/42px MonaS12, sans-serif; color: #8a93a2; }
 #flow .flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
 #flow .clock { position: absolute; left: 0; right: 0; top: 24px; text-align: center; font: 700 48px/60px MonaS12, sans-serif; color: #f4f6f8; text-shadow: 3px 3px 0 #000; pointer-events: none; display: none; }
 #flow .clock.on { display: block; }
+#flow .speed { position: absolute; left: 2080px; top: 24px; display: none; padding: 4px 32px; font-size: 36px; line-height: 48px; background: rgba(5, 12, 9, .9); border: 4px solid #62e08a; color: #f4f6f8; cursor: pointer; pointer-events: auto; }
+#flow .speed.on { display: block; }
+#flow .speed:hover { border-color: #e8c04a; }
 `;

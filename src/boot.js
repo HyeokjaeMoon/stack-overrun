@@ -19,7 +19,7 @@
   }[lang] || null;
   const T = TEXT || ['메모리 검사 중', '버그 스캔: 이상 발견', '스택 실행기 적재 중', '패치 도구 준비 중', '패치 준비 완료', '아무 키나 눌러 건너뛰기'];
 
-  const W = 480, H = 270, MIN_MS = ['autostart', 'flow', 'sim', 'tutorial'].some((k) => params.has(k)) ? 700 : 2600; // 게임 안에서 다시 읽을 때는 짧게
+  const W = 480, H = 270, MIN_MS = ['autostart', 'flow', 'sim'].some((k) => params.has(k)) ? 700 : 2600; // 게임 안에서 다시 읽을 때는 짧게
   root.innerHTML = '';
   const cv = document.createElement('canvas');
   cv.width = W; cv.height = H;

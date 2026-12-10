@@ -142,3 +142,12 @@
 - 코드 정리: 흐름 화면 CSS 분리(10-flow/style.js)와 겹친 규칙 합치기, 안 쓰는 함수·불러오기·번역 문장 삭제, 잘못 커밋된 undefined/ 폴더 삭제. 정리 전후 화면 11장이 픽셀 단위로 같음.
 - README 를 화면 사진과 규모 통계를 넣어 다시 씀(tools/readme-shots.mjs, tools/code-stats.mjs). PROMPT.md 의 추가된 지시를 지시문 형식으로 다듬음(원문은 git 이력).
 - 검사: check, start, replay, tutorial, score, codex, collection, boot, demo, i18n 통과. perf 5개 카메라 p99 12.9~14.0ms(AMD Radeon 820M).
+
+## 2026-12-10 첫 판 안내, 보급 상자, 배속, 마우스 이동 (사람 지시 73~79)
+- 튜토리얼 삭제 → 첫 판 한 줄 안내(10-flow/hints.js). 본 안내는 localStorage 에 기억.
+- 보급 상자(07-supply): 20초 뒤부터 30초마다, 최대 3개. 레벨 업 20% / 비트 40% / 체력 40%(가득 차 있으면 비트).
+- 조립판 자동 정렬, 배속 1·2·3×(F), 마우스 왼쪽 버튼 이동(Pad* 가상 키라 재생에 남는다).
+- 회복 상한 초당 1 → 0.5, 흡수 장 50마리당 → 150마리당 체력 1.
+- 난이도: 체력 곡선 상향(5분부터 가속), 접촉·폭발·독침 피해가 3분 뒤부터 증가(13분 2배, 최대 3배), 마릿수 증가율 상향.
+- 확인: check·start·replay·score·codex·collection·boot·demo·i18n·feature 통과, perf p99 13.1~15.8ms 통과.
+- 자동 로봇 평균 생존 503 → 481초(15분 상한). 후반 난이도·보급 상자 빈도는 사람 확인 필요. 비평가는 돌리지 않았다.

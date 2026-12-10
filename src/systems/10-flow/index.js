@@ -11,7 +11,7 @@ import { CHARACTERS, readCharacter, saveCharacter } from '../../rules/characters
 import { createScore, readRecords, addRecord, SECOND_POINTS } from '../../rules/score.js';
 import { createMenuBackground } from './menu-bg.js';
 import { LANGS, LANG, setLang, startI18n } from '../../i18n/index.js';
-import { createTutorial } from './tutorial.js';
+import { createHints } from './hints.js';
 import { loadFont } from '../../fonts/font.js';
 import { CSS } from './style.js';
 
@@ -19,7 +19,7 @@ const SET_STORE = 'stack-overrun.settings.v1';
 const DEFAULTS = { volume: 6, res: 4, music: true, shake: true, nums: true };
 const RES = [[640, 360], [960, 540], [1280, 720], [1600, 900], [1920, 1080]]; // 게임 화면 크기
 const LAST_STORE = 'stack-overrun.lastRun';
-const MOVE_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+const MOVE_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PadUp', 'PadDown', 'PadLeft', 'PadRight'];
 const REC_ACTIONS = new Set(['pickCategory', 'buy', 'reroll', 'close', 'edit', 'openStack']);
 const BOOT_LINES = ['STACK OVERRUN  BIOS v0.9', '메모리 검사 ........ 640K OK', '버그 스캔 ........ 이상 발견', '스택 실행기 적재 .... OK', '패치 도구 준비 ...... OK', '> 패치를 시작합니다'];
 const CAT_COL = { start: '#5cff7a', action: '#ff9a9a', mod: '#48e0ff', cond: '#ffe14a' }; // 조립판·HUD 와 같은 종류 색
@@ -68,7 +68,7 @@ export default {
         box.insertAdjacentHTML('beforeend', '<div class="hp"><span>체력</span><i><u></u></i><b></b></div><div class="score"><span>점수</span><b></b></div><div class="combo"><span>콤보</span><b></b></div>');
         scoreEls = { hp: box.querySelector('.hp b'), bar: box.querySelector('.hp u'), row: box.querySelector('.score'), total: box.querySelector('.score b'), combo: box.querySelector('.combo'), n: box.querySelector('.combo b') };
       }
-      const practice = !!(tut?.on || sim.on);
+      const practice = sim.on;
       const total = score.total(ctx.enemies.t), combo = score.combo;
       const hp = `${Math.max(0, Math.ceil(ctx.player.hp))}/${ctx.player.maxHp}`;
       const sig = `${practice},${total},${combo},${hp}`;
@@ -85,7 +85,6 @@ export default {
     this.drawScore = drawScore; this.score = score;
     let kills = 0, playTicks = 0, bootT = 0, endT = -1, endKind = '', recKeys = [], recOps = [], prevKeys = {};
     let replay = null;
-    let tut = null;
 
     // ── 화면 만들기 ──
     const style = document.createElement('style');
@@ -96,8 +95,28 @@ export default {
     document.body.append(root);
     const el = (cls, html = '') => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; return d; };
     const sett = el('scr menu'), clear = el('scr menu'), menu = el('scr home'), boot = el('boot'), result = el('scr menu'), coll = el('scr menu'), pause = el('scr menu'), flash = el('flash'), sel = el('scr select'), cred = el('scr menu'), tutEl = el('tut'), clock = el('clock');
+    const speedBtn = el('speed');
+    const SPEEDS = [1, 2, 3];
+    const setSpeed = (n) => { ctx.speed = n; speedBtn.textContent = `배속 ${n}× (F)`; };
+    this.cycleSpeed = () => { setSpeed(SPEEDS[(SPEEDS.indexOf(ctx.speed) + 1) % SPEEDS.length]); events.log('speed', { x: ctx.speed }); };
+    speedBtn.addEventListener('click', () => this.cycleSpeed());
+    setSpeed(1);
+    /* 마우스 왼쪽 버튼: 로봇에서 커서 쪽 8방향을 가상 키로 누른다(기록·재생에 그대로 남는다) */
+    const steer = () => {
+      const m = input.pointer;
+      let sx = 0, sy = 0;
+      if (m.down) {
+        const s = ctx.gfx.worldToScreen(player.x, player.y), c = ctx.gfx.toCss(s.x, s.y);
+        const dx = m.x - c.x, dy = m.y - c.y;
+        if (Math.hypot(dx, dy) > 12 * c.s) {
+          const a = Math.round(Math.atan2(dy, dx) / (Math.PI / 4));
+          sx = Math.round(Math.cos((a * Math.PI) / 4)); sy = Math.round(Math.sin((a * Math.PI) / 4));
+        }
+      }
+      for (const [code, on] of [['PadUp', sy < 0], ['PadDown', sy > 0], ['PadLeft', sx < 0], ['PadRight', sx > 0]]) input.press(code, on);
+    };
     const homeBg = createMenuBackground();
-    root.append(homeBg.el, sett, clear, menu, sel, cred, boot, result, coll, pause, flash, tutEl, clock);
+    root.append(homeBg.el, sett, clear, menu, sel, cred, boot, result, coll, pause, flash, tutEl, clock, speedBtn);
     const screens = { menu, credits: cred, select: sel, result, collection: coll, pause, settings: sett, clear };
 
     const origLogSafe = (t, d) => events.log(t, d);
@@ -105,7 +124,7 @@ export default {
     const setState = (s) => {
       flow.state = s; ctx.flowHold = s !== 'play'; origLogSafe('flow-screen', { screen: s });
       homeBg.show(s === 'menu' || s === 'select' || s === 'credits' || s === 'collection' || (s === 'settings' && settingsFrom === 'menu'), ctx.capture);
-      open(s); clock.classList.toggle('on', s === 'play');
+      open(s); clock.classList.toggle('on', s === 'play'); speedBtn.classList.toggle('on', s === 'play');
       ctx.gfx.setMaxWidth(s === 'play' ? RES[settings.res]?.[0] ?? 1920 : 0); // 메뉴 화면은 늘 꽉 차게, 화면 크기는 플레이 중에만
       if (typeof sim !== 'undefined') tutEl.classList.toggle('on', sim.on && s === 'play');
       const hud = document.getElementById('ui'); if (hud) hud.style.visibility = s === 'play' ? '' : 'hidden'; // 메인·결과 화면 뒤에 게임 HUD 를 숨김
@@ -140,7 +159,6 @@ export default {
         <div class="menu-grid">
         <div class="btn start" data-flow="start">시작 <small><span>(Enter)</span>${best}</small></div>
         <div class="btn" data-flow="sim">시뮬레이션 <small>모든 블록으로 덱 짜 보기</small></div>
-        <div class="btn" data-flow="tutorial">튜토리얼 <small>해 보면서 배우기</small></div>
         <div class="btn" data-flow="collection">컬렉션 <small><span>블록</span> ${collection.size}/${BLOCKS.length} · <span>버그</span> ${codex.size}/${CODEX.length}</small></div>
         <div class="btn off" data-flow="board">리더보드 <small>준비 중</small></div></div>
         <div class="corners"><div class="btn corner" data-flow="settings">환경설정</div><div class="btn corner" data-flow="credits">크레딧</div></div>`;
@@ -204,7 +222,7 @@ export default {
     ctx.enemies.onKill((e) => {
       if (flow.state !== 'play') return;
       kills++;
-      if (tut?.on || sim.on) return; // 연습 화면에서 잡은 것은 도감·점수에 넣지 않는다
+      if (sim.on) return; // 시뮬레이션에서 잡은 것은 도감·점수에 넣지 않는다
       score.onKill(e.kind, e.elite, ctx.enemies.t);
       const kind = codexKind(e.kind), first = !codex.has(kind);
       codex.set(kind, (codex.get(kind) || 0) + 1);
@@ -212,11 +230,11 @@ export default {
       if (first) saveCodex(); // 처음 잡은 종류는 바로, 잡은 수는 몇 초마다 저장한다
     });
     addEventListener('pagehide', saveCodex);
-    ctx.enemies.onSegment(() => { if (flow.state === 'play' && !tut?.on && !sim.on) score.onSegment(); });
+    ctx.enemies.onSegment(() => { if (flow.state === 'play' && !sim.on) score.onSegment(); });
     const origLog = events.log.bind(events);
     events.log = (type, data) => {
       const r = origLog(type, data);
-      if (type === 'buy' && !tut?.on && data && BY_ID[data.block] && flow.state === 'play') {
+      if (type === 'buy' && data && BY_ID[data.block] && flow.state === 'play') {
         if (!collection.has(data.block)) { collection.add(data.block); boughtNow.add(data.block); origLog('unlock', { block: data.block, name: BY_ID[data.block].name }); writeCollection(collection); buildCollection(); }
       }
       return r;
@@ -268,7 +286,6 @@ export default {
       else if (k === 'pick') pick(b.dataset.char);
       else if (k === 'credits') showCredits();
       else if (k === 'go') startBoot();
-      else if (k === 'tutorial') startTutorial();
       else if (k === 'sim') startSim();
       else if (k === 'collection') { buildCollection(); setState('collection'); }
       else if (k === 'tab-blocks' || k === 'tab-bugs') { tab = k.slice(4); buildCollection(); }
@@ -278,7 +295,7 @@ export default {
       else if (k === 'again') go(`${base()}autostart=1&seed=${newSeed()}`);
     });
 
-    // ── 튜토리얼(tutorial.js) · 시뮬레이션 ──
+    // ── 시뮬레이션 · 첫 판 안내(hints.js) ──
     const sim = { on: false };
     const startSim = () => {
       sim.on = true; player.god = true; ctx.api.sandbox(true); setState('play');
@@ -286,20 +303,19 @@ export default {
       tutEl.innerHTML = '시뮬레이션 · Tab 으로 조립판, 오른쪽 블록 창고에서 담기<small>쓰러지지 않습니다 · Esc 로 메인 화면</small>'; tutEl.classList.add('on', 'sim');
       origLog('sim-start', {});
     };
-    tut = createTutorial({
-      ctx, root, log: (t, d) => origLog(t, d), getKills: () => kills,
-      exit: () => { if (ctx.capture) this.showMenu(); else go(`${base()}flow=menu`); },
-    });
-    const startTutorial = () => { player.god = true; kills = 0; setState('play'); tut.start(); };
-    this.tut = tut; this.sim = sim;
-    this.tutTick = () => {
+    this.sim = sim;
+    const hints = createHints(root);
+    let moved = 0;
+    this.hintTick = () => {
+      speedBtn.style.display = ctx.shop?.phase ? 'none' : ''; // 상점·조립판의 단추를 가리지 않게
       if (sim.on) tutEl.style.display = ctx.api.shopState?.().phase ? 'none' : ''; // 조립판이 열리면 안내를 가린다
-      tut.tick(flow.state === 'play');
+      if (sim.on || flow.state !== 'play' || !ctx.enemies.spawning) { hints.hide(); return; }
+      if (player.moving) moved++;
+      hints.tick({ phase: ctx.shop?.phase || null, t: ctx.enemies.t, kills, moved, bought: ctx.shop?.bought || 0, crates: ctx.supplies?.length || 0, speed: ctx.speed });
     };
 
     // ── 시작 상태 ──
     if (params.has('sim')) startSim();
-    else if (params.has('tutorial')) startTutorial();
     else if (params.has('autostart')) startBoot();
     else if (forced === 'menu' || (!direct && forced !== 'play')) { setState('menu'); }
     else setState('play');
@@ -311,6 +327,7 @@ export default {
         for (const k of replay.keys) if (k.c === playTicks) input.press(k.code, k.down);
         for (const o of replay.ops) if (o.c === playTicks) this.apply(o.name, o.args);
       } else {
+        steer();
         for (const code of MOVE_KEYS) {
           const d = input.down(code);
           if (!!prevKeys[code] !== d) { prevKeys[code] = d; recKeys.push({ c: playTicks, code, down: d }); }
@@ -365,7 +382,7 @@ export default {
     this.getBootT = () => bootT; this.incBoot = () => ++bootT;
     flow.endless = false;
     this.getEnd = () => ({ endT, endKind }); this.setEnd = (t, k) => { endT = t; endKind = k; };
-    this.flash = flash; this.clock = clock; this.pauseOn = () => { buildPause(); setState('pause'); };
+    this.flash = flash; this.clock = clock; this.speedBtn = speedBtn; this.pauseOn = () => { buildPause(); setState('pause'); };
     this.getCollection = () => collection; this.showMenu = () => { buildMenu(); setState('menu'); };
     this.showCollection = () => { buildCollection(); setState('collection'); };
 
@@ -374,7 +391,7 @@ export default {
     this.place = () => {
       const s = Math.min(innerWidth / 3840, innerHeight / 2160), x = (innerWidth - 3840 * s) / 2, y = (innerHeight - 2160 * s) / 2, v = ctx.gfx.view, key = `${x},${y},${s},${v.y}`;
       if (key === placed) return; placed = key;
-      clock.style.top = `${Math.max(0, (v.y / v.dpr - y) / s) + 24}px`; // 화면 크기를 줄여도 시계는 게임 화면 안에
+      clock.style.top = speedBtn.style.top = `${Math.max(0, (v.y / v.dpr - y) / s) + 24}px`; // 화면 크기를 줄여도 시계는 게임 화면 안에
       root.style.transform = `translate(${x}px, ${y}px) scale(${s})`;
     };
     // 가운데 정렬용 무대
@@ -383,12 +400,12 @@ export default {
 
   update(ctx) {
     const { input, enemies, player } = ctx;
-    this.tutTick();
+    this.hintTick();
     if (this.flow.state !== 'play') return;
     this.score.tick(enemies.t);
+    if (input.justPressed('KeyF')) this.cycleSpeed();
     this.clock.textContent = `${this.flow.endless ? '엔드레스 ' : ''}${mmss(enemies.t)}`;
     if (this.sim.on) { player.hp = player.maxHp; player.invuln = 30; return; } // 시뮬레이션에는 끝 조건이 없다
-    if (this.tut.on) return; // 튜토리얼에는 끝 조건이 없다
     if (!enemies.spawning) return; // 비평용 고정 장면에서는 끝 조건을 보지 않는다
     if (input.justPressed('Escape') && !ctx.capture) { this.pauseOn(); return; }
     const { endT, endKind } = this.getEnd();
@@ -407,7 +424,7 @@ export default {
   /* 메뉴·부팅·결과·일시정지 중(세계는 멈춤) 키 입력 */
   updatePaused(ctx) {
     const { input } = ctx, f = this.flow;
-    this.tutTick();
+    this.hintTick();
     if (f.state === 'menu') { if (input.justPressed('Enter')) this.showSelect(); }
     else if (f.state === 'credits') { if (input.justPressed('Escape')) this.showMenu(); }
     else if (f.state === 'select') {

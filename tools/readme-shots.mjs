@@ -47,7 +47,8 @@ await open({ flow: 'play' }, async ({ shot, run }) => {
   await shot('result');
 });
 
-await open({ flow: 'menu' }, async ({ shot, click }) => {
-  await click('[data-flow=tutorial]'); await shot('tutorial', 60);
+await open({ flow: 'play' }, async ({ shot, run }) => {
+  await run(() => { window.__game.god(true); });
+  await shot('first-hint', 240);
 });
 console.log('완료', dir);

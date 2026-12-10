@@ -159,6 +159,7 @@ async function start() {
     setCamera, info,
     events: events.list,
     press: (code, down) => input.press(code, down),
+    pointer: input.pointer,
     look: (dx, dy) => input.lookDelta(dx, dy),
     frameTimes,
     /* 캡처 모드 전용: n 틱 진행하고 한 번 그린 뒤, 화면에 나갈 때까지 기다린다. */
@@ -196,7 +197,8 @@ async function start() {
       frameTimes.push(now - last);
       if (frameTimes.length > 20000) frameTimes.shift();
       last = now;
-      acc += dt;
+      // 배속은 세계가 움직일 때만(메뉴·상점은 그대로). 틱 길이는 같아서 결과는 달라지지 않는다
+      acc += dt * (ctx.paused || ctx.flowHold ? 1 : ctx.speed || 1);
       while (acc >= STEP) { tick(); acc -= STEP; }
       render();
       if (gpuSync) gpuSync();

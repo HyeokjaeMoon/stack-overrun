@@ -138,7 +138,6 @@ export default {
     ctx.api = Object.assign(ctx.api || {}, {
       openShop: (source) => actions.open(source),
       refreshShop: () => { shop.version++; refresh(); },
-      tutorialNodes: () => shop.nodes.map((n) => ({ key: n.key, id: n.id })), // 검사용
       sandbox: (on) => { shop.sandbox = !!on; refresh(); }, // 시뮬레이션: 블록 창고를 연다
       giveXp: (n) => { run.xp += n; }, // 검사용: 경험치를 줘서 레벨업을 일으킨다
       giveBits: (n) => { run.bits += n; events.log('give-bits', { n }); },
@@ -156,7 +155,7 @@ export default {
     }
     if (input.justPressed('Tab')) { this.actions.openStack(); return; }
     // 시뮬레이션(블록 창고)에서는 상점이 뜨지 않는다
-    if (this.shop.sandbox || this.shop.script) { run.xp = 0; this.chests = 0; }
+    if (this.shop.sandbox) { run.xp = 0; this.chests = 0; }
     else if (this.isLive()) {
       let ups = 0;
       while (run.xp >= xpNeed(run.level + 1)) {

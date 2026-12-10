@@ -125,10 +125,12 @@ export default {
 
     let dx = 0, dy = 0;
     if (!p.dead) {
-      if (i.down('KeyW') || i.down('ArrowUp')) dy -= 1;
-      if (i.down('KeyS') || i.down('ArrowDown')) dy += 1;
-      if (i.down('KeyA') || i.down('ArrowLeft')) dx -= 1;
-      if (i.down('KeyD') || i.down('ArrowRight')) dx += 1;
+      // Pad* 는 마우스 이동이 만드는 가상 키(10-flow)
+      if (i.down('KeyW') || i.down('ArrowUp') || i.down('PadUp')) dy -= 1;
+      if (i.down('KeyS') || i.down('ArrowDown') || i.down('PadDown')) dy += 1;
+      if (i.down('KeyA') || i.down('ArrowLeft') || i.down('PadLeft')) dx -= 1;
+      if (i.down('KeyD') || i.down('ArrowRight') || i.down('PadRight')) dx += 1;
+      dx = Math.sign(dx); dy = Math.sign(dy);
     }
     const moving = !!(dx || dy);
     if (moving) {

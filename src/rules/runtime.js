@@ -11,7 +11,7 @@ import { EFFECTS, effectPower, canFire } from './effects.js';
 
 export const MAX_CHAIN = 3;
 export const MAX_BULLETS = 600;
-const HEAL_PER_SEC = 1;
+const HEAL_PER_SEC = 0.5;
 const SHIELD_PER_SEC = 4;
 const SHIELD_MAX = 8;
 const ONSCREEN_X = 248, ONSCREEN_Y = 142; // 전투 범위(조건·조준이 보는 곳). 화면보다 좁다

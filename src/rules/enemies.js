@@ -5,7 +5,7 @@
 export const MAX_BUGS = 700;
 /* 가장 가까운 적을 고를 때 여왕 몸의 반지름 */
 const QUEEN_BODY = 36;
-export const BASE = { hp0: 3, hpT: 450, hpPow: 0.95, lateT: 500, latePow: 2.4, spawn0: 1.0, spawnK: 0.012, eliteMult: 10, queenHp: 8000 };
+export const BASE = { hp0: 3, hpT: 330, hpPow: 1.05, lateT: 400, latePow: 2.6, spawn0: 1.0, spawnK: 0.016, eliteMult: 10, queenHp: 8000 };
 export const ELITE_EVERY = 90;
 export const QUEEN_AT = 1800;     // 30분에 보스
 export const MANTIS_WINDUP = 40;    // 돌진 예고
@@ -81,7 +81,9 @@ export const FIRST = {
   centipede: { count: 1,  tip: '마디를 하나씩 부수세요' },
 };
 /* 5분까지는 완만하게(초반 난이도 유지), 그 뒤로 가파르게 단단해진다 */
-export const baseHp = (t) => BASE.hp0 * (1 + t / BASE.hpT) ** BASE.hpPow * (1 + (Math.max(0, t - 420) / BASE.lateT) ** BASE.latePow);
+export const baseHp = (t) => BASE.hp0 * (1 + t / BASE.hpT) ** BASE.hpPow * (1 + (Math.max(0, t - 300) / BASE.lateT) ** BASE.latePow);
+/* 접촉·폭발·독침 피해도 3분 뒤부터 세진다(13분에 2배, 23분부터 3배) */
+export const hurtAt = (t) => 1 + Math.min(2, Math.max(0, t - 180) / 600);
 /* 8분 뒤부터 빨라진다(30분에 1.4배) */
 export const speedAt = (t) => 1 + 0.4 * Math.min(1, Math.max(0, t - 480) / 1320);
 /* 포위 돌진: 8분부터 90초마다 사방에서 한꺼번에 */
@@ -483,7 +485,7 @@ export function createEnemyWorld({ rng, events }) {
           // 스스로 터지면 처치가 아니다(보상 없음)
           e.dead = true;
           world.blasts.push({ x: e.x, y: e.y, age: 0 });
-          const hurt = dist < BLAST_R + (p.bodyR ?? p.r) && !p.dead ? p.damage(BLAST_DMG * (e.elite ? 1.5 : 1), 'bomber') : false;
+          const hurt = dist < BLAST_R + (p.bodyR ?? p.r) && !p.dead ? p.damage(Math.round(BLAST_DMG * (e.elite ? 1.5 : 1) * hurtAt(world.t)), 'bomber') : false;
           events.log('explode', { id: e.id, hurt: !!hurt });
           return;
         }
@@ -599,7 +601,7 @@ export function createEnemyWorld({ rng, events }) {
     // 몸이 맞닿으면 접촉(충돌 때문에 파고들지는 않는다)
     let worst = 0, from = '';
     world.query(p.x, p.y + (p.bodyDy ?? 0), (p.bodyR ?? p.r) + 1, (e) => {
-      const dmg = KINDS[e.kind].touch * (e.elite ? 1.5 : 1);
+      const dmg = Math.round(KINDS[e.kind].touch * (e.elite ? 1.5 : 1) * hurtAt(world.t));
       if (dmg > worst) { worst = dmg; from = e.kind; }
     });
     if (worst > 0) p.damage(worst, from);
@@ -613,7 +615,7 @@ export function createEnemyWorld({ rng, events }) {
       const dx = s.x - p.x, dy = s.y - Math.max(p.y - 9, Math.min(p.y + 6, s.y));
       // 몸에 닿으면 사라진다. 쿨타임 중이면 피해 없이 튕겨 나간 것으로 표시한다.
       if (dx * dx + dy * dy < (p.r + 2) ** 2) {
-        const hurt = p.damage(s.dmg, 'sting');
+        const hurt = p.damage(Math.round(s.dmg * hurtAt(world.t)), 'sting');
         pops.push({ x: s.x, y: s.y, age: 0 });
         events.log('sting-hit', { damaged: hurt });
         continue;

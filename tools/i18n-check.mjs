@@ -36,14 +36,10 @@ for (const lang of ['en', 'ja']) {
   await page.click('[data-flow=setback]');
   await page.click('[data-flow=collection]'); await scan('collection');
   await page.click('[data-flow=back]');
-  await page.click('[data-flow=tutorial]');
-  await scan('tut1');
-  for (let ch = 2; ch <= 8; ch++) {
-    await page.click('[data-tut=skip]'); await sim(3); await scan(`tut${ch}`);
-    if (ch === 3 || ch === 4) { await act('pickCategory', ch === 3 ? 0 : 1); await sim(3); await scan(`tut${ch}-offer`); }
-    if (ch === 8) { await page.click('[data-act=guide]'); await scan('guide'); }
-  }
-  await page.click('[data-tut=skip]'); await scan('tut-end');
+  await page.click('[data-flow=sim]'); await scan('sim');
+  await act('openStack'); await scan('board');
+  await page.click('[data-act=guide]'); await scan('guide');
+  await act('close');
   // 블록 93개의 상세 설명·예시 창
   const ids = BLOCKS.map((b) => b.id);
   const rest = await page.evaluate(async ([list]) => {

@@ -94,8 +94,8 @@ const CSS = `
 #flow .home h1 { font-size: 216px; line-height: 240px; letter-spacing: 12px; text-shadow: 12px 12px 0 #000, 0 0 60px rgba(98, 224, 138, .55); }
 #flow .home .sub { font-size: 60px; line-height: 72px; color: #c8ffd8; text-shadow: 4px 4px 0 #000; }
 #flow .home .menu-grid { display: grid; grid-template-columns: repeat(4, 667px); gap: 32px; }
-#flow .home .btn.start { grid-column: 1 / -1; justify-self: center; width: 1500px; padding-top: 40px; padding-bottom: 40px; font-size: 120px; line-height: 144px; border-color: #e8c04a; background: #1c3a2a; }
-#flow .home .btn.start small { font-size: 42px; line-height: 54px; }
+#flow .home .btn.start { grid-column: 1 / -1; justify-self: center; width: 1100px; padding-top: 22px; padding-bottom: 22px; font-size: 84px; line-height: 102px; border-color: #e8c04a; background: #1c3a2a; }
+#flow .home .btn.start small { font-size: 33px; line-height: 42px; }
 #flow .home .btn { min-width: 0; height: 196px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0; font-size: 66px; line-height: 84px; background: rgba(4, 18, 11, .86); }
 #flow .home .btn small { font-size: 39px; line-height: 48px; }
 #flow .home .btn:hover { background: #1c3a2a; }

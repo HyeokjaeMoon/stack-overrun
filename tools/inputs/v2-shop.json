@@ -1,6 +1,6 @@
 { "camera": "start", "query": { "flow": "menu" }, "frames": 440, "every": 40, "keys": [],
   "actions": [
-    { "f": 5, "click": "[data-flow=start]" },
+    { "f": 5, "click": "[data-flow=start]" }, { "f": 8, "click": "[data-flow=go]" },
     { "f": 170, "call": ["god", true] },
     { "f": 175, "call": ["giveBits", 500] },
     { "f": 180, "call": ["openShop", "levelup"] },

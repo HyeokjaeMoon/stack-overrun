@@ -50,6 +50,10 @@
   {
    "f": 95,
    "click": "[data-flow=start]"
+  },
+  {
+   "f": 98,
+   "click": "[data-flow=go]"
   }
  ]
 }

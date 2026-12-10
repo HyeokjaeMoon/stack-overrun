@@ -12,6 +12,10 @@
    "click": "[data-flow=start]"
   },
   {
+   "f": 8,
+   "click": "[data-flow=go]"
+  },
+  {
    "f": 170,
    "call": [
     "god",

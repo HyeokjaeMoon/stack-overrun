@@ -20,6 +20,10 @@
    "click": "[data-flow=start]"
   },
   {
+   "f": 63,
+   "click": "[data-flow=go]"
+  },
+  {
    "f": 225,
    "call": [
     "giveBits",

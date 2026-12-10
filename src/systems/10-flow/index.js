@@ -7,6 +7,9 @@ import { QUEEN_AT } from '../../rules/enemies.js';
 import { readCollection, writeCollection } from '../../rules/collection.js';
 import { CODEX, codexKind, readCodex, writeCodex } from '../../rules/codex.js';
 import { codexCells } from './codex-view.js';
+import { characterCards } from './select-view.js';
+import { CHARACTERS, readCharacter, saveCharacter } from '../../rules/characters.js';
+import { createScore, readRecords, addRecord, SECOND_POINTS } from '../../rules/score.js';
 import { createMenuBackground } from './menu-bg.js';
 import { LANGS, LANG, setLang, startI18n } from '../../i18n/index.js';
 import { createTutorial } from './tutorial.js';
@@ -60,6 +63,25 @@ const CSS = `
 #flow .cell b { display: block; font-size: 27px; line-height: 33px; }
 #flow .tip { color: #8a93a2; font-size: 30px; line-height: 36px; }
 #flow .new { color: #62e08a; }
+#flow .scr.select { background: rgba(1, 8, 5, .85); word-break: keep-all; flex-direction: column; gap: 72px; }
+#flow .select h2 { font-size: 108px; line-height: 132px; color: #62e08a; margin: 0; text-shadow: 8px 8px 0 #000; }
+#flow .chars { display: flex; gap: 64px; }
+#flow .char { width: 720px; height: 960px; box-sizing: border-box; padding: 48px; display: flex; flex-direction: column; align-items: center; gap: 36px; text-align: center; background: #07140e; border: 8px solid #2c9c60; box-shadow: 0 0 0 8px #000; cursor: pointer; }
+#flow .char.on { border-color: #e8c04a; box-shadow: 0 0 0 8px #000, 0 0 72px rgba(232, 192, 74, .55); }
+#flow .char .pic { width: 100%; height: 520px; display: flex; align-items: center; justify-content: center; background: #020a06; image-rendering: pixelated; font-size: 240px; color: #2c3640; }
+#flow .char .pic img { image-rendering: pixelated; }
+#flow .char b { font-size: 66px; line-height: 78px; color: #f2f4f8; font-weight: 400; }
+#flow .char span { font-size: 36px; line-height: 48px; color: #8a93a2; }
+#flow .char.locked { border-color: #2c3640; cursor: default; }
+#flow .char.locked b { color: #6b7482; }
+#flow .select .row { gap: 48px; }
+#flow .select .btn { min-width: 640px; }
+#ui .stat .score, #ui .stat .combo { display: flex; justify-content: space-between; gap: 16px; white-space: nowrap; }
+#ui .stat .score b { color: #fff2b0; font-weight: 400; }
+#ui .stat .combo { color: #ff8a5c; visibility: hidden; }
+#ui .stat .combo.on { visibility: visible; }
+#flow .ranks { display: grid; grid-template-columns: auto auto auto auto; gap: 4px 48px; font-size: 33px; line-height: 45px; color: #8a93a2; text-align: right; }
+#flow .ranks .me { color: #62e08a; }
 #flow .homebg { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; display: none; }
 #flow .scr.home { background: none; flex-direction: column; justify-content: space-between; padding: 110px 0 90px; box-sizing: border-box; }
 #flow .home .head { display: flex; flex-direction: column; align-items: center; gap: 28px; }
@@ -132,6 +154,28 @@ export default {
     const codex = readCodex();     // 잡아 본 버그: 종류 → 잡은 수
     let codexDirty = false, codexSavedAt = 0, tab = 'blocks';
     const saveCodex = () => { if (codexDirty) { writeCodex(codex); codexDirty = false; } };
+    const score = createScore();
+    let recorded = null;           // 이번 판의 기록(한 번만 저장)
+    // 오른쪽 위 비트 상자 아래: 점수와 콤보
+    let scoreEls = null, scoreSig = '';
+    const drawScore = () => {
+      const box = document.querySelector('#ui .stat');
+      if (!box) return;
+      if (!scoreEls) {
+        box.insertAdjacentHTML('beforeend', '<div class="score"><span>점수</span><b></b></div><div class="combo"><span>콤보</span><b></b></div>');
+        scoreEls = { row: box.querySelector('.score'), total: box.querySelector('.score b'), combo: box.querySelector('.combo'), n: box.querySelector('.combo b') };
+      }
+      const practice = !!(tut?.on || sim.on);
+      const total = score.total(ctx.enemies.t), combo = score.combo;
+      const sig = `${practice},${total},${combo}`;
+      if (sig === scoreSig) return;
+      scoreSig = sig;
+      scoreEls.row.style.display = practice ? 'none' : '';
+      scoreEls.total.textContent = total.toLocaleString('en-US');
+      scoreEls.combo.classList.toggle('on', !practice && combo >= 5);
+      scoreEls.n.textContent = `${combo} · ×${score.multiplier().toFixed(2)}`;
+    };
+    this.drawScore = drawScore; this.score = score;
     let kills = 0, playTicks = 0, bootT = 0, endT = -1, endKind = '', recKeys = [], recOps = [], prevKeys = {};
     let replay = null;
     let tut = null;
@@ -144,16 +188,16 @@ export default {
     document.head.append(style);
     document.body.append(root);
     const el = (cls, html = '') => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; return d; };
-    const sett = el('scr menu'), clear = el('scr menu'), menu = el('scr home'), boot = el('boot'), result = el('scr menu'), coll = el('scr menu'), pause = el('scr menu'), flash = el('flash'), tutEl = el('tut'), clock = el('clock');
+    const sett = el('scr menu'), clear = el('scr menu'), menu = el('scr home'), boot = el('boot'), result = el('scr menu'), coll = el('scr menu'), pause = el('scr menu'), flash = el('flash'), sel = el('scr select'), tutEl = el('tut'), clock = el('clock');
     const homeBg = createMenuBackground();
-    root.append(homeBg.el, sett, clear, menu, boot, result, coll, pause, flash, tutEl, clock);
-    const screens = { menu, result, collection: coll, pause, settings: sett, clear };
+    root.append(homeBg.el, sett, clear, menu, sel, boot, result, coll, pause, flash, tutEl, clock);
+    const screens = { menu, select: sel, result, collection: coll, pause, settings: sett, clear };
 
     const origLogSafe = (t, d) => events.log(t, d);
     const open = (name) => { for (const [k, v] of Object.entries(screens)) v.classList.toggle('on', k === name); boot.classList.toggle('on', name === 'boot'); };
     const setState = (s) => {
       flow.state = s; ctx.flowHold = s !== 'play'; origLogSafe('flow-screen', { screen: s });
-      homeBg.show(s === 'menu' || s === 'collection' || (s === 'settings' && settingsFrom === 'menu'), ctx.capture);
+      homeBg.show(s === 'menu' || s === 'select' || s === 'collection' || (s === 'settings' && settingsFrom === 'menu'), ctx.capture);
       open(s); clock.classList.toggle('on', s === 'play');
       ctx.gfx.setMaxWidth(s === 'play' ? RES[settings.res]?.[0] ?? 1920 : 0); // 메뉴 화면은 늘 꽉 차게, 화면 크기는 플레이 중에만
       if (typeof sim !== 'undefined') tutEl.classList.toggle('on', sim.on && s === 'play');
@@ -164,10 +208,22 @@ export default {
     const base = () => `${location.pathname}?`;
     const newSeed = () => String((Date.now() >>> 0) % 1000000);
 
+    // ── 캐릭터 선택 ──
+    let character = readCharacter().id;
+    const buildSelect = () => {
+      sel.innerHTML = `<h2>캐릭터 선택</h2><div class="chars">${characterCards(character)}</div>
+        <div class="row"><div class="btn" data-flow="back">돌아가기 <small>(Esc)</small></div><div class="btn" data-flow="go">출동 <small>(Enter)</small></div></div>`;
+    };
+    const showSelect = () => { buildSelect(); setState('select'); };
+    const pick = (id) => { character = id; saveCharacter(id); buildSelect(); };
+    this.showSelect = showSelect;
+    this.stepCharacter = (d) => { const i = CHARACTERS.findIndex((c) => c.id === character); pick(CHARACTERS[(i + d + CHARACTERS.length) % CHARACTERS.length].id); };
     const buildMenu = () => {
+      const top = readRecords()[0];
+      const best = top ? ` · <span>최고 점수</span> <span>${top.score.toLocaleString('en-US')}</span>` : '';
       menu.innerHTML = `<div class="head"><h1>STACK OVERRUN</h1><div class="sub">낡은 컴퓨터 속, 버그 소탕 대작전</div></div>
         <div class="menu-grid">
-        <div class="btn" data-flow="start">시작 <small>(Enter)</small></div>
+        <div class="btn" data-flow="start">시작 <small><span>(Enter)</span>${best}</small></div>
         <div class="btn" data-flow="sim">시뮬레이션 <small>모든 블록으로 덱 짜 보기</small></div>
         <div class="btn" data-flow="tutorial">튜토리얼 <small>해 보면서 배우기</small></div>
         <div class="btn" data-flow="collection">컬렉션 <small>${collection.size} / ${BLOCKS.length}</small></div>
@@ -191,17 +247,24 @@ export default {
     const buildResult = (win) => {
       const title = win ? (flow.endless ? '패치 완료 · 엔드레스' : '패치 완료') : '시스템 종료';
       const t = Math.floor(ctx.enemies.t);
-      const score = t * 10 + kills + (win ? 5000 : 0);
-      flow.score = score;
+      const total = score.total(ctx.enemies.t);
+      flow.score = total;
+      if (!recorded) {
+        const rec = { score: total, survive: t, kills, win };
+        recorded = replay ? { list: readRecords(), rank: -1 } : addRecord(rec);
+      }
+      const { list, rank } = recorded;
+      const ranks = list.map((r, i) => { const me = i === rank ? ' class="me"' : ''; return `<span${me}>${i + 1}</span><span${me}>${r.score.toLocaleString('en-US')}</span><span${me}>${mmss(r.survive)}</span><span${me}>${r.win ? '★' : ''}</span>`; }).join('');
       const lines = ctx.stack.stackLines().filter((l) => l.ids.length).map((l) => `<div class="line">${chips(l.ids)}</div>`).join('') || '<div class="line">(비어 있음)</div>';
       const fresh = [...boughtNow].map((id) => BY_ID[id].name);
       result.innerHTML = `<div class="panel wide"><h2>${title}</h2>
-        <div class="stat"><span>생존 시간</span><b>${mmss(t)}</b><span>처치 수</span><b>${kills}</b><span>거대 버그</span><b>${win ? '처치 +5000' : '-'}</b><span>점수</span><b>${score}</b></div>
+        <div class="stat"><span>생존 시간</span><b>${mmss(t)}</b><span>처치 수</span><b>${kills}</b><span>거대 버그</span><b>${win ? '처치' : '-'}</b><span>처치 점수</span><b>${score.kill.toLocaleString('en-US')}</b><span>생존 점수</span><b>${(t * SECOND_POINTS).toLocaleString('en-US')}</b><span>가장 긴 콤보</span><b>${score.best}</b><span>점수</span><b>${total.toLocaleString('en-US')}</b></div>
+        ${rank === 0 ? '<div class="new">최고 기록!</div>' : ''}${ranks ? `<div class="sub">최고 기록</div><div class="ranks">${ranks}</div>` : ''}
         <div class="sub">마지막 스택</div>${lines}
         ${fresh.length ? `<div class="new">새 코드 발견 · ${fresh.join(', ')}</div>` : '<div class="sub">새로 발견한 코드 없음</div>'}
         <div class="row"><div class="btn" data-flow="again">다시 하기</div><div class="btn" data-flow="home">메인 화면</div></div>
         <div class="row"><div class="btn off">구글 로그인 <small>준비 중</small></div><div class="btn off">리더보드 <small>준비 중</small></div></div></div>`;
-      flow.record = { v: 1, seed: ctx.config.seed, score, survive: t, kills, win, keys: recKeys, ops: recOps, endless: !!flow.endless };
+      flow.record = { v: 1, seed: ctx.config.seed, score: total, survive: t, kills, win, keys: recKeys, ops: recOps, endless: !!flow.endless };
       try { localStorage.setItem(LAST_STORE, JSON.stringify(flow.record)); } catch { /* 무시 */ }
     };
     const buildSettings = () => {
@@ -222,13 +285,15 @@ export default {
     ctx.enemies.onKill((e) => {
       if (flow.state !== 'play') return;
       kills++;
-      if (tut?.on || sim.on) return; // 연습 화면에서 잡은 것은 도감에 넣지 않는다
+      if (tut?.on || sim.on) return; // 연습 화면에서 잡은 것은 도감·점수에 넣지 않는다
+      score.onKill(e.kind, e.elite, ctx.enemies.t);
       const kind = codexKind(e.kind), first = !codex.has(kind);
       codex.set(kind, (codex.get(kind) || 0) + 1);
       codexDirty = true;
       if (first) saveCodex(); // 처음 잡은 종류는 바로, 잡은 수는 몇 초마다 저장한다
     });
     addEventListener('pagehide', saveCodex);
+    ctx.enemies.onSegment(() => { if (flow.state === 'play' && !tut?.on && !sim.on) score.onSegment(); });
     const origLog = events.log.bind(events);
     events.log = (type, data) => {
       const r = origLog(type, data);
@@ -253,7 +318,7 @@ export default {
       if (replay) { if (replay.endless) goEndless(); else endRun(true); return; }
       const t = Math.floor(ctx.enemies.t);
       clear.innerHTML = `<div class="panel"><h1>패치 완료</h1><div class="sub">거대 버그를 잡았습니다!</div>
-        <div class="stat"><span>생존 시간</span><b>${mmss(t)}</b><span>처치 수</span><b>${kills}</b><span>점수</span><b>${t * 10 + kills + 5000}</b></div>
+        <div class="stat"><span>생존 시간</span><b>${mmss(t)}</b><span>처치 수</span><b>${kills}</b><span>점수</span><b>${score.total(ctx.enemies.t).toLocaleString('en-US')}</b></div>
         <div class="btn" data-flow="endless">엔드레스 모드 <small>쓰러질 때까지 계속 (1)</small></div>
         <div class="btn" data-flow="finish">메인 화면으로 <small>여기서 끝내기 (2)</small></div></div>`;
       setState('clear');
@@ -280,7 +345,9 @@ export default {
       if (k === 'setback') { this.leaveSettings(); return; }
       if (k === 'endless') goEndless();
       else if (k === 'finish') finish();
-      else if (k === 'start') startBoot();
+      else if (k === 'start') showSelect();
+      else if (k === 'pick') pick(b.dataset.char);
+      else if (k === 'go') startBoot();
       else if (k === 'tutorial') startTutorial();
       else if (k === 'sim') startSim();
       else if (k === 'collection') { buildCollection(); setState('collection'); }
@@ -336,7 +403,7 @@ export default {
 
     ctx.api = Object.assign(ctx.api || {}, {
       flowState: () => ({ state: flow.state, score: flow.score, kills, playTicks }),
-      flowStart: () => { if (flow.state === 'menu') startBoot(); },
+      flowStart: () => { if (flow.state === 'menu' || flow.state === 'select') startBoot(); },
       flowSkipBoot: () => { if (flow.state === 'boot') startPlay(); },
       flowEnd: (win = false) => { if (flow.state === 'play') endRun(win); },
       flowRecord: () => flow.record,
@@ -397,6 +464,7 @@ export default {
     const { input, enemies, player } = ctx;
     this.tutTick();
     if (this.flow.state !== 'play') return;
+    this.score.tick(enemies.t);
     this.clock.textContent = `${this.flow.endless ? '엔드레스 ' : ''}${mmss(enemies.t)}`;
     if (this.sim.on) { player.hp = player.maxHp; player.invuln = 30; return; } // 시뮬레이션에는 끝 조건이 없다
     if (this.tut.on) return; // 튜토리얼에는 끝 조건이 없다
@@ -419,7 +487,13 @@ export default {
   updatePaused(ctx) {
     const { input } = ctx, f = this.flow;
     this.tutTick();
-    if (f.state === 'menu') { if (input.justPressed('Enter')) this.startBoot(); }
+    if (f.state === 'menu') { if (input.justPressed('Enter')) this.showSelect(); }
+    else if (f.state === 'select') {
+      if (input.justPressed('Escape')) this.showMenu();
+      else if (input.justPressed('Enter')) this.startBoot();
+      else if (input.justPressed('ArrowLeft') || input.justPressed('KeyA')) this.stepCharacter(-1);
+      else if (input.justPressed('ArrowRight') || input.justPressed('KeyD')) this.stepCharacter(1);
+    }
     else if (f.state === 'boot') {
       const t = this.incBoot(); this.bootDraw();
       if (t > 150 || (t > 30 && (input.justPressed('Enter') || input.justPressed('Space')))) this.startPlay();
@@ -430,5 +504,5 @@ export default {
     else if (f.state === 'result') { if (input.justPressed('Enter') && !ctx.capture) location.href = `${location.pathname}?autostart=1&seed=${(Date.now() >>> 0) % 1000000}`; }
   },
 
-  beforeRender() { this.place(); },
+  beforeRender() { this.place(); this.drawScore(); },
 };

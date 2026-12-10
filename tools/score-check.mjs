@@ -1,0 +1,20 @@
+/* 점수: 플레이 중 표시, 콤보, 결과 화면, 최고 기록 저장, 메인 화면 표시. node tools/score-check.mjs [스크린샷 폴더] */
+import { openGame } from './browser.mjs';
+const dir = process.argv[2];
+const g = await openGame({ capture: 1, flow: 'play', seed: 7 });
+const shot = async (n) => { if (dir) await g.page.screenshot({ path: `${dir}/${n}.png` }); };
+await g.page.evaluate(() => { window.__game.god(true); });
+await g.page.evaluate(async () => { await window.__game.step(60 * 40); });
+const hud = await g.page.evaluate(() => ({ score: document.querySelector('#ui .stat .score b')?.textContent, combo: document.querySelector('#ui .stat .combo b')?.textContent, kills: window.__game.probe().kills }));
+await shot('score-play');
+await g.page.evaluate(async () => { window.__game.flowEnd(false); await window.__game.step(1); });
+const res = await g.page.evaluate(() => ({ score: window.__game.flowState().score, saved: JSON.parse(localStorage.getItem('stack-overrun.scores.v1') || '[]'), best: !!document.querySelector('#flow .ranks .me') }));
+await shot('score-result');
+await g.page.evaluate(async () => { window.__game.flowShow('menu'); await window.__game.step(1); });
+const menu = await g.page.evaluate(() => document.querySelector('[data-flow=start] small').textContent);
+await shot('score-menu');
+console.log(JSON.stringify({ hud, res, menu }));
+const ok = hud.kills > 0 && Number(hud.score?.replace(/,/g, '')) > 100 && res.score > 100 && res.saved[0]?.score === res.score && res.best && menu.includes(res.score.toLocaleString('en-US'));
+console.log(ok ? '판정: 통과' : '판정: 실패');
+await g.assertClean(); await g.close();
+process.exit(ok ? 0 : 1);

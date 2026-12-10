@@ -5,6 +5,7 @@ const { page } = g;
 const r = await page.evaluate(async () => {
   const G = window.__game;
   document.querySelector('[data-flow=start]').click();
+  await G.step(5); document.querySelector('[data-flow=go]').click();
   await G.step(5); G.flowSkipBoot(); G.god(false);
   await G.step(900);
   return G.probe();

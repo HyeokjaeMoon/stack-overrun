@@ -69,6 +69,19 @@ const CSS = `
 #flow .home .btn { min-width: 0; height: 196px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0; font-size: 66px; line-height: 84px; background: rgba(4, 18, 11, .86); }
 #flow .home .btn small { font-size: 39px; line-height: 48px; }
 #flow .home .btn:hover { background: #1c3a2a; }
+/* 버튼 장식: 두 겹 테두리, 모서리 꺾쇠, 위쪽 단자, 올리면 양옆 화살표 */
+#flow .home .btn { position: relative; box-shadow: 0 0 0 4px #000, inset 0 0 0 6px rgba(4, 18, 11, .9), inset 0 0 0 10px #1f6e42; }
+#flow .home .btn::before { content: ''; position: absolute; inset: -16px; pointer-events: none;
+  background: linear-gradient(#9effc4, #9effc4) left top / 56px 8px, linear-gradient(#9effc4, #9effc4) left top / 8px 56px,
+    linear-gradient(#9effc4, #9effc4) right top / 56px 8px, linear-gradient(#9effc4, #9effc4) right top / 8px 56px,
+    linear-gradient(#9effc4, #9effc4) left bottom / 56px 8px, linear-gradient(#9effc4, #9effc4) left bottom / 8px 56px,
+    linear-gradient(#9effc4, #9effc4) right bottom / 56px 8px, linear-gradient(#9effc4, #9effc4) right bottom / 8px 56px; background-repeat: no-repeat; }
+#flow .home .btn::after { content: ''; position: absolute; left: 50%; top: -12px; width: 120px; height: 12px; margin-left: -60px; background: repeating-linear-gradient(90deg, #62e08a 0 16px, transparent 16px 26px); }
+#flow .home .btn:hover { border-color: #e8c04a; box-shadow: 0 0 0 4px #000, inset 0 0 0 10px #e8c04a55, 0 0 48px rgba(232, 192, 74, .5); }
+#flow .home .btn.off { box-shadow: 0 0 0 4px #000, inset 0 0 0 6px rgba(4, 18, 11, .9), inset 0 0 0 10px #2c3640; }
+#flow .home .btn.off::before, #flow .home .btn.off::after { opacity: .25; }
+#flow .home .sub { display: flex; align-items: center; gap: 36px; }
+#flow .home .sub::before, #flow .home .sub::after { content: ''; width: 240px; height: 12px; background: linear-gradient(#62e08a, #62e08a) left center / 100% 4px no-repeat, repeating-linear-gradient(90deg, #62e08a 0 12px, transparent 12px 36px); }
 #flow .btn.tab { min-width: 480px; font-size: 42px; line-height: 54px; }
 #flow .bugs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; width: 100%; }
 #flow .bug { height: 396px; border: 4px solid #3c8a5c; background: #16241c; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 16px; text-align: center; }

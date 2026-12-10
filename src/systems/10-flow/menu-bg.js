@@ -3,6 +3,8 @@
 const W = 480, H = 270, FLOOR = 172;
 const FPS = 15;   // 뚝뚝 끊기는 픽셀 움직임
 
+import { drawStaticDecor, drawLiveDecor, drawRobot } from './menu-decor.js';
+
 /* 3x5 글자: 숫자 하나가 한 줄(3비트) */
 const GLYPH = {
   A: '25755', B: '65656', C: '34443', D: '65556', E: '74647', F: '74644', G: '34553', H: '55755', I: '72227', J: '11152',
@@ -87,6 +89,7 @@ function backdrop() {
     g.fillStyle = rand() < 0.5 ? '#000000' : '#0a2c18';
     g.fillRect(Math.floor(rand() * W), y, 1 + Math.floor(rand() * 3), 1);
   }
+  drawStaticDecor(g);
   return c;
 }
 
@@ -103,21 +106,6 @@ function puddles() {
   blob(240, 196, 52, 7); blob(232, 218, 84, 10); blob(268, 244, 40, 6); blob(48, 214, 34, 7); blob(430, 220, 38, 8);
   blob(150, 184, 26, 3); blob(330, 188, 30, 3); blob(112, 250, 30, 5); blob(380, 255, 26, 4);
   return c;
-}
-
-/* 화면 앞에 선 로봇(뒷모습)과 의자 */
-function figure(g) {
-  const px = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
-  const dark = '#010603', rim = '#3fbf74';
-  px(239, 134, 3, 4, dark); px(238, 132, 5, 2, rim);             // 안테나
-  px(231, 138, 19, 15, dark); px(231, 137, 19, 1, rim);          // 머리
-  px(230, 139, 1, 13, rim); px(250, 139, 1, 13, rim);
-  px(227, 154, 27, 18, dark); px(228, 153, 25, 1, rim);          // 몸통
-  px(223, 156, 4, 14, dark); px(254, 156, 4, 14, dark);          // 팔
-  px(222, 156, 1, 13, rim); px(258, 156, 1, 13, rim);
-  px(232, 172, 6, 11, dark); px(243, 172, 6, 11, dark);          // 다리
-  px(229, 182, 10, 3, dark); px(242, 182, 10, 3, dark);
-  px(236, 158, 9, 8, '#06200f'); px(238, 160, 2, 2, rim);
 }
 
 /* 화면 위를 기어가는 벌레 그림자 */
@@ -187,7 +175,8 @@ export function createMenuBackground() {
       const legs = Math.floor(t / 130 + i) % 2;
       BUG.forEach((row, r) => [...row].forEach((ch, c) => { if (ch === 'x') g.fillRect(Math.floor(x) + c + (legs && (r === 0 || r === 6) ? 1 : 0), y + r, 1, 1); }));
     }
-    figure(g);
+    drawLiveDecor(g, t);
+    drawRobot(g, t);
     // 떠다니는 먼지
     g.fillStyle = 'rgba(158,255,196,.35)';
     for (let i = 0; i < 40; i++) g.fillRect((i * 97 + Math.floor(t / (300 + i * 9))) % W, (i * 53 + Math.floor(t / (500 + i * 13))) % FLOOR, 1, 1);

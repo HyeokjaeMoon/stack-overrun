@@ -87,8 +87,12 @@ export default {
           const x = e.x + (wind ? (Math.floor(e.stateT / 2) % 2 ? 1 : -1) : 0); // 돌진 전에 부르르 떤다
           (e.elite ? elite : crawl).push(`mantis-${e.dir}-${e.state === 'move' || e.state === 'dash' ? f : 0}${suffix}`, x, e.y, opts);
           if (wind) {
-            const n = 3 + Math.floor((e.stateT / MANTIS_WINDUP) * 8);
-            for (let i = 0; i < n; i++) fx.push('fuse', e.x + e.hx * (16 + i * 9), e.y + e.hy * (16 + i * 9));
+            const n = Math.min(10, 4 + Math.floor((e.stateT / MANTIS_WINDUP) * 8));
+            const at = (d, side) => fx.push('fuse', e.x + e.hx * d - e.hy * side, e.y + e.hy * d + e.hx * side);
+            for (let i = 0; i < n; i++) at(20 + i * 9, 0);
+            // 점선 끝에는 늘 큰 화살촉: 어느 쪽으로 가는지 보인다
+            const tip = 20 + n * 9 + 6;
+            for (const k of [0, 1, 2, 3]) { at(tip - k * 6, k * 5); if (k) at(tip - k * 6, -k * 5); }
           }
         } else if (e.kind === 'bomber') {
           const wind = e.state === 'windup';

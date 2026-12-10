@@ -70,7 +70,7 @@ export const BLOCK_TEXT = {
   m18: [['Eight-Way', 'Shots go 8 ways, -75% damage each', 'Spread everywhere: -50% accuracy'], ['8方向', '弾が8方向に、各ダメージ-75%', '全方向に広がり命中率-50%']],
   m19: [['Chain +2', 'Lightning links 3 more, damage +15%'], ['連鎖+2', '稲妻がさらに3体に、ダメージ+15%']],
   m20: [['Wide Field', 'Field and lasting areas x2'], ['広い床', '床と持続範囲が2倍']],
-  m21: [['Elite Aim', 'Targets the enemy with the most HP, damage +50% (x2 on boss)'], ['強敵照準', 'HPが一番多い敵を狙い、ダメージ+50%（ボスには2倍）']],
+  m21: [['Elite Aim', 'Targets the enemy with the most HP, damage +50% (x2 on boss); shots aimed at it pass over smaller bugs'], ['強敵照準', 'HPが一番多い敵を狙い、ダメージ+50%（ボスには2倍）。狙った敵への弾は雑魚を通り抜ける']],
   m22: [['Kill Blast', 'Kills with this attack deal 70 damage in radius 36 (uses 1 chain)'], ['撃破爆発', 'この攻撃で倒すと半径36にダメージ70（連鎖1段を使用）']],
   m23: [['Time Stretch', 'Duration x2, summon limit +1'], ['時間延長', '持続時間2倍、召喚の上限+1']],
   m24: [['Parallel Run', 'Also hits the second-nearest enemy (60% damage)', 'Line interval +0.06s'], ['並列実行', '2番目に近い敵にも実行（ダメージ60%）', 'この行の間隔+0.06秒']],
@@ -92,5 +92,5 @@ export const BLOCK_TEXT = {
   c14: [['Chain Detector', 'True if a chain happened this run; then damage below x3, chain +1'], ['連鎖検知', '今回の実行で連鎖が起きていれば真、真なら下の動作ダメージ3倍・連鎖+1']],
   c15: [['Full Focus', 'Always true: damage below +80%, other actions on this line -20%'], ['全力集中', '常に真、下の動作ダメージ+80%、代わりにこの行の他の動作-20%']],
   c16: [['Balance Checker', 'True if this line mixes 3+ rarities; then damage below x2.5, line interval -20%'], ['バランス検査', 'この行に3種類以上のレア度があれば真、真なら下の動作ダメージ2.5倍・間隔-20%']],
-  c17: [['Strongest First', 'Always true: the action below targets the enemy with the most HP instead of the nearest'], ['強敵優先', '常に真、下の動作は一番近い敵ではなくHPが一番多い敵を狙う']],
+  c17: [['Strongest First', 'Always true: the action below targets the enemy with the most HP; shots aimed at it pass over smaller bugs'], ['強敵優先', '常に真、下の動作はHPが一番多い敵を狙う。その敵への弾は雑魚を通り抜ける']],
 };

@@ -87,7 +87,7 @@ export const BLOCKS = [
   { id: 'm18', name: '8방향', cat: 'mod', rar: 'R', desc: '탄이 8방향으로, 각 피해 -75%', limit: '사방으로 퍼져 명중률 -50%', on: ['proj', 'beam'], count_set: 8, dmg_mult: 0.25, acc_mult: 0.5 },
   { id: 'm19', name: '연쇄 +2', cat: 'mod', rar: 'R', desc: '번개가 3마리 더 이어지고 피해 +15%', on: ['chain'], chain_add: 3, dmg_mult: 1.15 },
   { id: 'm20', name: '넓은 장판', cat: 'mod', rar: 'R', desc: '장판과 지속 범위 2배', on: ['zone', 'slow', 'beamzone'], area_mult: 2 },
-  { id: 'm21', name: '강적 조준', cat: 'mod', rar: 'E', desc: '체력이 가장 많은 적을 노리고 피해 +50%(보스 2배)', on: 'any', dmg_mult: 1.5, boss_mult: 2, aim_strong: true },
+  { id: 'm21', name: '강적 조준', cat: 'mod', rar: 'E', desc: '체력이 가장 많은 적을 노리고 피해 +50%(보스 2배), 그 적을 향한 탄은 잔챙이를 지나감', on: 'any', dmg_mult: 1.5, boss_mult: 2, aim_strong: true },
   { id: 'm22', name: '처치 폭발', cat: 'mod', rar: 'E', desc: '이 공격으로 처치하면 반경 36 피해 70(연쇄 1단 사용)', on: 'any', on_kill_area: [70, 36] },
   { id: 'm23', name: '시간 늘이기', cat: 'mod', rar: 'E', desc: '지속 시간 2배, 소환 최대 수 +1', on: ['zone', 'summon', 'slow', 'beamzone'], dur_mult: 2, max_add: 1 },
   { id: 'm24', name: '동시 실행', cat: 'mod', rar: 'E', desc: '두 번째로 가까운 적에게도 실행(피해 60%)', limit: '이 줄 주기 +0.06초', on: 'any', second: 0.6, line_cycle: 0.06 },
@@ -109,7 +109,7 @@ export const BLOCKS = [
   { id: 'c14', name: '연쇄 감지', cat: 'cond', rar: 'E', desc: '이번 실행에 연쇄가 일어났으면 참, 참이면 아래 동작 피해 3배·연쇄 +1', test: 'chained', bonus: 3, chain_add: 1 },
   { id: 'c15', name: '전력 집중', cat: 'cond', rar: 'E', desc: '항상 참, 아래 동작 피해 +80%, 대신 이 줄 다른 동작 피해 -20%', test: 'always', bonus: 1.8, others: 0.8 },
   { id: 'c16', name: '균형 검사기', cat: 'cond', rar: 'L', desc: '이 줄에 3가지 이상 등급이 섞여 있으면 참, 참이면 아래 동작 피해 2.5배·이 줄 주기 -20%', test: 'balance', bonus: 2.5, cycle_mult: 0.8, need_kinds: 3 },
-  { id: 'c17', name: '강적 우선', cat: 'cond', rar: 'R', desc: '항상 참, 아래 동작이 가장 가까운 적 대신 체력이 가장 많은 적을 노림', test: 'always', bonus: 1, aim_strong: true },
+  { id: 'c17', name: '강적 우선', cat: 'cond', rar: 'R', desc: '항상 참, 아래 동작이 체력이 가장 많은 적을 노림. 그 적을 향한 탄은 잔챙이를 지나감', test: 'always', bonus: 1, aim_strong: true },
 ];
 
 export const BY_ID = Object.fromEntries(BLOCKS.map((b) => [b.id, b]));

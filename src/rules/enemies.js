@@ -5,7 +5,7 @@
 export const MAX_BUGS = 700;
 /* 가장 가까운 적을 고를 때 여왕 몸의 반지름 */
 const QUEEN_BODY = 36;
-export const BASE = { hp0: 3, hpT: 450, hpPow: 0.95, lateT: 500, latePow: 2.4, spawn0: 1.0, spawnK: 0.012, eliteMult: 10, queenHp: 40000 };
+export const BASE = { hp0: 3, hpT: 450, hpPow: 0.95, lateT: 500, latePow: 2.4, spawn0: 1.0, spawnK: 0.012, eliteMult: 10, queenHp: 8000 };
 export const ELITE_EVERY = 90;
 export const QUEEN_AT = 1800;     // 30분에 보스
 export const WINDUP_TICKS = 30;   // 말벌 예비 동작 0.5초(기획서 최소 0.4초)

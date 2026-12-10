@@ -163,6 +163,14 @@ export function createRuntime({ rng, events, world, player, run }) {
 
   rt.addBullet = (b) => {
     if (rt.bullets.length >= MAX_BULLETS) return false;
+    // 강적을 노리고 쏜 탄: 목표 쪽으로 나가는 탄은 목표가 살아 있는 동안 앞의 잔챙이를 지나간다
+    if (b.a.aimStrong) {
+      const goal = rt.target(b.a, b.x, b.y);
+      if (goal) {
+        const off = Math.atan2(goal.y - b.y, goal.x - b.x) - Math.atan2(b.vy, b.vx);
+        if (Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < 0.5) { b.goal = goal; if (b.homing) b.mark = goal; }
+      }
+    }
     rt.bullets.push(b);
     return true;
   };
@@ -413,7 +421,8 @@ export function createRuntime({ rng, events, world, player, run }) {
       }
       b.x += b.vx * dt; b.y += b.vy * dt;
       let alive = b.life > 0;
-      const e = alive && world.hitTest(b.x, b.y, b.r, b.skip);
+      let e = alive && world.hitTest(b.x, b.y, b.r, b.skip);
+      while (e && b.goal && !b.goal.dead && e !== b.goal) { (b.skip ||= new Set()).add(e.id); e = world.hitTest(b.x, b.y, b.r, b.skip); }
       if (e) {
         (b.skip ||= new Set()).add(e.id);
         rt.damage(e, b.dmg, b.a);

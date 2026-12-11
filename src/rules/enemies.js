@@ -118,14 +118,14 @@ export function createEnemyWorld({ rng, events }) {
     queen: null,
     focus: { x: 0, y: 0 },   // 플레이어 위치(왕지네가 몸을 뻗는 방향 계산)
     hazards: [],             // 장판·지뢰 자리(날파리가 피해 간다). 실행기가 매 틱 채운다.
-    acc: 0, giantT: 0, nextElite: ELITE_EVERY, nextSwarm: SWARM_FROM, queenSpawned: false,
+    acc: 0, next: null, giantT: 0, nextElite: ELITE_EVERY, nextSwarm: SWARM_FROM, queenSpawned: false,
 
     clear() {
       world.hazards.length = 0;
       list.length = 0; stings.length = 0; pops.length = 0; grid.clear(); occupied.clear();
       births.length = 0; world.blasts.length = 0; world.seen.clear();
       Object.assign(world, { kinds: [], minute: -1, wave: makeWave(['flea'], 0), only: null });
-      Object.assign(world, { t: 0, queen: null, acc: 0, giantT: 0, nextElite: ELITE_EVERY, nextSwarm: SWARM_FROM, queenSpawned: false, endless: false });
+      Object.assign(world, { t: 0, queen: null, acc: 0, next: null, giantT: 0, nextElite: ELITE_EVERY, nextSwarm: SWARM_FROM, queenSpawned: false, endless: false });
     },
 
     onKill(fn) { killListeners.push(fn); },
@@ -633,10 +633,14 @@ export function createEnemyWorld({ rng, events }) {
     return { x: p.x + (rng.next() < 0.5 ? -w : w), y: p.y - h + rng.next() * h * 2 };
   }
 
+  /* 떼개미는 줄지어, 날파리·벼룩은 뭉쳐서 온다 */
+  const GROUP = { ant: 5, fly: 4, flea: 3 };
+  /* mix 는 마릿수 비율이므로, 무리를 뽑을 때는 무리 크기로 나눈 비율을 쓴다 */
   function pickKind(mix) {
-    let r = rng.next();
-    for (const [k, v] of Object.entries(mix)) { r -= v; if (r <= 0) return k; }
-    return Object.keys(mix)[0];
+    const odds = Object.entries(mix).map(([k, v]) => [k, v / (GROUP[k] || 1)]);
+    let r = rng.next() * odds.reduce((a, [, v]) => a + v, 0);
+    for (const [k, v] of odds) { r -= v; if (r <= 0) return k; }
+    return odds[0][0];
   }
 
   /* 판이 시작할 때: 화면이 넓어 가장자리에서 오면 한참 걸리므로, 첫 무리 몇 개는 중간 거리에서 걸어 들어온다 */
@@ -695,12 +699,13 @@ export function createEnemyWorld({ rng, events }) {
       events.log('swarm', { kind, count: n });
     }
     while (world.acc >= 1) {
-      const kind = pickKind(wave.mix);
-      const q = ringPoint(p);
-      // 떼개미는 줄지어, 날파리는 뭉쳐서 온다
-      const group = kind === 'ant' ? 5 : kind === 'fly' ? 4 : kind === 'flea' ? 3 : 1;
+      // 뽑은 무리는 마릿수가 찰 때까지 붙들고 기다린다(다시 뽑으면 혼자 오는 버그만 계속 나와 한 종류만 보인다)
+      if (!wave.mix[world.next]) world.next = pickKind(wave.mix);
+      const kind = world.next, group = GROUP[kind] || 1;
       if (world.acc < group) break;
       world.acc -= group;
+      world.next = null;
+      const q = ringPoint(p);
       const ox = q.x - p.x, oy = q.y - p.y, d = Math.hypot(ox, oy) || 1;
       for (let i = 0; i < group; i++) {
         if (kind === 'ant') world.spawn(kind, q.x + (ox / d) * i * 11, q.y + (oy / d) * i * 11);

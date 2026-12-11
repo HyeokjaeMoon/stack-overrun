@@ -1,7 +1,7 @@
 /* 상점·조립판 화면의 DOM. 글꼴은 Mona S(src/fonts/).
  * 규칙은 src/rules/shop.js 가 갖고, 여기서는 상태를 그리고 클릭·끌기를 규칙 호출로 바꾼다.
  * 상점(종류 2택, 블록 3택)은 고르는 것만 크게 보이고, 조립판은 블록을 원하는 곳에 놓고 선으로 잇는다. */
-import { COLORS } from '../05-code-runtime/sprites.js';
+import { paintZone, ZONES } from '../02-arena/tiles.js';
 import { BLOCKS, BY_ID, CATS, RARITY } from '../../blocks/table.js';
 import { compileLine, linePeriod, memoryOf, memoryLimit, whyUnused, MAX_LINES } from '../../rules/stack.js';
 import { STORAGE, REROLL_PRICE, priceGrowth, NODE_W, NODE_H, BOARD_W, BOARD_H, CHAR_X, CHAR_Y, START_X, START_YS } from '../../rules/shop.js';
@@ -38,6 +38,15 @@ const CAT_HOW = {
 const START_WHEN = { hurt: '맞을 때', pickup: '조각 주울 때', kill: '처치할 때', hit: '다른 줄이 맞힐 때', echo: '다른 줄이 실행될 때' };
 const COLOR_NAME = { yellow: '노랑', red: '빨강', green: '초록', sky: '하늘', white: '하양' };
 const SVG = 'http://www.w3.org/2000/svg';
+/* 판 바탕: 경기장과 같은 회로판 타일을 한 번 그려 깐다(장식 전용 난수) */
+let boardArt = '';
+function boardBackground() {
+  if (!boardArt) {
+    let seed = 20261211;
+    boardArt = paintZone(ZONES[0], () => (seed = (seed * 48271) % 2147483647) / 2147483647).base.toDataURL();
+  }
+  return `linear-gradient(rgba(6, 14, 10, .35), rgba(6, 14, 10, .35)), url(${boardArt})`;
+}
 
 const el = (tag, cls, ...kids) => {
   const n = document.createElement(tag);
@@ -137,7 +146,7 @@ export function createView({ root, shop, run, events, actions }) {
   const statLine = () => STATS.filter((s) => statLevel(run, s.id)).map((s) => `${s.name} ${s.show(statLevel(run, s.id))}`).join(' · ');
 
   function statCard(i) {
-    const card = el('div', 'card catcard c-mod',
+    const card = el('div', 'card catcard c-stat',
       el('div', 'ribbon', `[${i + 1}] 스탯 강화`),
       el('div', 'portrait', icon('robot', 144)),
       el('div', 'big', '내 로봇을 강화합니다'),
@@ -150,7 +159,7 @@ export function createView({ root, shop, run, events, actions }) {
 
   function statOffer(o, i) {
     const s = STAT_BY_ID[o.stat], lv = statLevel(run, o.stat);
-    const card = el('div', 'card offer c-mod',
+    const card = el('div', 'card offer c-stat',
       el('div', 'ribbon', `[${i + 1}] 스탯 ${lv}/${s.max} 단계`),
       el('div', 'portrait', icon('robot', 96)),
       el('div', 'big', s.name),
@@ -195,10 +204,23 @@ export function createView({ root, shop, run, events, actions }) {
     return card;
   }
 
+  const chip = (id) => {
+    const b = BY_ID[id];
+    return el('div', `m c-${b.cat} r-${b.rar}`, icon(iconOf(b), 24), swatch(b), b.name);
+  };
+  const membar = (used) => el('div', 'bar', ...Array.from({ length: memoryLimit() }, (_, i) => el('i', i < used ? 'on' : '')));
+
   function status() {
-    return el('div', 'status',
-      el('div', 'statusHead', '지금 내 블록', pix(`안 쓰는 블록 ${shop.loose().length}/${STORAGE}`, PAL.visor)),
-      el('div', 'rows', ...shop.trees().map((t, i) => el('div', 'row', lineSummary(t, i))), statLine() && el('div', 'row stats', `스탯 · ${statLine()}`)));
+    const loose = shop.loose();
+    return el('div', 'status mini-in',
+      el('div', 'statusHead', '지금 내 블록',
+        el('div', 'slots', `보관함 ${loose.length}/${STORAGE}`, ...Array.from({ length: STORAGE }, (_, i) => el('i', i < loose.length ? `on c-${BY_ID[loose[i].id].cat}` : '')))),
+      el('div', 'rows', ...shop.trees().map((t, i) => {
+        const used = memoryOf(t.ids);
+        const row = el('div', 'row', el('span', 'no', `${i + 1}번 줄`), ...t.ids.map(chip), membar(used), el('span', 'memno', `${used}/${memoryLimit()}`));
+        row.title = lineSummary(t, i);
+        return row;
+      }), statLine() && el('div', 'row stats', `스탯 · ${statLine()}`)));
   }
 
   function renderShop() {
@@ -219,10 +241,31 @@ export function createView({ root, shop, run, events, actions }) {
 
   /* ---------- 조립판 ---------- */
   const wirePath = (x0, y0, x1, y1) => {
-    const k = Math.max(32, Math.abs(x1 - x0) / 2);
-    return `M${x0} ${y0} C${x0 + k} ${y0} ${x1 - k} ${y1} ${x1} ${y1}`;
+    const mx = Math.round((x0 + x1) / 8) * 4, s = Math.sign(y1 - y0);
+    const d = Math.min(24, Math.floor(Math.abs(y1 - y0) / 2), Math.floor(Math.abs(x1 - x0) / 4));
+    return `M${x0} ${y0} H${mx - d} L${mx} ${y0 + s * d} V${y1 - s * d} L${mx + d} ${y1} H${x1}`;
   };
-  const mid = (p, c) => ({ x: (p.x + NODE_W + c.x) / 2, y: (p.y + c.y + NODE_H) / 2 });
+  /* 두 블록을 잇는 선. 곧은 길이 다른 블록 뒤를 지나가면(남의 줄에 이어진 것처럼 보인다)
+   * 블록 위나 아래의 빈 길로 꺾어 돌아간다. mid 는 끊기 단추를 둘 자리. */
+  const route = (p, c) => {
+    const x0 = p.x + NODE_W, y0 = p.y + NODE_H / 2, x1 = c.x, y1 = c.y + NODE_H / 2;
+    const others = shop.nodes.filter((n) => !n.tray && n.key !== p.key && n.key !== c.key);
+    const lo = Math.min(x0, x1), hi = Math.max(x0, x1);
+    const inX = others.filter((n) => n.x < hi && n.x + NODE_W > lo);
+    const hits = (x, y) => inX.some((n) => x > n.x - 8 && x < n.x + NODE_W + 8 && y > n.y - 8 && y < n.y + NODE_H + 8);
+    const mx = (x0 + x1) / 2;
+    let blocked = false;
+    for (let i = 1; i < 24 && !blocked; i++) {
+      const t = i / 24;
+      blocked = hits(x0 + (mx - x0) * t, y0) || hits(mx, y0 + (y1 - y0) * t) || hits(mx + (x1 - mx) * t, y1);
+    }
+    if (!blocked) return { d: wirePath(x0, y0, x1, y1), m: { x: (x0 + x1) / 2, y: (y0 + y1) / 2 } };
+    const clear = (y) => { for (let x = lo; x <= hi; x += 16) if (hits(x, y)) return false; return true; };
+    const lanes = inX.flatMap((n) => [n.y - 24, n.y + NODE_H + 24]).filter(clear)
+      .sort((a, b) => Math.abs(a - y0) + Math.abs(a - y1) - Math.abs(b - y0) - Math.abs(b - y1));
+    const cy = lanes[0] ?? Math.max(...inX.map((n) => n.y + NODE_H)) + 24;
+    return { d: `M${x0} ${y0} H${x0 + 24} V${cy} H${x1 - 24} V${y1} H${x1}`, m: { x: (x0 + x1) / 2, y: cy } };
+  };
   const path = (d, cls) => {
     const n = document.createElementNS(SVG, 'path');
     n.setAttribute('d', d);
@@ -236,6 +279,7 @@ export function createView({ root, shop, run, events, actions }) {
   function renderBoard() {
     viewport = el('div', 'viewport');
     board = el('div', 'board');
+    board.style.backgroundImage = boardBackground();
     svg = document.createElementNS(SVG, 'svg');
     svg.setAttribute('width', BOARD_W);
     svg.setAttribute('height', BOARD_H);
@@ -290,14 +334,17 @@ export function createView({ root, shop, run, events, actions }) {
       board.append(node);
       if (n.from != null) {
         const p = shop.node(n.from);
-        const d = wirePath(p.x + NODE_W, p.y + NODE_H / 2, n.x, n.y + NODE_H / 2);
+        const { d, m } = route(p, n);
         path(d, 'wireBack');
         path(d, info ? 'wire' : 'wire dead');
-        path(d, 'wirehit').dataset.cut = String(n.key); // 선 자체를 눌러도 끊긴다(아무것도 고르지 않았을 때)
-        const m = mid(p, n);
+        const hit = path(d, 'wirehit'); // 선 자체를 눌러도 끊긴다(아무것도 고르지 않았을 때)
+        hit.dataset.cut = String(n.key);
         const cut = at(el('div', 'cut', '✕'), m.x - 28, m.y - 28);
         cut.dataset.cut = String(n.key);
         cut.title = '선 끊기';
+        // 평소에는 선을 가리지 않게 숨기고, 선에 마우스를 올리면 보인다
+        hit.addEventListener('pointerenter', () => cut.classList.add('show'));
+        hit.addEventListener('pointerleave', () => cut.classList.remove('show'));
         board.append(cut);
       }
     }
@@ -450,7 +497,7 @@ export function createView({ root, shop, run, events, actions }) {
     wasOpen = true; lastPhase = shop.phase;
     root.append(modal);
     host = modal;
-    if (shop.phase === 'category' || shop.phase === 'offer') { host = el('div', 'stage'); modal.append(host); renderShop(); modal.addEventListener('pointerdown', onCard); return; }
+    if (shop.phase === 'category' || shop.phase === 'offer') { host = el('div', 'stage'); modal.append(host); modal.style.backgroundImage = boardBackground(); modal.style.backgroundSize = '4096px 4096px'; renderShop(); modal.addEventListener('pointerdown', onCard); return; }
     renderEditor();
     modal.addEventListener('pointerdown', onDown);
     modal.addEventListener('pointerover', onOver);
@@ -656,8 +703,6 @@ export function createView({ root, shop, run, events, actions }) {
         const off = unused.has(i);
         const tag = el('div', `m c-${b.cat} r-${b.rar}${off ? ' off' : ''}`, off ? el('span', 'badText', '✕') : icon(iconOf(b), 24), swatch(b), b.name);
         tag.style.marginLeft = `${indent[i] * 24}px`;
-        // 동작 블록의 바탕은 공격 색의 어두운 색: 화면의 공격과 이름표를 색으로 잇는다
-        if (b.cat === 'action' && b.col) tag.style.background = `color-mix(in srgb, ${COLORS[b.col]} 45%, #0d0f14)`;
         return tag;
       }));
     }), shop.loose().length > 0 && el('div', 'kept', `안 쓰는 블록 ${shop.loose().length} · Tab`));

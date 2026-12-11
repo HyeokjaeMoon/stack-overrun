@@ -58,6 +58,7 @@ export const CSS = `
 #ui .c-action { --cat: #8a2733; --lite: #ff9a9a; }
 #ui .c-mod { --cat: #0d4a55; --lite: #48e0ff; }
 #ui .c-cond { --cat: #6d5a0e; --lite: #ffe14a; }
+#ui .c-stat { --cat: #3a4062; --lite: #d8dcff; }
 ${shapes('.body', 112, 28)}
 #ui .r-N { --rar: #aeb6c2; }
 #ui .r-R { --rar: #3d8bff; }
@@ -93,8 +94,20 @@ ${shapes('.body', 112, 28)}
 #ui .offer.poor { cursor: not-allowed; }
 #ui .status { position: absolute; left: 160px; right: 160px; top: 832px; min-height: 132px; background: #11151e; border: 4px solid #2b303a; padding: 8px 24px; }
 #ui .status .statusHead { display: flex; justify-content: space-between; color: #fff2b0; }
-#ui .status .rows { display: grid; grid-template-columns: 1fr 1fr; column-gap: 48px; }
-#ui .status .row { color: #c8d2dc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 36px; }
+#ui .status .rows { display: flex; flex-wrap: wrap; gap: 8px 64px; }
+#ui .status .row { display: flex; align-items: center; gap: 8px; color: #c8d2dc; white-space: nowrap; line-height: 36px; }
+#ui .status .row .no { color: #fff2b0; margin-right: 8px; }
+#ui .status .row .m { height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 16px; background: var(--cat); color: #fff; border: 4px solid var(--rar); }
+#ui .status .row .bar { display: flex; gap: 2px; width: 168px; height: 16px; margin-left: 8px; }
+#ui .status .row .bar i { flex: 1; background: #343b49; }
+#ui .status .row .bar i.on { background: #48e0ff; }
+#ui .status .row .memno { color: #48e0ff; }
+#ui .status .slots { display: flex; align-items: center; gap: 8px; color: #48e0ff; }
+#ui .status .slots i { width: 36px; height: 28px; background: #151a25; border: 4px dashed #4a5264; }
+#ui .status .slots i.on { background: var(--cat); border: 4px solid #aeb6c2; }
+#ui .status .m.c-start { border-radius: 24px; }
+#ui .status .row .m.c-mod { padding: 0 24px; clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 0 100%, 16px 50%); }
+#ui .status .row .m.c-cond { padding: 0 24px; clip-path: polygon(16px 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 16px 100%, 0 50%); }
 #ui .status .row.stats { grid-column: 1 / -1; color: #48e0ff; }
 
 #ui .btns { position: absolute; display: flex; gap: 32px; z-index: 5; }
@@ -111,11 +124,12 @@ ${shapes('.body', 112, 28)}
 #ui .viewport { position: absolute; left: 40px; right: 40px; top: 156px; bottom: 332px; overflow: hidden; background: #08100c; cursor: grab;
   box-shadow: 0 0 0 4px #0d0f14, 0 0 0 12px #9a6a14, 0 0 0 16px #f2c23a, 0 0 0 20px #0d0f14; }
 #ui .viewport.panning { cursor: grabbing; }
-#ui .board { position: absolute; left: 0; top: 0; width: 4400px; height: 2400px; transform-origin: 0 0; background-color: #0c1812; background-image: linear-gradient(90deg, transparent 44px, #11221a 44px), linear-gradient(transparent 44px, #11221a 44px); background-size: 48px 48px; }
+#ui .board { position: absolute; left: 0; top: 0; width: 4400px; height: 2400px; transform-origin: 0 0; background-color: #0c1812; background-size: 4096px 4096px; image-rendering: pixelated; }
 #ui .hero { position: absolute; width: 232px; height: 112px; display: flex; align-items: center; gap: 16px; padding: 0 16px; background: #1a1d24; border: 4px solid #48e0ff; box-shadow: 0 0 0 4px #0d0f14; color: #48e0ff; pointer-events: none; }
 #ui .hero b { color: #f4f6f8; }
 #ui .wire.ghostwire { stroke: #2f6a3f; stroke-dasharray: 16 8; }
-#ui .board svg { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+#ui .board > svg { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+#ui .board > svg { shape-rendering: crispEdges; }
 #ui .wireBack { fill: none; stroke: #0d0f14; stroke-width: 16; }
 #ui .wire { fill: none; stroke: #f2c23a; stroke-width: 8; }
 #ui .wire.dead { stroke: #5a6270; stroke-dasharray: 16 8; }
@@ -135,6 +149,7 @@ html:not([lang=ko]) #ui .body .head { padding: 0 12px; gap: 4px; }
 html:not([lang=ko]) #ui .body .head .cat { font-size: 24px; }
 html:not([lang=ko]) #ui .body .nm, html:not([lang=ko]) #ui .body .nm.long { font-size: 24px; white-space: normal; line-height: 28px; text-align: center; padding: 0 8px; }
 #ui .body.off > .in { filter: brightness(.55) saturate(.6); }
+#ui .body.off .mem { display: none; } /* '✕ 안 붙음' 글이 다 보이게 */
 #ui .membar { position: absolute; left: 4px; right: 4px; top: 116px; height: 12px; display: flex; gap: 2px; pointer-events: none; }
 #ui .membar i { flex: 1; background: #343b49; }
 #ui .membar i.on { background: #48e0ff; }
@@ -164,7 +179,8 @@ html:not([lang=ko]) #ui .body .nm, html:not([lang=ko]) #ui .body .nm.long { font
 #ui .palRow span { display: block; color: #c8d2dc; font-size: 27px; line-height: 36px; }
 #ui .wirehit { fill: none; stroke: transparent; stroke-width: 44px; pointer-events: stroke; cursor: pointer; }
 #ui .wirehit:hover { stroke: rgba(255, 154, 154, .25); }
-#ui .cut { position: absolute; width: 56px; height: 56px; display: flex; align-items: center; justify-content: center; background: #1a1d24; border: 4px solid #f2c23a; color: #ff9a9a; cursor: pointer; opacity: .55; z-index: 4; line-height: 48px; font-size: 33px; }
+#ui .cut:not(.show):not(.can):not(.over):not(:hover) { opacity: 0; pointer-events: none; }
+#ui .cut { position: absolute; width: 56px; height: 56px; display: flex; align-items: center; justify-content: center; background: #1a1d24; border: 4px solid #f2c23a; color: #ff9a9a; cursor: pointer; z-index: 4; line-height: 48px; font-size: 33px; }
 #ui .cut:hover { opacity: 1; }
 #ui .cut.can { opacity: 1; background: #1d7a3c; border-color: #5cff7a; color: #fff; font-size: 45px; font-weight: 700; }
 #ui .cut.over { opacity: 1; background: #fff; color: #0d0f14; }
@@ -198,6 +214,10 @@ html:not([lang=ko]) #ui .body .nm, html:not([lang=ko]) #ui .body .nm.long { font
 #ui .mini { position: absolute; left: 16px; top: 16px; display: flex; gap: 12px; align-items: flex-start; }
 #ui .mini .ln { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
 #ui .mini .m { height: 52px; display: flex; align-items: center; gap: 8px; padding: 0 16px; background: var(--cat); color: #fff; border: 4px solid var(--rar); box-shadow: 0 0 0 4px #0d0f14; white-space: nowrap; }
+/* 이름표의 종류 모양: 시작 = 알약, 동작 = 네모, 바꾸기 = 화살, 조건 = 육각(바탕색은 조립판과 같다) */
+#ui .mini .m.c-start { border-radius: 28px; }
+#ui .mini .m.c-mod { padding: 0 28px; clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 50%, calc(100% - 20px) 100%, 0 100%, 20px 50%); }
+#ui .mini .m.c-cond { padding: 0 28px; clip-path: polygon(20px 0, calc(100% - 20px) 0, 100% 50%, calc(100% - 20px) 100%, 20px 100%, 0 50%); }
 #ui .mini .m.off { filter: brightness(.55) saturate(.6); }
 #ui .mini .kept { background: #0d0f14; color: #fff2b0; padding: 4px 16px; white-space: nowrap; }
 #ui.open .mini, #ui.open .hint, #ui.open .stat { display: none; }

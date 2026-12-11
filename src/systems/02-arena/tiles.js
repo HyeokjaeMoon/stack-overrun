@@ -63,21 +63,44 @@ function board(g, r, M) {
   const pad = (x, y) => { rect(x - 2, y - 1, 5, 3, M.pad); rect(x - 1, y - 2, 3, 5, M.pad); rect(x - 1, y - 2, 3, 1, M.padHi); rect(x, y, 1, 1, M.deep); };
   const wire = (pts) => { route(rect, pts, M.traceHi, 1); route(rect, pts.map(([x, y]) => [x, y + 1]), M.trace, 1); };
 
+  const body = (cx, cy, w, h) => {
+    rect(cx + 3, cy + 3, w, h, M.deep);
+    rect(cx, cy, w, h, M.chip);
+    rect(cx + 1, cy + 1, w - 2, h - 3, M.chipTop);
+    rect(cx + 1, cy + 1, w - 2, 1, M.chipHi); rect(cx + 1, cy + 1, 1, h - 3, M.chipHi);
+    rect(cx + 3, cy + 3, 2, 2, M.pin);
+  };
   const chips = (x, y, v) => {
-    const n = 3 + (v % 2), w = 16, h = 40, x0 = x + (CELL - n * 24) / 2 + 4, y0 = y + 30 + (v % 3) * 6;
-    for (let i = 0; i < n; i++) {
-      const cx = x0 + i * 24;
-      // 핀에서 위아래로 나가 비아로 끝나는 배선
-      wire([[cx + 4, y0], [cx + 4, y0 - 8], [cx - 4, y0 - 16], [cx - 4, y0 - 20]]); pad(cx - 4, y0 - 21);
-      wire([[cx + 11, y0 + h], [cx + 11, y0 + h + 8], [cx + 19, y0 + h + 16], [cx + 19, y0 + h + 20]]); pad(cx + 19, y0 + h + 22);
-      rect(cx + 3, y0 + 3, w, h, M.deep);
-      for (let j = 0; j < 3; j++) { rect(cx + 2 + j * 5, y0 - 3, 2, 3, M.pin); rect(cx + 2 + j * 5, y0 + h, 2, 3, M.pin); }
-      rect(cx, y0, w, h, M.chip);
-      rect(cx + 1, y0 + 1, w - 2, h - 3, M.chipTop);
-      rect(cx + 1, y0 + 1, w - 2, 1, M.chipHi); rect(cx + 1, y0 + 1, 1, h - 3, M.chipHi);
-      rect(cx + 3, y0 + 3, 2, 2, M.pin);
-      // 몸체의 인쇄 띠
-      rect(cx + 4, y0 + 12, 8, 2, M.silk); rect(cx + 4, y0 + 16, 5, 2, M.silk);
+    const kind = v % 3;
+    if (kind === 0) { // 세로 램 칩 줄
+      const n = 3 + (v % 2), w = 16, h = 40, x0 = x + (CELL - n * 24) / 2 + 4, y0 = y + 30 + (v % 3) * 6;
+      for (let i = 0; i < n; i++) {
+        const cx = x0 + i * 24;
+        wire([[cx + 4, y0], [cx + 4, y0 - 8], [cx - 4, y0 - 16], [cx - 4, y0 - 20]]); pad(cx - 4, y0 - 21);
+        wire([[cx + 11, y0 + h], [cx + 11, y0 + h + 8], [cx + 19, y0 + h + 16], [cx + 19, y0 + h + 20]]); pad(cx + 19, y0 + h + 22);
+        for (let j = 0; j < 3; j++) { rect(cx + 2 + j * 5, y0 - 3, 2, 3, M.pin); rect(cx + 2 + j * 5, y0 + h, 2, 3, M.pin); }
+        body(cx, y0, w, h);
+        rect(cx + 4, y0 + 12, 8, 2, M.silk); rect(cx + 4, y0 + 16, 5, 2, M.silk);
+      }
+    } else if (kind === 1) { // 네모 칩 하나, 네 변의 핀에서 배선
+      const cx = x + 44, cy = y + 44, S = 40;
+      for (let i = 0; i < 5; i++) {
+        const o = 4 + i * 8, e = (i - 2) * 5;
+        wire([[cx + o, cy - 4], [cx + o, cy - 12], [cx + o + e, cy - 22], [cx + o + e, cy - 30]]); pad(cx + o + e, cy - 31);
+        wire([[cx + o, cy + S + 3], [cx + o, cy + S + 12], [cx + o + e, cy + S + 22], [cx + o + e, cy + S + 30]]); pad(cx + o + e, cy + S + 31);
+        rect(cx + o, cy - 3, 3, 3, M.pin); rect(cx + o, cy + S, 3, 3, M.pin); rect(cx - 3, cy + o, 3, 3, M.pin); rect(cx + S, cy + o, 3, 3, M.pin);
+      }
+      body(cx, cy, S, S);
+      rect(cx + 10, cy + 18, 20, 2, M.silk); rect(cx + 10, cy + 23, 14, 2, M.silk);
+    } else { // 가로로 누운 칩 두 개
+      for (let k = 0; k < 2; k++) {
+        const cx = x + 36 + k * 6, cy = y + 34 + k * 36, w = 52, h = 20;
+        for (let j = 0; j < 6; j++) { rect(cx + 4 + j * 8, cy - 3, 3, 3, M.pin); rect(cx + 4 + j * 8, cy + h, 3, 3, M.pin); }
+        wire([[cx - 18, cy + 8], [cx - 1, cy + 8]]); pad(cx - 19, cy + 8);
+        wire([[cx + w, cy + 12], [cx + w + 16, cy + 12]]); pad(cx + w + 18, cy + 12);
+        body(cx, cy, w, h);
+        rect(cx + 12, cy + 9, 24, 2, M.silk);
+      }
     }
   };
   const bus = (x, y, v) => {
@@ -99,8 +122,8 @@ function board(g, r, M) {
       if (vert) { rect(cx, cy, 4, 2, M.pad); rect(cx, cy + 2, 4, 6, M.chipTop); rect(cx, cy + 8, 4, 2, M.pad); }
       else { rect(cx, cy, 2, 4, M.pad); rect(cx + 2, cy, 6, 4, M.chipTop); rect(cx + 8, cy, 2, 4, M.pad); }
     }
-    rect(x0 - 5, y0 - 6, 70, 1, M.silk); rect(x0 - 5, y0 - 6, 1, 56, M.silk);
-    rect(x0 - 5, y0 + 50, 70, 1, M.silk); rect(x0 + 65, y0 - 6, 1, 57, M.silk);
+    wire([[x0 - 14, y0 + 22], [x0 - 2, y0 + 22]]); pad(x0 - 16, y0 + 22);
+    wire([[x0 + 62, y0 + 22], [x0 + 74, y0 + 22]]); pad(x0 + 76, y0 + 22);
   };
   // 축전기 두 줄과 거기서 나가는 배선
   const vias = (x, y, v) => {
@@ -111,17 +134,11 @@ function board(g, r, M) {
     }
   };
   const kinds = { chips, bus, smd, vias };
-  // 잔부품: 64px 칸마다 하나씩 흩어 큰 빈 면이 생기지 않게(낮은 대비)
-  for (let cy = 0; cy < TILE; cy += 64) for (let cx = 0; cx < TILE; cx += 64) {
-    const x = cx + 6 + ((r() * 44) | 0), y = cy + 6 + ((r() * 44) | 0);
-    if (r() < 0.5) { rect(x, y, 2, 3, M.trace); rect(x + 2, y, 4, 3, M.chip); rect(x + 6, y, 2, 3, M.trace); }
-    else { rect(x, y, 5, 5, M.chip); rect(x + 1, y + 1, 3, 3, M.chipTop); }
-  }
   LAYOUT.forEach((row, j) => row.forEach((k, i) => kinds[k]?.(i * CELL, j * CELL, i * 7 + j * 3)));
 }
 
 /* ---------- 1. 메모리 구역: 초록 기판, 금색 배선, 줄지은 작은 칩 ---------- */
-const MEM = { base: '#0c2a1f', deep: '#08211a', lite: '#123527', trace: '#5a4a16', traceHi: '#8a7024', pad: '#8a6e24', padHi: '#c8a63a', chip: '#0d1316', chipTop: '#1a2428', chipHi: '#2c3a40', pin: '#56625c', silk: '#2c5a46' };
+const MEM = { base: '#0c2a1f', deep: '#08211a', lite: '#123527', trace: '#6a5414', traceHi: '#a8862a', pad: '#8a6e24', padHi: '#c8a63a', chip: '#0d1316', chipTop: '#1a2428', chipHi: '#2c3a40', pin: '#56625c', silk: '#2c5a46' };
 function memory(g, r) { board(g, r, MEM); }
 
 /* ---------- 2. CPU 코어: 큰 정사각 칩, 달아오른 배선(빛 마스크), 맥박 ----------
@@ -167,7 +184,13 @@ function core(g, r, glow) {
       [12, 56, 28, 68, 'cellB', 'cols'], [44, 56, 68, 30, 'cellC', 'rows'], [44, 90, 34, 34, 'cellA', 'noise'], [82, 90, 30, 34, 'cellD', 'cols'],
       [12, 128, 100, 60, 'cellA', 'grid'], [116, 88, 34, 100, 'cellC', 'noise'], [154, 88, 34, 48, 'cellB', 'grid'], [154, 140, 34, 48, 'cellD', 'rows'],
     ];
-    for (const [bx, by, w, h, tone, k] of blocks) {
+    const n = dies.findIndex((d) => d[0] === x && d[1] === y);
+    for (const [bx0, by0, w0, h0, tone0, k0] of blocks) {
+      // 다이 번호에 따라: 그대로, 좌우 뒤집기, 가로세로 바꾸기, 둘 다
+      let bx = bx0, by = by0, w = w0, h = h0;
+      if (n & 2) [bx, by, w, h] = [by0, bx0, h0, w0];
+      if (n & 1) bx = S - bx - w;
+      const tone = n & 1 ? tone0 === 'cellA' ? 'cellB' : tone0 === 'cellB' ? 'cellA' : tone0 : tone0, k = k0;
       rect(x + bx, y + by, w, h, CORE[tone]);
       if (k === 'rows') for (let j = 3; j < h - 2; j += 4) rect(x + bx + 2, y + by + j, w - 4, 1, CORE.line);
       if (k === 'cols') for (let j = 3; j < w - 2; j += 4) rect(x + bx + j, y + by + 2, 1, h - 4, CORE.line);
@@ -175,7 +198,9 @@ function core(g, r, glow) {
       if (k === 'noise') for (let n = 0; n < w * h / 14; n++) rect(x + bx + 2 + ((r() * (w - 5)) | 0), y + by + 2 + ((r() * (h - 5)) | 0), 2, 1, CORE.line);
     }
     // 달아오른 자리: 블록 경계를 따라 흐르는 열선(맥박에 맞춰 함께 밝아진다)
-    for (const [lx, ly, lw, lh] of [[12, 124, 100, 2], [113, 12, 2, 176], [12, 53, 100, 1]]) { rect(x + lx, y + ly, lw, lh, CORE.mid); gp.rect(x + lx, y + ly, lw, lh, '#ffffff'); }
+    for (let [lx, ly, lw, lh] of [[12, 124, 100, 2], [113, 12, 2, 176], [12, 53, 100, 1]]) {
+      if (n & 2) [lx, ly, lw, lh] = [ly, lx, lh, lw];
+      if (n & 1) lx = S - lx - lw; rect(x + lx, y + ly, lw, lh, CORE.mid); gp.rect(x + lx, y + ly, lw, lh, '#ffffff'); }
   }
   // 다이 사이 바닥: 방열 비아 묶음과 작은 부품
   for (let cy = 0; cy < TILE; cy += 64) for (let cx = 0; cx < TILE; cx += 64) {
@@ -194,18 +219,18 @@ function core(g, r, glow) {
 }
 
 /* ---------- 3. 손상된 섹터: 같은 기판이 깨지고 어긋난 모습 + 검은 구멍 + 글자 깨짐 ---------- */
-const SEC = { base: '#1a132c', deep: '#130e22', lite: '#231b3a', trace: '#2d2650', traceHi: '#3a3162', pad: '#463a72', padHi: '#5a4a8a', chip: '#0f0b1b', chipTop: '#1f1932', chipHi: '#322a4e', pin: '#443c60', silk: '#352d56', hole: '#050309', hole2: '#0b0814', lip: '#55407e', rim: '#2e2348', a: '#6a2a72', b: '#1f5a66', c: '#7a3a8a' };
+const SEC = { base: '#1a132c', deep: '#130e22', lite: '#231b3a', trace: '#2d2650', traceHi: '#3a3162', pad: '#463a72', padHi: '#5a4a8a', chip: '#0b0814', chipTop: '#2a2244', chipHi: '#524478', pin: '#6e6296', silk: '#352d56', hole: '#050309', hole2: '#0b0814', lip: '#55407e', rim: '#2e2348', a: '#6a2a72', b: '#1f5a66', c: '#7a3a8a' };
 
 const GLYPH = ['111101101101111', '010110010010111', '111001111100111', '111100111001001', '101101111001001', '111100111101111', '010101111101101', '110101110101110', '111100100100111', '111100111100100'];
 
 /* 들쭉날쭉한 덩어리: 각도마다 반지름이 다른 별 모양 */
 function blobMask(r, R) {
   const k = 11, rad = Array.from({ length: k }, () => R * (0.55 + r() * 0.65));
-  return (dx, dy) => {
-    const a = (Math.atan2(dy, dx) / (Math.PI * 2) + 1) % 1 * k;
-    const i = a | 0, f = a - i;
-    const rr = rad[i % k] * (1 - f) + rad[(i + 1) % k] * f;
-    return Math.hypot(dx, dy * 1.2) < rr;
+  const C = 6; // 부서지는 조각 크기: 6px 칸 단위로 떨어진다
+  return (dx0, dy0) => {
+    const dx = Math.floor(dx0 / C) * C + C / 2, dy = Math.floor(dy0 / C) * C + C / 2;
+    const i = ((Math.atan2(dy, dx) / (Math.PI * 2) + 1) % 1 * k) | 0;
+    return Math.abs(dx) + Math.abs(dy) * 0.4 < rad[i % k] && Math.abs(dy) < rad[(i + 3) % k] * 0.75;
   };
 }
 
@@ -231,25 +256,16 @@ function sector(g, r, glow) {
     } else if (at(x - 1, y) || at(x + 1, y) || at(x, y - 1) || at(x, y + 1)) rect(x, y, 1, 1, SEC.lip);
     else if ((at(x - 3, y) || at(x + 3, y) || at(x, y - 3) || at(x, y + 3)) && ((x ^ y) & 1)) rect(x, y, 1, 1, SEC.deep);
   }
-  // 글자 깨짐: 촘촘히 겹친 깨진 글자 덩어리와 번짐 점. 구멍 위에는 쓰지 않는다
-  for (let i = 0; i < 28; i++) {
-    const cx = (r() * TILE) | 0, cy = (r() * TILE) | 0;
+  // 손상: 기판의 가로 띠가 어긋나 밀린 자국. 밀린 쪽 끝에 색 번짐 한 줄
+  const src = g.getImageData(0, 0, TILE, TILE);
+  for (let i = 0; i < 46; i++) {
+    const x = (r() * (TILE - 120)) | 0, y = (r() * (TILE - 12)) | 0, w = 40 + ((r() * 70) | 0), h = 2 + 2 * ((r() * 4) | 0);
+    const shift = (r() < 0.5 ? -1 : 1) * (6 + ((r() * 14) | 0));
+    const sx = Math.max(0, Math.min(TILE - w, x + shift));
+    g.putImageData(src, x - sx, 0, sx, y, w, h);
     const col = [SEC.a, SEC.b, SEC.c][(r() * 3) | 0];
-    const rows = 3 + ((r() * 3) | 0);
-    for (let j = 0; j < rows; j++) {
-      const len = 4 + ((r() * 8) | 0), sx = cx + (((r() * 7) | 0) - 3) * 4;
-      for (let k = 0; k < len; k++) {
-        const gl = GLYPH[(r() * GLYPH.length) | 0];
-        for (let q = 0; q < 15; q++) {
-          const x = sx + k * 4 + (q % 3), y = cy + j * 6 + ((q / 3) | 0);
-          if ((gl[q] === '1') !== (r() < 0.12) && !at(x, y)) { rect(x, y, 1, 1, col); if (i % 4 === 0) gp.rect(x, y, 1, 1, '#ffffff'); }
-        }
-      }
-    }
-    for (let k = 0; k < 80; k++) {
-      const d = r(), a = r() * 6.283, x = (cx + 20 + Math.cos(a) * d * 50) | 0, y = (cy + 12 + Math.sin(a) * d * 30) | 0;
-      if (!at(x, y)) rect(x, y, r() < 0.15 ? 5 : 1, 1, col);
-    }
+    rect(x, y, w, 1, col);
+    if (i % 4 === 0) gp.rect(x, y, w, 1, '#ffffff');
   }
 }
 

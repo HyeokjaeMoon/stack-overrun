@@ -5,7 +5,7 @@ import { drawDigits, digitsWidth } from '../01-pixel-render/digits.js';
 
 export const HURT_TICKS = 30;
 const CELL = 2;   // 격자 한 칸(HUD px). 월드 픽셀과 같은 크기
-const BAND = 16;  // 띠 한 겹의 두께
+const BAND = 5;   // 띠 한 겹의 두께(가장자리만: 화면을 덮지 않게)
 
 /* step 칸마다 한 칸을 칠하는 체커 모양(step 1 = 꽉 찬 면) */
 function dither(g, x, y, w, h, step) {

@@ -405,7 +405,10 @@ export default {
     this.score.tick(enemies.t);
     if (input.justPressed('KeyF')) this.cycleSpeed();
     this.clock.textContent = `${this.flow.endless ? '엔드레스 ' : ''}${mmss(enemies.t)}`;
-    if (this.sim.on) { player.hp = player.maxHp; player.invuln = 30; return; } // 시뮬레이션에는 끝 조건이 없다
+    if (this.sim.on) { // 시뮬레이션에는 끝 조건이 없다. Esc 로 메인 화면(남은 창고·버그를 비우려고 새로 연다)
+      if (input.justPressed('Escape') && !ctx.capture) { location.href = location.pathname; return; }
+      player.hp = player.maxHp; player.invuln = 30; return;
+    }
     if (!enemies.spawning) return; // 비평용 고정 장면에서는 끝 조건을 보지 않는다
     if (input.justPressed('Escape') && !ctx.capture) { this.pauseOn(); return; }
     const { endT, endKind } = this.getEnd();

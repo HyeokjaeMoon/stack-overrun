@@ -19,7 +19,8 @@ const params = new URLSearchParams(location.search);
 const capture = params.has('capture');
 const tierName = params.get('tier') || CONFIG.defaultTier;
 const tier = CONFIG.tiers[tierName] || CONFIG.tiers[CONFIG.defaultTier];
-const seed = Number(params.get('seed') ?? CONFIG.seed) >>> 0;
+// 판마다 다른 시드(상점 후보·버그 구성이 달라진다). 캡처 도구는 늘 같은 시드, ?seed= 로 판을 다시 만들 수 있다
+const seed = Number(params.get('seed') ?? (capture ? CONFIG.seed : Date.now() % 1000000)) >>> 0;
 const STEP = 1 / 60;
 
 const boot = document.getElementById('boot');
@@ -67,7 +68,7 @@ async function start() {
   const input = createInput(canvas, { capture });
   const ctx = {
     THREE, scene, camera, renderer, config: CONFIG, tier, tierName,
-    rng: makeRng(seed), events, input, time, capture,
+    seed, rng: makeRng(seed), events, input, time, capture,
   };
 
   /* 카메라 프리셋. 비평 스크린샷은 항상 이 위치들에서 찍는다.

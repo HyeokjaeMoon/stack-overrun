@@ -132,7 +132,6 @@ export default {
     };
     const go = (url) => { location.href = url; };
     const base = () => `${location.pathname}?`;
-    const newSeed = () => String((Date.now() >>> 0) % 1000000);
 
     // ── 크레딧 ──
     const showCredits = () => {
@@ -201,7 +200,7 @@ export default {
         ${fresh.length ? `<div class="new">새 코드 발견 · ${fresh.join(', ')}</div>` : '<div class="sub">새로 발견한 코드 없음</div>'}</div>
         <div class="row"><div class="btn primary" data-flow="again">다시 하기</div><div class="btn" data-flow="home">메인 화면</div></div>
         <div class="tip">온라인 리더보드는 준비 중</div></div>`;
-      flow.record = { v: 1, seed: ctx.config.seed, score: total, survive: t, kills, win, keys: recKeys, ops: recOps, endless: !!flow.endless };
+      flow.record = { v: 1, seed: ctx.seed, score: total, survive: t, kills, win, keys: recKeys, ops: recOps, endless: !!flow.endless };
       try { localStorage.setItem(LAST_STORE, JSON.stringify(flow.record)); } catch { /* 무시 */ }
     };
     const buildSettings = () => {
@@ -292,7 +291,7 @@ export default {
       else if (k === 'back') { buildMenu(); setState('menu'); }
       else if (k === 'resume') setState('play');
       else if (k === 'home') go(`${base()}flow=menu`);
-      else if (k === 'again') go(`${base()}autostart=1&seed=${newSeed()}`);
+      else if (k === 'again') go(`${base()}autostart=1`);
     });
 
     // ── 시뮬레이션 · 첫 판 안내(hints.js) ──
@@ -443,7 +442,7 @@ export default {
     else if (f.state === 'settings') { if (input.justPressed('Escape')) this.leaveSettings(); }
     else if (f.state === 'pause') { if (input.justPressed('Escape')) this.setState('play'); }
     else if (f.state === 'clear') { if (input.justPressed('Digit1')) this.goEndless(); else if (input.justPressed('Digit2')) this.finish(); }
-    else if (f.state === 'result') { if (input.justPressed('Enter') && !ctx.capture) location.href = `${location.pathname}?autostart=1&seed=${(Date.now() >>> 0) % 1000000}`; }
+    else if (f.state === 'result') { if (input.justPressed('Enter') && !ctx.capture) location.href = `${location.pathname}?autostart=1`; }
   },
 
   beforeRender() { this.place(); this.drawScore(); },

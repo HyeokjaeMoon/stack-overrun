@@ -161,3 +161,7 @@
 ## 2026-12-11 배포 주소 변경
 - 개발 저장소 HyeokjaeMoon/stack-overrun 이 공개로 바뀌고 GitHub Pages 가 main 루트를 보여 준다: https://hyeokjaemoon.github.io/stack-overrun/
 - 예전 배포 저장소 stack-overrun-play 는 없어졌다. 위 기록의 그 주소와 "개발 저장소는 비공개"는 옛 내용이다. `npm run deploy` 는 이제 이 저장소에 올린다.
+
+## 2026-12-11 후반 버그 강화 (사람 지시)
+- 좋은 블록을 모으면 너무 세다는 의견 → 10분부터 버그 체력을 추가로 곱한다(13분 2배, 16분부터 3배, src/rules/enemies.js lateBoost). 일반 버그와 정예에 적용, 보스 체력은 그대로.
+- 플레이 확인 전. 자동 로봇은 10분 전에 쓰러져 이 구간을 잴 수 없다.

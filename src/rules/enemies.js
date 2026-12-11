@@ -81,7 +81,9 @@ export const FIRST = {
   centipede: { count: 1,  tip: '마디를 하나씩 부수세요' },
 };
 /* 5분까지는 완만하게(초반 난이도 유지), 그 뒤로 가파르게 단단해진다 */
-export const baseHp = (t) => BASE.hp0 * (1 + t / BASE.hpT) ** BASE.hpPow * (1 + (Math.max(0, t - 300) / BASE.lateT) ** BASE.latePow);
+/* 10분부터는 한 번 더 곱한다(13분 2배, 16분부터 3배): 좋은 블록을 모은 스택이 너무 쉽게 쓸어 버린다는 플레이 의견 */
+export const lateBoost = (t) => 1 + Math.min(2, Math.max(0, t - 600) / 180);
+export const baseHp = (t) => BASE.hp0 * (1 + t / BASE.hpT) ** BASE.hpPow * (1 + (Math.max(0, t - 300) / BASE.lateT) ** BASE.latePow) * lateBoost(t);
 /* 접촉·폭발·독침 피해도 3분 뒤부터 세진다(13분에 2배, 23분부터 3배) */
 export const hurtAt = (t) => 1 + Math.min(2, Math.max(0, t - 180) / 600);
 /* 8분 뒤부터 빨라진다(30분에 1.4배) */

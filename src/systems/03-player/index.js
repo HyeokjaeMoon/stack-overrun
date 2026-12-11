@@ -19,7 +19,9 @@ export const BODY_DY = -3;
 const STEP_PX = 5;
 const SETTLE_TICKS = 6; // 멈춘 직후 착지 자세 시간
 const LEAN_TICKS = 5;
-const SHAKE = [7, -7, 6, -6, 5, -4, 3, -3, 2, -2, 1, -1]; // 피격 화면 흔들림(px)
+const SHAKE = [4, 4, -3, -3, 2, 2, -1, -1]; // 피격 화면 흔들림(px). 2틱씩 머물러 떨림 방향이 보인다
+// 피격 파편: [각도, 속도]. 대칭 고리는 획득 반짝임처럼 보여 한쪽으로 치우치게 튄다
+const SHARDS = [[-2.7, 2.9], [-1.9, 2], [-0.4, 3.2], [0.5, 2.2], [2.4, 2.6]];
 const FLASH_TICKS = 42; // 깜빡임이 보이는 시간(무적 30틱보다 길게)
 
 export default {
@@ -75,22 +77,24 @@ export default {
 
       const [face, flip] = FACE[p.dir];
       const pose = p.moving ? 1 + (Math.floor(p.walk / STEP_PX) % 4) : f - p.stopAt <= SETTLE_TICKS ? 5 : 0;
-      // 깜빡임: 맞은 직후 10틱은 흰색, 그다음 6틱마다 흰색과 원래 색을 번갈아(붉은 버그와 섞이지 않게 붉은색은 쓰지 않는다)
+      // 깜빡임: 맞은 직후 10틱은 흰색, 그다음 6틱마다 붉은색과 흰색을 번갈아(청록 테두리가 남아 붉은 버그와 구별된다)
       let look = '';
       const hitAge = f - p.hitAt;
       if (hitAge >= 0 && hitAge < FLASH_TICKS) {
         if (hitAge <= 10) look = '-w';
-        else if (Math.floor((hitAge - 11) / 6) % 2 === 0) look = '-w';
+        else look = Math.floor((hitAge - 11) / 6) % 2 === 0 ? '-r' : '-w';
       }
       body.begin();
       const lean = p.moving && f - p.startAt <= LEAN_TICKS ? { x: Math.sign(Math.round(p.vx * 10)), y: Math.sign(Math.round(p.vy * 10)) } : { x: 0, y: 0 };
       body.push(`bot-${face}-${pose}-halo`, p.x + lean.x, p.y - 2 + lean.y, { flip, z: -0.05 });
       body.push(`bot-${face}-${pose}${look}`, p.x + lean.x, p.y - 2 + lean.y, { flip });
-      // 피격 불꽃: 여덟 방향으로 튄다
+      // 피격 파편: 붉은 조각이 흩어지며 아래로 떨어진다
       const since = f - p.hitAt;
       if (since >= 0 && since < 18) {
-        const d = 10 + since * 2.5;
-        for (let k = 0; k < 8; k++) body.push('spark', p.x + Math.cos(k * 0.785) * d, p.y - 4 + Math.sin(k * 0.785) * d, { z: 1 });
+        for (const [a, v] of SHARDS) {
+          const d = 9 + since * v;
+          body.push('shard', p.x + Math.cos(a) * d, p.y - 4 + Math.sin(a) * d + since * since * 0.08, { z: 1 });
+        }
       }
       body.end();
     });

@@ -3,7 +3,7 @@
 import { PAL } from '../01-pixel-render/palette.js';
 import { drawDigits, digitsWidth } from '../01-pixel-render/digits.js';
 
-export const HURT_TICKS = 30;
+export const HURT_TICKS = 48; // 약 0.8초
 const CELL = 2;   // 격자 한 칸(HUD px). 월드 픽셀과 같은 크기
 const BAND = 5;   // 띠 한 겹의 두께(가장자리만: 화면을 덮지 않게)
 
@@ -21,8 +21,8 @@ export function drawHurt(g, gfx, age, amount, sx, sy) {
   if (age < 0 || age >= HURT_TICKS) return;
   const W = g.canvas.width, H = g.canvas.height;
   // 띠: 처음엔 세 겹, 시간이 지나면 바깥부터 한 겹씩 남는다
-  const rings = age < 8 ? 3 : age < 18 ? 2 : 1;
-  const fade = age < 8 ? 1 : age < 18 ? 2 : 4; // 시간이 갈수록 성겨진다
+  const rings = age < 10 ? 3 : age < 26 ? 2 : 1;
+  const fade = age < 10 ? 1 : age < 26 ? 2 : 4; // 시간이 갈수록 성겨진다
   g.fillStyle = PAL.redDk;
   for (let r = 0; r < rings; r++) {
     const o = r * BAND, step = r + 1 + fade;

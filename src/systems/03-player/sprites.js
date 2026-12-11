@@ -170,6 +170,6 @@ export function robotSprites() {
     rows: ['..oooooooo..', 'oooooooooooo', '..oooooooo..'],
     key: { o: PAL.ink },
   });
-  list.push({ name: 'spark', rows: ['.y.', 'ywy', '.y.'], key: { y: PAL.yellow, w: PAL.white } });
+  list.push({ name: 'shard', rows: ['rr..', 'orr.', '.orr', '..o.'], key: { r: PAL.red, o: PAL.orange } });
   return list;
 }

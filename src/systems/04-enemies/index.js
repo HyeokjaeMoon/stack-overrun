@@ -29,8 +29,8 @@ export default {
     const recoil = new WeakMap(), RECOIL = [7, 7, 6, 5, 4, 3, 2, 1];
     gfx.onPlace(() => {
       const t = this.tick, p = ctx.player;
-      const L = gfx.center.x - gfx.W / 2 - 48, R = gfx.center.x + gfx.W / 2 + 48;
-      const T = gfx.center.y - gfx.H / 2 - 48, B = gfx.center.y + gfx.H / 2 + 48;
+      const L = gfx.center.x - gfx.WW / 2 - 48, R = gfx.center.x + gfx.WW / 2 + 48;
+      const T = gfx.center.y - gfx.WH / 2 - 48, B = gfx.center.y + gfx.WH / 2 + 48;
       const on = (x, y) => x > L && x < R && y > T && y < B;
       // 무리가 클수록 일반 버그를 바닥색 쪽으로 가라앉혀, 그 위의 공격과 로봇이 먼저 보이게 한다
       const crowd = Math.min(1, Math.max(0, world.list.length - 60) / 180);

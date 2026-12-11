@@ -43,15 +43,15 @@ export default {
     gfx.onPlace(() => {
       ground.begin(); over.begin(); outline.begin();
       drawAttacks(rt, player, ground, over, {
-        L: gfx.center.x - gfx.W / 2 - 8, R: gfx.center.x + gfx.W / 2 + 8,
-        T: gfx.center.y - gfx.H / 2 - 8, B: gfx.center.y + gfx.H / 2 + 8,
+        L: gfx.center.x - gfx.WW / 2 - 8, R: gfx.center.x + gfx.WW / 2 + 8,
+        T: gfx.center.y - gfx.WH / 2 - 8, B: gfx.center.y + gfx.WH / 2 + 8,
       }, outline);
       ground.end(); over.end(); outline.end();
     });
 
     /* 정지 보너스 게이지: 정지 블록을 쓰는 스택일 때만, 체력 막대 아래. 주황 = 남은 시간, 다 떨어지면 붉게 깜빡인다 */
     const shown = () => !player.dead && rt.usesStill();
-    gfx.onHud((h) => {
+    gfx.onWorldHud((h) => {
       if (!shown()) return;
       const s = gfx.worldToScreen(player.x, player.y), w = 24, x = Math.round(s.x - w / 2), y = Math.round(s.y) + 23;
       h.fillStyle = '#0d0f14'; h.fillRect(x - 1, y - 1, w + 2, 5);

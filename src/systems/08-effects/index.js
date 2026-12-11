@@ -92,8 +92,8 @@ export default {
 
     gfx.onPlace(() => {
       layer.begin();
-      const L = gfx.center.x - gfx.W / 2 - 8, R = gfx.center.x + gfx.W / 2 + 8;
-      const T = gfx.center.y - gfx.H / 2 - 8, B = gfx.center.y + gfx.H / 2 + 8;
+      const L = gfx.center.x - gfx.WW / 2 - 8, R = gfx.center.x + gfx.WW / 2 + 8;
+      const T = gfx.center.y - gfx.WH / 2 - 8, B = gfx.center.y + gfx.WH / 2 + 8;
       for (const p of parts) if (p.x > L && p.x < R && p.y > T && p.y < B) layer.push(p.size, p.x, p.y, { tint: p.age > p.life * 0.6 ? TINT.red : TINT[p.col] });
       layer.end();
       // 로봇 머리 위 표식: 이펙트와 버그 무리 속에서도 내 위치를 알려 준다(가장 위 층)
@@ -103,7 +103,7 @@ export default {
       top.end();
     });
 
-    gfx.onHud((h) => {
+    gfx.onWorldHud((h) => {
       // 정예·보스 체력 막대: 맞은 뒤 머리 위에 나온다(검은 틀, 붉은 칸, 방금 잃은 만큼 흰 칸)
       for (const [e, b] of bars) {
         const s = gfx.worldToScreen(e.x, e.y - Math.max(e.r + 16, 40)); // 왕관 위

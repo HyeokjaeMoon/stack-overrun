@@ -101,14 +101,14 @@ export default {
 
     // 붉은 테두리와 큰 피해 숫자
     const age = () => ctx.time.frame - p.hitAt;
-    gfx.onHud((h) => {
+    gfx.onWorldHud((h) => {
       const s = gfx.worldToScreen(p.x, p.y);
       drawHurt(h, gfx, age(), p.lastHit, s.x, s.y);
     }, () => (age() < HURT_TICKS ? `hurt${ctx.time.frame}` : ''));
 
     // 체력바: 로봇 발밑에 항상 보인다. 방금 깎인 칸은 흰색으로 잠깐 남는다.
     const recent = () => age() < 45;
-    gfx.onHud((h) => {
+    gfx.onWorldHud((h) => {
       const s = gfx.worldToScreen(p.x, p.y);
       drawHpBar(h, s.x, s.y + 16, p.hp / p.maxHp, recent() ? p.lostFrom / p.maxHp : null);
     }, () => { const s = gfx.worldToScreen(p.x, p.y); return `hp${p.hp},${recent()},${s.x},${s.y}`; });

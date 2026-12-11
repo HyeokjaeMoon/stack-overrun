@@ -106,9 +106,9 @@ export default {
       const m = input.pointer;
       let sx = 0, sy = 0;
       if (m.down) {
-        const s = ctx.gfx.worldToScreen(player.x, player.y), c = ctx.gfx.toCss(s.x, s.y);
+        const z = ctx.gfx.ZOOM, s = ctx.gfx.worldToScreen(player.x, player.y), c = ctx.gfx.toCss(s.x * z, s.y * z);
         const dx = m.x - c.x, dy = m.y - c.y;
-        if (Math.hypot(dx, dy) > 12 * c.s) {
+        if (Math.hypot(dx, dy) > 12 * z * c.s) {
           const a = Math.round(Math.atan2(dy, dx) / (Math.PI / 4));
           sx = Math.round(Math.cos((a * Math.PI) / 4)); sy = Math.round(Math.sin((a * Math.PI) / 4));
         }

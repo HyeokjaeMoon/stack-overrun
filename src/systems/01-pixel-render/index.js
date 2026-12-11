@@ -1,10 +1,12 @@
 /* 1번 시스템: 픽셀 렌더링과 탑다운 카메라.
  *
- * - 세계(ctx.scene)는 960x540 렌더 타깃에 정사영 카메라로 그린다. 1 게임 단위 = 내부 1픽셀.
+ * - 세계(ctx.scene)는 640x360 렌더 타깃에 정사영 카메라로 그린다. 1 게임 단위 = 세계 1픽셀.
+ *   화면 UI(960x540)보다 1.5배 크게 보인다(1920x1080 이면 세계 3배, UI 2배).
  *   게임 좌표 (x, y) 는 세계 (x, 높이, y) 이고 화면 아래쪽이 +y 다.
  * - 카메라 위치는 ctx.camera(프리셋 원근 카메라)의 x, z 를 정수로 반올림해 따라간다.
  *   그래서 카메라 프리셋 이름과 window.__game.setCamera 약속은 그대로다.
- * - 화면 UI 는 960x540 2D 캔버스(픽셀 글꼴)로 같은 타깃 위에 그린다.
+ * - 로봇·버그에 붙는 표시(체력 막대, 피해 숫자)는 세계와 같은 640x360 캔버스(onWorldHud)에,
+ *   화면에 고정된 UI 는 960x540 캔버스(onHud)에 그려 화면 위에 따로 덮는다.
  * - 화면에는 16:9 를 지키며 창에 꽉 차게 확대한다(1920x1080 이면 2배). 정수 배가 아닐 때도 픽셀 크기가
  *   들쭉날쭉하지 않게, 픽셀 경계의 화면 1칸만 섞는다(정수 배에서는 최근접 확대와 똑같다). 남는 곳은 검은 띠.
  * 다른 시스템은 ctx.gfx 를 쓴다. */
@@ -12,7 +14,9 @@ import { PAL } from './palette.js';
 import { buildAtlas, SpriteLayer, nearest, pixelCanvas } from './pixel.js';
 import { drawText } from './font.js';
 
-export const W = 960, H = 540;
+export const W = 960, H = 540;          // 화면 UI
+export const WW = 640, WH = 360;        // 세계(게임 화면)
+export const ZOOM = W / WW;             // 1.5
 
 export default {
   name: '01-pixel-render',
@@ -24,33 +28,37 @@ export default {
     renderer.shadowMap.enabled = false;
     ctx.useFreeCamera = false;
 
-    const rt = new THREE.WebGLRenderTarget(W, H, {
+    const rt = new THREE.WebGLRenderTarget(WW, WH, {
       minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter,
       generateMipmaps: false, depthBuffer: true, samples: 0,
     });
     rt.texture.colorSpace = THREE.NoColorSpace;
 
     // 세계 카메라: 바로 위에서 아래를 본다. 화면 위쪽 = 세계 -z.
-    const cam = new THREE.OrthographicCamera(-W / 2, W / 2, H / 2, -H / 2, 1, 1200);
+    const cam = new THREE.OrthographicCamera(-WW / 2, WW / 2, WH / 2, -WH / 2, 1, 1200);
     cam.up.set(0, 0, -1);
 
-    // 화면 UI 층
+    // 세계에 붙는 표시 층(세계와 같은 타깃에 그려 함께 확대된다)
+    const world = pixelCanvas(WW, WH);
+    const worldTex = nearest(THREE, new THREE.CanvasTexture(world.canvas));
+    const worldScene = new THREE.Scene();
+    const worldCam = new THREE.OrthographicCamera(0, WW, WH, 0, -1, 1);
+    const worldMesh = new THREE.Mesh(new THREE.PlaneGeometry(WW, WH),
+      new THREE.MeshBasicMaterial({ map: worldTex, transparent: true, alphaTest: 0.5, depthTest: false, depthWrite: false }));
+    worldMesh.position.set(WW / 2, WH / 2, 0);
+    worldScene.add(worldMesh);
+
+    // 화면 UI 층(확대 출력 위에 덮는다)
     const hud = pixelCanvas(W, H);
-    const hudTex = nearest(THREE, new THREE.CanvasTexture(hud.canvas));
-    const hudScene = new THREE.Scene();
-    const hudCam = new THREE.OrthographicCamera(0, W, H, 0, -1, 1);
-    const hudMesh = new THREE.Mesh(new THREE.PlaneGeometry(W, H),
-      new THREE.MeshBasicMaterial({ map: hudTex, transparent: true, alphaTest: 0.5, depthTest: false, depthWrite: false }));
-    hudMesh.position.set(W / 2, H / 2, 0);
-    hudScene.add(hudMesh);
+    const hudTex = new THREE.CanvasTexture(hud.canvas);
+    Object.assign(hudTex, { magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, generateMipmaps: false, colorSpace: THREE.NoColorSpace });
 
     // 확대 출력
-    const blitScene = new THREE.Scene();
     const blitCam = new THREE.OrthographicCamera(-1, 1, 1, -1, -1, 1);
-    blitScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2),
-      new THREE.ShaderMaterial({
+    const blit = (map, bw, bh) => {
+      const mat = new THREE.ShaderMaterial({
         depthTest: false, depthWrite: false,
-        uniforms: { map: { value: rt.texture }, size: { value: new THREE.Vector2(W, H) }, scale: { value: 2 } },
+        uniforms: { map: { value: map }, size: { value: new THREE.Vector2(bw, bh) }, scale: { value: 2 } },
         vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
         fragmentShader: `
           uniform sampler2D map; uniform vec2 size; uniform float scale; varying vec2 vUv;
@@ -60,9 +68,14 @@ export default {
             float flatPart = 0.5 - 0.5 / scale;
             vec2 f = (d - clamp(d, -flatPart, flatPart)) * scale + 0.5;
             gl_FragColor = texture2D(map, (floor(p) + f) / size);
+            if (gl_FragColor.a < 0.5) discard;
           }`,
-      })));
-    const blitMat = blitScene.children[0].material;
+      });
+      const sc = new THREE.Scene();
+      sc.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat));
+      return { scene: sc, mat };
+    };
+    const worldBlit = blit(rt.texture, WW, WH), hudBlit = blit(hudTex, W, H);
 
     const view = { scale: 2, x: 0, y: 0, w: W * 2, h: H * 2, bufW: 1, bufH: 1, dpr: 1 };
     let maxW = 0; // 환경설정의 게임 화면 크기(가로 px, 640~1920). 0 = 창에 꽉 차게(메뉴)
@@ -74,7 +87,8 @@ export default {
       const fit = Math.min(bw / W, bh / H); // 창이 더 작으면 창에 맞춘다
       const s = maxW ? Math.min(fit, maxW / W) : Math.max(1, fit);
       const w = Math.round(W * s), h = Math.round(H * s);
-      blitMat.uniforms.scale.value = Math.max(1, s);
+      worldBlit.mat.uniforms.scale.value = Math.max(1, s * ZOOM);
+      hudBlit.mat.uniforms.scale.value = Math.max(1, s);
       Object.assign(view, { scale: s, w, h, x: Math.floor((bw - w) / 2), y: Math.floor((bh - h) / 2), bufW: bw, bufH: bh, dpr });
     }
     addEventListener('resize', resize);
@@ -83,10 +97,13 @@ export default {
     const center = { x: 0, y: 0 }; // 이번 프레임 카메라 중심(정수 픽셀)
     let hudDirty = true, hudSig = '', placeKey = '';
     const placers = [];
-    const hudDrawers = [];
+    const hudDrawers = [], worldDrawers = [];
+    let worldSig = '', worldDirty = true;
+    /* 각 UI 는 서명(sig)을 낸다. 서명이 바뀔 때만 다시 그리고 GPU 에 올린다(매 프레임 올리면 프레임이 튄다). */
+    const sigOf = (list) => { let sig = ''; for (const d of list) sig += (d.sig ? d.sig() : ctx.time.frame) + '|'; return sig; };
 
     ctx.gfx = {
-      W, H, PAL, view, center, rt, cam,
+      W, H, WW, WH, ZOOM, PAL, view, center, rt, cam,
       buildAtlas: (sprites, width) => buildAtlas(THREE, sprites, width),
       layer(atlas, max, opts) { const l = new SpriteLayer(THREE, atlas, max, opts); scene.add(l.mesh); return l; },
       nearest: (t) => nearest(THREE, t),
@@ -94,7 +111,9 @@ export default {
       hud: hud.g, drawText,
       /* UI 그리기 함수 등록(순서 = 등록 순서). sig() 가 바뀔 때만 다시 그린다. sig 가 없으면 매 틱. */
       onHud(fn, sig) { hudDrawers.push({ fn, sig }); },
-      markHud() { hudDirty = true; placeKey = ''; },
+      /* 로봇·버그에 붙는 표시. 좌표는 worldToScreen, 확대된 게임 화면과 함께 커진다 */
+      onWorldHud(fn, sig) { worldDrawers.push({ fn, sig }); },
+      markHud() { hudDirty = worldDirty = true; placeKey = ''; },
       /* 스프라이트 채우기 함수 등록. 카메라 중심이 정해진 뒤, 세계가 바뀐 화면에서만 부른다. */
       onPlace(fn) { placers.push(fn); },
       /* 화면 좌표(CSS px) → 내부 960x540 픽셀 좌표 */
@@ -106,8 +125,8 @@ export default {
       toCss(ix, iy) {
         return { x: (view.x + ix * view.scale) / view.dpr, y: (view.y + iy * view.scale) / view.dpr, s: view.scale / view.dpr };
       },
-      /* 게임 좌표 → 내부 화면 픽셀 */
-      worldToScreen(x, y) { return { x: Math.round(x) - center.x + W / 2, y: Math.round(y) - center.y + H / 2 }; },
+      /* 게임 좌표 → 세계 캔버스(640x360) 픽셀. UI 좌표는 ZOOM 을 곱한다 */
+      worldToScreen(x, y) { return { x: Math.round(x) - center.x + WW / 2, y: Math.round(y) - center.y + WH / 2 }; },
       setMaxWidth(w) { maxW = w ? Math.max(640, Math.min(1920, w)) : 0; resize(); this.markHud(); },
       followTarget: null, // 플레이어 시스템이 {x, y} 를 넣으면 카메라가 따라간다
     };
@@ -134,35 +153,39 @@ export default {
       if (key !== placeKey) { placeKey = key; for (const fn of placers) fn(); }
 
       // UI
-      if (hudDrawers.length) {
-        // 각 UI 는 서명(sig)을 낸다. 서명이 바뀔 때만 다시 그리고 GPU 에 올린다(매 프레임 올리면 프레임이 튄다).
-        let sig = '';
-        for (const d of hudDrawers) sig += (d.sig ? d.sig() : ctx.time.frame) + '|';
-        if (sig !== hudSig || hudDirty) {
-          hudSig = sig; hudDirty = false;
-          hud.g.clearRect(0, 0, W, H);
-          for (const d of hudDrawers) d.fn(hud.g);
-          hudTex.needsUpdate = true;
-        }
+      const ws = sigOf(worldDrawers);
+      if (ws !== worldSig || worldDirty) {
+        worldSig = ws; worldDirty = false;
+        world.g.clearRect(0, 0, WW, WH);
+        for (const d of worldDrawers) d.fn(world.g);
+        worldTex.needsUpdate = true;
+      }
+      const sig = sigOf(hudDrawers);
+      if (sig !== hudSig || hudDirty) {
+        hudSig = sig; hudDirty = false;
+        hud.g.clearRect(0, 0, W, H);
+        for (const d of hudDrawers) d.fn(hud.g);
+        hudTex.needsUpdate = true;
       }
 
       renderer.setRenderTarget(rt);
-      renderer.setViewport(0, 0, W, H);
+      renderer.setViewport(0, 0, WW, WH);
       renderer.setClearColor(PAL.void, 1);
       renderer.autoClear = false;
       renderer.clear(true, true, true);
       renderer.render(scene, cam);
-      if (hudDrawers.length) renderer.render(hudScene, hudCam);
+      renderer.render(worldScene, worldCam);
       renderer.setRenderTarget(null);
       renderer.setViewport(0, 0, view.bufW, view.bufH);
       renderer.setClearColor('#000000', 1);
       renderer.clear(true, true, true);
       renderer.setViewport(view.x, view.y, view.w, view.h);
-      renderer.render(blitScene, blitCam);
+      renderer.render(worldBlit.scene, blitCam);
+      if (hudDrawers.length) renderer.render(hudBlit.scene, blitCam);
       renderer.autoClear = true;
     };
 
-    ctx.events.log('render-setup', { internal: [W, H], scale: view.scale, buffer: [view.bufW, view.bufH] });
+    ctx.events.log('render-setup', { internal: [WW, WH], scale: view.scale, buffer: [view.bufW, view.bufH] });
   },
 
   update(ctx, dt) {
@@ -258,7 +281,7 @@ function makeCalibration(ctx) {
   ]);
   const layer = gfx.layer(atlas, 600, { layer: 2, name: 'calib-sprites' });
   const state = { t: 0 };
-  const label = () => [`${W}x${H} X${gfx.view.scale}`, `CAM ${gfx.center.x},${gfx.center.y}`];
+  const label = () => [`${WW}x${WH} X${gfx.view.scale * ZOOM}`, `CAM ${gfx.center.x},${gfx.center.y}`];
   let hidden = false;
   gfx.onHud((h) => {
     if (!floor.visible || hidden) return;

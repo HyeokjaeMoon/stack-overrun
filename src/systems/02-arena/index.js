@@ -60,7 +60,7 @@ export default {
     // THREE.Color 는 선형 공간으로 바꿔 담으므로 팔레트 값을 그대로 넣는다
     const setHot = (u, i) => u.value.setStyle(ZONES[i].hot, THREE.LinearSRGBColorSpace);
 
-    const geo = new THREE.PlaneGeometry(gfx.W + 32, gfx.H + 32);
+    const geo = new THREE.PlaneGeometry(gfx.WW + 32, gfx.WH + 32);
     geo.rotateX(-Math.PI / 2);
     const floor = new THREE.Mesh(geo, mat);
     floor.frustumCulled = false;

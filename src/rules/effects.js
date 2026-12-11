@@ -184,8 +184,8 @@ function storm(rt, act, a) {
   for (let i = 0; i < n; i++) {
     rt.later(1 + i * 4, () => {
       const e = targets.length ? targets[Math.floor(rt.rng.next() * targets.length)] : null;
-      const x = e ? e.x : rt.player.x + rt.rng.range(-400, 400);
-      const y = e ? e.y : rt.player.y + rt.rng.range(-220, 220);
+      const x = e ? e.x : rt.player.x + rt.rng.range(-280, 280);
+      const y = e ? e.y : rt.player.y + rt.rng.range(-160, 160);
       rt.blast(x, y, radius(act, a), act.dmg * a.scale, a);
       rt.addFx('strike', { x, y, col: a.col, life: 9 });
     });

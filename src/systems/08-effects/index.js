@@ -29,7 +29,7 @@ export default {
     const layer = gfx.layer(atlas, MAX_PARTS + 50, { layer: 2.8, name: 'hit-fx' });
     const top = gfx.layer(atlas, 8, { layer: 3.6, name: 'player-mark' });
     const parts = [], nums = [], bars = new Map();
-    let tick = 0, shake = [], at0 = 0;
+    let tick = 0, shake = [], at0 = 0, stopAt = -30;
     const quake = (s) => { if (s.length >= shake.length - at0) { shake = s; at0 = 0; } };
     this.parts = parts;
     ctx.api = Object.assign(ctx.api || {}, { fxInfo: () => ({ parts: parts.length, nums: nums.map((n) => [Math.round(n.x), Math.round(n.y), n.text]), sample: parts.slice(0, 3).map((q) => [Math.round(q.x), Math.round(q.y), q.size]) }), center: () => ({ ...gfx.center }), keepBig: () => { for (const e of ctx.enemies.list) if (!e.elite && e.kind !== 'centipede' && e.kind !== 'queen') e.dead = true; ctx.enemies.list.splice(0, ctx.enemies.list.length, ...ctx.enemies.list.filter((e) => !e.dead)); } });
@@ -56,7 +56,11 @@ export default {
     ctx.enemies.onHit((e, dealt, source, at = e) => {
       // 체력 막대는 정예와 보스(여왕 버그)에게만. 일반 버그에는 없다
       if (e.elite || e.kind === 'queen') bars.set(e, { t: 600, prev: e.hp + dealt, at: tick });
-      if ((e.elite || e.kind === 'centipede' || e.kind === 'queen') && dealt >= 1) { ctx.hitStop = 2; quake(HIT_SHAKE); }
+      if ((e.elite || e.kind === 'centipede' || e.kind === 'queen') && dealt >= 1) {
+        // 히트스톱은 0.5초에 한 번만: 연사로 큰 버그를 계속 맞히면 버그 전체가 멈춰 버렸다
+        if (tick - stopAt >= 30) { stopAt = tick; ctx.hitStop = 2; }
+        quake(HIT_SHAKE);
+      }
       burst(at.x, at.y - 2, e.elite ? 6 : 2, 1.6, 7, ['white', 'yellow'], e.elite ? 'd4' : 'd2'); // 파편은 적게: 많으면 공격 모양을 덮는다
       if (dealt >= 1 && ctx.settings?.nums !== false) addNum(at.x + ((e.id * 7) % 13) - 6, at.y - (e.elite ? Math.max(e.r + 16, 40) + 16 : 30), Math.round(dealt));
     });

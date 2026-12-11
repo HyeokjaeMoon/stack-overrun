@@ -182,7 +182,9 @@ export function createEnemyWorld({ rng, events }) {
       const dealt = ignoreArmor ? amount : Math.max(amount * 0.25, amount - e.armor);
       e.hp -= dealt;
       e.flash = 1; // 번쩍임은 1프레임
-      if (push && !e.dead && e.hp > 0 && e.kind !== 'queen') { // 맞으면 쏜 쪽 반대로 밀려난다(큰 버그일수록 덜)
+      // 밀림·멈칫은 버그마다 1초에 한 번만: 연사가 빨라지면 계속 밀리고 멈춰서 다가오지 못했다
+      if (push && !e.dead && e.hp > 0 && e.kind !== 'queen' && frame >= (e.pushAt || 0)) { // 맞으면 쏜 쪽 반대로 밀려난다(큰 버그일수록 덜)
+        e.pushAt = frame + 60;
         const dx = e.x - world.focus.x, dy = e.y - world.focus.y, d = Math.hypot(dx, dy) || 1;
         const k = e.kind === 'centipede' ? 0.5 : e.elite ? 0.8 : 1.5;
         e.kx += (dx / d) * k; e.ky += (dy / d) * k;

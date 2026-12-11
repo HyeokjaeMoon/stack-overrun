@@ -1,6 +1,6 @@
 /* 5번 시스템: 코드 스택 실행기. 규칙은 src/rules/(runtime, effects, stack), 여기서는 연결과 그리기만 한다.
  * ctx.stack = 실행기(setStack, lines, trigger ...). 캡처 도구는 window.__game.setStack([...]) 으로 스택을 바꾼다. */
-import { createRuntime } from '../../rules/runtime.js';
+import { createRuntime, STILL_TICKS } from '../../rules/runtime.js';
 import { insertError, uniqueTaken } from '../../rules/stack.js';
 import { attackSprites } from './sprites.js';
 import { drawAttacks } from './draw.js';
@@ -48,6 +48,16 @@ export default {
       }, outline);
       ground.end(); over.end(); outline.end();
     });
+
+    /* 정지 보너스 게이지: 정지 블록을 쓰는 스택일 때만, 체력 막대 아래. 주황 = 남은 시간, 다 떨어지면 붉게 깜빡인다 */
+    const shown = () => !player.dead && rt.usesStill();
+    gfx.onHud((h) => {
+      if (!shown()) return;
+      const s = gfx.worldToScreen(player.x, player.y), w = 24, x = Math.round(s.x - w / 2), y = Math.round(s.y) + 23;
+      h.fillStyle = '#0d0f14'; h.fillRect(x - 1, y - 1, w + 2, 5);
+      if (rt.cool > 0) { h.fillStyle = '#ffa53a'; h.fillRect(x, y, Math.ceil((w * rt.cool) / STILL_TICKS), 3); }
+      else { h.fillStyle = (rt.tick >> 4) & 1 ? '#ff4a4a' : '#5a1a1a'; h.fillRect(x, y, w, 3); }
+    }, () => { if (!shown()) return ''; const s = gfx.worldToScreen(player.x, player.y); return `heat${rt.cool},${rt.cool ? 0 : (rt.tick >> 4) & 1},${s.x},${s.y}`; });
   },
 
   onCamera(ctx, name) {

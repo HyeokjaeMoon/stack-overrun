@@ -14,6 +14,7 @@ export const MAX_BULLETS = 600;
 const HEAL_PER_SEC = 0.5;
 const SHIELD_PER_SEC = 4;
 const SHIELD_MAX = 8;
+export const STILL_TICKS = 180; // 정지 보너스가 유지되는 시간(3초)
 const ONSCREEN_X = 248, ONSCREEN_Y = 142; // 전투 범위(조건·조준이 보는 곳). 화면보다 좁다
 export const VIEW_X = 480, VIEW_Y = 270;  // 실제 화면 절반 크기
 
@@ -29,6 +30,7 @@ export function createRuntime({ rng, events, world, player, run }) {
     poisons: new Map(),
     tick: 0,
     shield: 0,
+    cool: STILL_TICKS,     // 정지 보너스의 남은 시간(틱). 서 있으면 줄고 움직이면 찬다
     healLeft: HEAL_PER_SEC,
     shieldLeft: SHIELD_PER_SEC,
     hurtSeen: -999,
@@ -83,7 +85,7 @@ export function createRuntime({ rng, events, world, player, run }) {
     for (const k of ['bullets', 'fields', 'orbits', 'mines', 'bombs', 'summons', 'lasers', 'fx', 'queue']) rt[k].length = 0;
     rt.poisons.clear();
     rt.lines = [];
-    Object.assign(rt, { tick: 0, shield: 0, healLeft: HEAL_PER_SEC, shieldLeft: SHIELD_PER_SEC, hurtSeen: -999 });
+    Object.assign(rt, { tick: 0, shield: 0, healLeft: HEAL_PER_SEC, shieldLeft: SHIELD_PER_SEC, hurtSeen: -999, cool: STILL_TICKS });
     world.hazards.length = 0;
   };
 
@@ -208,12 +210,16 @@ export function createRuntime({ rng, events, world, player, run }) {
 
   const periodOf = (line) => linePeriod(line, { hpRatio: player.hp / player.maxHp, crowd: line.start.crowd_period ? rt.crowd() : 0 }) * (1 - statBonus(run, 'haste'));
 
+  /* 정지 보너스(정지 시계, 멈춰 있으면): 3초 서 있으면 과열로 꺼지고, 1초 움직이면 다시 다 찬다 */
+  const stillOn = () => !player.moving && rt.cool > 0;
+  rt.usesStill = () => rt.lines.some((l) => l.line.start.active === 'still' || l.line.ids.includes('c05'));
+
   const TESTS = {
     weakNear: () => { let ok = false; world.query(player.x, player.y, 80, (e) => { if (e.hp <= e.maxHp / 2) ok = true; }); return ok; },
     crowd: (c) => rng.next() < Math.min(1, rt.crowd() / c.crowd_n),
     sparse: () => rt.crowd() <= 20,
     moving: () => player.moving,
-    still: () => !player.moving,
+    still: () => stillOn(),
     fullHp: (c) => player.hp >= player.maxHp * c.hp_th,
     every2: (c, s) => s.exec % 2 === 0,
     every3: (c, s) => s.exec % 3 === 0,
@@ -345,6 +351,7 @@ export function createRuntime({ rng, events, world, player, run }) {
   /* ───── 한 틱 ───── */
   rt.update = (dt) => {
     rt.tick++;
+    rt.cool = player.moving ? Math.min(STILL_TICKS, rt.cool + 3) : Math.max(0, rt.cool - 1);
     if (rt.tick % 60 === 0) { rt.healLeft = HEAL_PER_SEC * (1 + statBonus(run, 'regen') / 1.5); rt.shieldLeft = SHIELD_PER_SEC; }
 
     // 맞았을 때 시작하는 줄
@@ -365,7 +372,7 @@ export function createRuntime({ rng, events, world, player, run }) {
         const s = line.start;
         if (state.wait > 0) state.wait--;
         if (s.kind === 'timer') {
-          const active = s.active === 'moving' ? player.moving : s.active === 'still' ? !player.moving : true;
+          const active = s.active === 'moving' ? player.moving : s.active === 'still' ? stillOn() : true;
           if (active) state.t += dt;
           const period = periodOf(line);
           if (state.t >= period) { state.t = Math.min(state.t - period, period); runLine(i, 0); }

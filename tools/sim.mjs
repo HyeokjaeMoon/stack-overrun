@@ -102,7 +102,7 @@ function runOne(build, seed) {
     while (shop.phase && guard++ < 20) {
       if (shop.phase === 'category') { shop.pickCategory(pickCat()); continue; }
       if (shop.phase === 'offer' && shop.cat === 'stat') {
-        const order = ['dmg', 'haste', 'hp', 'area', 'regen', 'memory', 'armor', 'bits', 'xp', 'speed'];
+        const order = ['dmg', 'haste', 'hp', 'area', 'regen', 'memory', 'armor', 'luck', 'bits', 'xp', 'speed'];
         const rank = (o) => (o.price > run.bits ? 99 : order.indexOf(o.stat));
         const bi = shop.offers.map((o, i) => [rank(o), i]).sort((a, c) => a[0] - c[0])[0];
         if (!bi || bi[0] === 99 || !shop.buy(bi[1])) shop.close();

@@ -3,7 +3,7 @@
  * 바뀔 때마다 onStack([{ids, up}, ...])로 실행기에 넘긴다. 팔면 산 값(paid)의 절반을 돌려받는다. */
 import { BLOCKS, BY_ID, CATS, RARITY } from '../blocks/table.js';
 import { MAX_LINES, SLOTS, memoryOf, memoryLimit, setMemoryBonus, uniqueTaken, toLine } from './stack.js';
-import { STATS, STAT_BY_ID, statLevel } from './stats.js';
+import { STATS, STAT_BY_ID, statLevel, statBonus } from './stats.js';
 
 export const STORAGE = 5;   // 시작에 이어지지 않은 블록을 가질 수 있는 수
 /* 조립판 크기(화면 설계 px). 블록 한 칸과 칸 사이 */
@@ -132,7 +132,9 @@ export function createShop({ rng, events, run, getTime = () => 0, onStack = () =
 
   /* ---------- 상점 ---------- */
   const rollRarity = (min = 0) => {
-    const odds = oddsAt(getTime());
+    // 행운: 등급이 높을수록 가중치를 더 많이 올린다(레어 0.5배, 에픽 1배, 레전더리 1.5배만큼)
+    const luck = statBonus(run, 'luck');
+    const odds = oddsAt(getTime()).map((v, i) => v * (1 + luck * i * 0.5));
     const total = odds.slice(min).reduce((s, v) => s + v, 0);
     let r = rng.next() * total;
     for (let i = min; i < 4; i++) { r -= odds[i]; if (r <= 0) return i; }

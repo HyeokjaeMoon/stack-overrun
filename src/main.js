@@ -199,7 +199,10 @@ async function start() {
       last = now;
       // 배속은 세계가 움직일 때만(메뉴·상점은 그대로). 틱 길이는 같아서 결과는 달라지지 않는다
       acc += dt * (ctx.paused || ctx.flowHold ? 1 : ctx.speed || 1);
-      while (acc >= STEP) { tick(); acc -= STEP; }
+      // 밀린 시간을 한 프레임에 다 몰아 계산하면 느린 컴퓨터(특히 4배속)는 점점 더 밀려 멈춘 것처럼 된다.
+      // 계산에 12ms 를 넘게 쓰면 남은 시간은 버린다: 게임이 느려질 뿐 화면은 계속 움직인다
+      const t0 = performance.now();
+      while (acc >= STEP) { tick(); acc -= STEP; if (performance.now() - t0 > 12) { acc %= STEP; break; } }
       render();
       if (gpuSync) gpuSync();
       debug.frame();

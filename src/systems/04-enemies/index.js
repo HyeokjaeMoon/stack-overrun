@@ -26,21 +26,34 @@ export default {
     this.world = world;
     this.tick = 0;
 
+    const recoil = new WeakMap(), RECOIL = [7, 7, 6, 5, 4, 3, 2, 1];
     gfx.onPlace(() => {
       const t = this.tick, p = ctx.player;
       const L = gfx.center.x - gfx.W / 2 - 48, R = gfx.center.x + gfx.W / 2 + 48;
       const T = gfx.center.y - gfx.H / 2 - 48, B = gfx.center.y + gfx.H / 2 + 48;
       const on = (x, y) => x > L && x < R && y > T && y < B;
+      // 무리가 클수록 일반 버그를 바닥색 쪽으로 가라앉혀, 그 위의 공격과 로봇이 먼저 보이게 한다
+      const crowd = Math.min(1, Math.max(0, world.list.length - 60) / 180);
+      const dim = crowd > 0 ? [0.05, 0.1, 0.09, 0.38 * crowd] : null;
       shadows.begin(); crawl.begin(); air.begin(); elite.begin(); fx.begin();
 
-      for (const e of world.list) {
+      for (const real of world.list) {
+        // 맞은 버그는 그림만 잠깐 뒤로 젖혀졌다 돌아온다(규칙의 위치는 그대로라 장판·블랙홀에는 영향이 없다)
+        if (real.flash > 0) recoil.set(real, t);
+        const age = t - (recoil.get(real) ?? -99);
+        let e = real;
+        if (age >= 0 && age < RECOIL.length) {
+          const dx = real.x - p.x, dy = real.y - p.y, d = Math.hypot(dx, dy) || 1;
+          const k = RECOIL[age] * (real.elite || real.kind === 'centipede' ? 1 : 0.6);
+          e = Object.create(real, { x: { value: real.x + (dx / d) * k }, y: { value: real.y + (dy / d) * k } });
+        }
         // 정예 표식: 몸을 두른 분홍 테두리(스프라이트)와 머리 위 왕관(가장 위). 원판은 몸을 삼켜서 쓰지 않는다
         if (e.elite && on(e.x, e.y)) fx.push('crown', e.x, e.y - 26 - (Math.floor(t / 16) % 2), { z: 2 });
         const f = Math.floor((t + e.phase) / ANIM[e.kind]) % 2;
         const blink = Math.floor((t + e.phase) / 8) % 2;
         const suffix = e.elite ? `-e${blink}` : '';
         // 정예는 반쯤만 번쩍여 분홍 테두리가 남는다
-        const tint = e.flash > 0 ? (e.elite ? [1, 1, 1, 0.4] : FLASH) : null;
+        const tint = e.flash > 0 ? (e.elite ? [1, 1, 1, 0.4] : FLASH) : e.elite ? null : dim;
         const opts = tint ? { tint } : undefined;
         if (e.segs) {
           const layer = e.elite ? elite : crawl;
@@ -50,7 +63,7 @@ export default {
             const part = s.tail ? 'pedeTail' : 'pedeSeg';
             // 마디마다 다리 박자를 어긋나게 해서 물결처럼 움직인다. 앞 마디가 위에 온다.
             // 맞은 마디만 번쩍인다
-            layer.push(`${part}-${s.dir}-${(f + i) % 2}${suffix}`, s.x, s.y, { z: (e.segs.length - i) * 0.05, tint: s.flash > 0 ? FLASH : null });
+            layer.push(`${part}-${s.dir}-${(f + i) % 2}${suffix}`, s.x, s.y, { z: (e.segs.length - i) * 0.05, tint: s.flash > 0 ? FLASH : e.elite ? null : dim });
             if (e.elite) layer.push(`${part}-${s.dir}-${(f + i) % 2}-b${blink}`, s.x, s.y, { z: -1.5 });
           }
           if (on(e.x, e.y)) {

@@ -76,7 +76,7 @@ export function drawAttacks(rt, p, ground, over, { L, R, T, B }, outline = null)
     }
   }
   for (const l of rt.lasers) {
-    line(over, p.x + Math.cos(l.ang) * 12, p.y - 3 + Math.sin(l.ang) * 12, p.x + Math.cos(l.ang) * l.len, p.y - 3 + Math.sin(l.ang) * l.len, l.a.col, 2, 'd2');
+    line(over, p.x + Math.cos(l.ang) * 12, p.y - 3 + Math.sin(l.ang) * 12, p.x + Math.cos(l.ang) * l.len, p.y - 3 + Math.sin(l.ang) * l.len, l.a.col, 1.5, 'd3');
   }
   for (const s of rt.summons) {
     over.push(s.drone ? `drone-${Math.floor(t / 4) % 2}` : 'turret', s.x, s.y - (s.drone ? 0 : 4));
@@ -87,7 +87,7 @@ export function drawAttacks(rt, p, ground, over, { L, R, T, B }, outline = null)
     if (b.x < L || b.x > R || b.y < T || b.y > B) continue;
     over.push(`${b.big ? 'big' : b.small ? 'mini' : 'shot'}-${b.a.col}`, b.x, b.y);
     const sp = Math.hypot(b.vx, b.vy);
-    dot(over, b.x - (b.vx / sp) * 5, b.y - (b.vy / sp) * 5, b.a.col, 'd1');
+    for (let i = 1; i <= 4; i++) dot(over, b.x - (b.vx / sp) * (3 + i * 3), b.y - (b.vy / sp) * (3 + i * 3), b.a.col, i < 3 ? 'd3' : 'd2');
   }
 
   for (const f of rt.fx) {
@@ -113,15 +113,14 @@ export function drawAttacks(rt, p, ground, over, { L, R, T, B }, outline = null)
           line(over, f.x + Math.cos(a0) * r0, f.y + Math.sin(a0) * r0, f.x + Math.cos(a1) * r1, f.y + Math.sin(a1) * r1, f.col, 2.5, 'd1');
         }
       } else if (f.id === 'a05') {                         // 원형 파동: 굵은 두 겹 실선
-        ring(over, f.x, f.y, r, f.col, 2, 0, 'd2');
-        ring(over, f.x, f.y, r - 5, f.col, 2.5, 0, 'd1');
-      } else ring(over, f.x, f.y, r, f.col, k < 0.5 ? 3 : 6);
+        ring(over, f.x, f.y, r, f.col, 1.5, 0, 'd3');
+      } else ring(over, f.x, f.y, r, f.col, k < 0.5 ? 2 : 5, 0, 'd3');
     } else if (f.type === 'boom') {
       ring(over, f.x, f.y, f.r * Math.min(1, k * 2), f.col, 3, 0, 'd3');
       ring(over, f.x, f.y, f.r * Math.min(1, k * 2) * 0.65, 'white', 4);
     } else if (f.type === 'bolt') {
       for (let i = 1; i < f.points.length; i++) {
-        line(over, f.points[i - 1].x, f.points[i - 1].y, f.points[i].x, f.points[i].y, f.age < 2 ? 'white' : f.col, 2, k < 0.6 ? 'd3' : 'd2', 4);
+        line(over, f.points[i - 1].x, f.points[i - 1].y, f.points[i].x, f.points[i].y, f.col, 1.2, 'd3', 4);
       }
     } else if (f.type === 'beam') {
       const x1 = f.x + Math.cos(f.ang) * f.len, y1 = f.y + Math.sin(f.ang) * f.len;
@@ -132,7 +131,7 @@ export function drawAttacks(rt, p, ground, over, { L, R, T, B }, outline = null)
         const n = Math.max(4, Math.round((r * f.half * 2) / 3));
         for (let i = 0; i <= n; i++) {
           const a = f.ang - f.half + (i / n) * f.half * 2;
-          dot(over, f.x + Math.cos(a) * r, f.y + Math.sin(a) * r, f.col, f.fill ? 'd2' : 'd3');
+          dot(over, f.x + Math.cos(a) * r, f.y + Math.sin(a) * r, f.col, 'd3');
         }
       }
     } else if (f.type === 'strike') {

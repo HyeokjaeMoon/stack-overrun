@@ -33,6 +33,8 @@ export function drawHurt(g, gfx, age, amount, sx, sy) {
   }
   // 피해 숫자: 검정 테두리를 두른 큰 숫자가 위로 떠오른다
   const text = `-${Math.ceil(amount || 0)}`;
-  const x = Math.round(sx - digitsWidth(text, 7) / 2), y = Math.round(sy - 46 - Math.min(16, age));
-  drawDigits(g, text, x, y, age < 10 ? PAL.white : PAL.red, { w: 7, h: 13, s: 1 });
+  // 붉은 개미 위에서도 읽히게 크고 밝은 분홍 글자에 두꺼운 테두리
+  const w = digitsWidth(text, 9), x = Math.round(sx - w / 2), y = Math.round(sy - 50 - Math.min(16, age));
+  for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) drawDigits(g, text, x + dx, y + dy, PAL.ink, { w: 9, h: 17, s: 3 }); // 두꺼운 검은 테두리
+  drawDigits(g, text, x, y, '#ff9a9a', { w: 9, h: 17, s: 3 });
 }

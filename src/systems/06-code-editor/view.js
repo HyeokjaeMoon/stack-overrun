@@ -1,6 +1,7 @@
 /* 상점·조립판 화면의 DOM. 글꼴은 Mona S(src/fonts/).
  * 규칙은 src/rules/shop.js 가 갖고, 여기서는 상태를 그리고 클릭·끌기를 규칙 호출로 바꾼다.
  * 상점(종류 2택, 블록 3택)은 고르는 것만 크게 보이고, 조립판은 블록을 원하는 곳에 놓고 선으로 잇는다. */
+import { COLORS } from '../05-code-runtime/sprites.js';
 import { BLOCKS, BY_ID, CATS, RARITY } from '../../blocks/table.js';
 import { compileLine, linePeriod, memoryOf, memoryLimit, whyUnused, MAX_LINES } from '../../rules/stack.js';
 import { STORAGE, REROLL_PRICE, priceGrowth, NODE_W, NODE_H, BOARD_W, BOARD_H, CHAR_X, CHAR_Y, START_X, START_YS } from '../../rules/shop.js';
@@ -655,6 +656,8 @@ export function createView({ root, shop, run, events, actions }) {
         const off = unused.has(i);
         const tag = el('div', `m c-${b.cat} r-${b.rar}${off ? ' off' : ''}`, off ? el('span', 'badText', '✕') : icon(iconOf(b), 24), swatch(b), b.name);
         tag.style.marginLeft = `${indent[i] * 24}px`;
+        // 동작 블록의 바탕은 공격 색의 어두운 색: 화면의 공격과 이름표를 색으로 잇는다
+        if (b.cat === 'action' && b.col) tag.style.background = `color-mix(in srgb, ${COLORS[b.col]} 45%, #0d0f14)`;
         return tag;
       }));
     }), shop.loose().length > 0 && el('div', 'kept', `안 쓰는 블록 ${shop.loose().length} · Tab`));

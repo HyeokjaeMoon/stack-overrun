@@ -123,11 +123,12 @@ export const CSS = `
 #flow .tut.hint small { color: #dde5ee; }
 #flow .tut.hint.low { top: auto; bottom: 24px; }
 #flow .tut.sim { font-size: 42px; line-height: 54px; top: 72px; padding: 8px 40px; }
-#flow .tut small { display: block; font: 400 33px/42px MonaS12, sans-serif; color: #8a93a2; }
+#flow .tut.sim small { font-size: 24px; line-height: 36px; }
+#flow .tut small { display: block; font: 700 48px/64px MonaS12, sans-serif; color: #8a93a2; }
 #flow .flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
 #flow .clock { position: absolute; left: 0; right: 0; top: 24px; text-align: center; font: 700 48px/60px MonaS12, sans-serif; color: #f4f6f8; text-shadow: 3px 3px 0 #000; pointer-events: none; display: none; }
 #flow .clock.on { display: block; }
-#flow .speed { position: absolute; left: 2080px; top: 24px; display: none; padding: 4px 32px; font-size: 36px; line-height: 48px; background: rgba(5, 12, 9, .9); border: 4px solid #62e08a; color: #f4f6f8; cursor: pointer; pointer-events: auto; }
+#flow .speed { position: absolute; left: 2080px; top: 24px; display: none; padding: 4px 32px; font-size: 48px; line-height: 48px; background: rgba(5, 12, 9, .9); border: 4px solid #62e08a; color: #f4f6f8; cursor: pointer; pointer-events: auto; }
 #flow .speed.on { display: block; }
 #flow .speed:hover { border-color: #e8c04a; }
 `;

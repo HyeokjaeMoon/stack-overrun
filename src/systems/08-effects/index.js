@@ -2,7 +2,7 @@
  * 여기서는 맞은 자리의 불꽃, 처치 때의 터짐, 떠오르는 피해 숫자, 큰 버그가 죽을 때의 화면 흔들림을 더한다.
  * 불꽃은 로봇(층 3) 아래 층(2.5)에 그려서 이펙트가 아무리 많아도 로봇이 가장 위에 보인다. */
 import { PAL, rgb } from '../01-pixel-render/palette.js';
-import { drawText } from '../01-pixel-render/font.js';
+import { drawDigits, digitsWidth } from '../01-pixel-render/digits.js';
 
 const MAX_PARTS = 900, MAX_NUMS = 28;
 const SHAKE = [4, 4, -3, -3, 3, 3, -2, -2, 1, 1, -1, 0];
@@ -40,12 +40,19 @@ export default {
       }
     };
 
+    /* 피해 숫자: 막 뜬 숫자 가까이에 또 뜨면 하나로 합친다(몰려 있을 때 숫자가 서로 겹쳐 안 읽히지 않게) */
+    const addNum = (x, y, v) => {
+      const near = nums.find((n) => n.age < 14 && Math.abs(n.x - x) < 30 && Math.abs(n.y - y) < 18);
+      if (near) { near.v += v; near.text = String(near.v); return; }
+      if (nums.length < MAX_NUMS) nums.push({ x, y, v, text: String(v), age: 0 });
+    };
+
     ctx.enemies.onHit((e, dealt, source, at = e) => {
       // 체력 막대는 보스(여왕 버그)에게만
       if (e.kind === 'queen') bars.set(e, { t: 130, prev: e.hp + dealt, at: tick });
       if ((e.elite || e.kind === 'centipede' || e.kind === 'queen') && dealt >= 1) { ctx.hitStop = 2; kick = SHAKE.length + 1; }
       burst(at.x, at.y - 2, e.elite ? 8 : 6, 1.6, 9, ['white', 'yellow'], 'd4');
-      if (dealt >= 1 && nums.length < MAX_NUMS && ctx.settings?.nums !== false) nums.push({ x: at.x + ((e.id * 7) % 13) - 6, y: at.y - (e.elite ? e.r + 24 : 30), text: String(Math.round(dealt)), age: 0 });
+      if (dealt >= 1 && ctx.settings?.nums !== false) addNum(at.x + ((e.id * 7) % 13) - 6, at.y - (e.elite ? e.r + 24 : 30), Math.round(dealt));
     });
     ctx.enemies.onKill((e) => {
       const big = e.elite || e.kind === 'queen' || e.kind === 'centipede';
@@ -101,11 +108,8 @@ export default {
       }
       for (const n of nums) {
         const s = gfx.worldToScreen(n.x, n.y - n.age * 0.6);
-        const w = n.text.length * 6;
-        h.save(); h.translate(Math.round(s.x - w), s.y - 6); h.scale(2, 2);
-        for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) drawText(h, n.text, dx, dy, PAL.ink);
-        drawText(h, n.text, 0, 0, n.age < 8 ? PAL.yellow : PAL.white);
-        h.restore();
+        const text = String(n.text);
+        drawDigits(h, text, Math.round(s.x - digitsWidth(text, 5) / 2), s.y - 6, n.age < 8 ? PAL.yellow : PAL.white, { w: 5, h: 9, s: 1 });
       }
     }, () => (nums.length || bars.size ? `n${tick}` : ''));
   },

@@ -2,9 +2,14 @@
  * ground/over 는 push(이름, x, y, { tint }) 를 가진 것, view 는 보이는 범위 { L, R, T, B }. */
 import { TINT } from './sprites.js';
 
-export function drawAttacks(rt, p, ground, over, { L, R, T, B }) {
+export function drawAttacks(rt, p, ground, over, { L, R, T, B }, outline = null) {
   const t = rt.tick;
-  const dot = (layer, x, y, col, size = 'd2') => { if (x > L && x < R && y > T && y < B) layer.push(size, x, y, { tint: TINT[col] }); };
+  // 버그 위에 그리는 점에는 검은 테두리 층을 깔아 몰려 있어도 공격 모양과 색이 끊기지 않게 한다
+  const dot = (layer, x, y, col, size = 'd2') => {
+    if (x <= L || x >= R || y <= T || y >= B) return;
+    layer.push(size, x, y, { tint: TINT[col] });
+    if (outline && layer === over && size !== 'd1') outline.push(size === 'd3' ? 'o5' : 'o4', x, y);
+  };
   const ring = (layer, x, y, r, col, step = 4, phase = 0, size = 'd2') => {
     const n = Math.max(8, Math.round((Math.PI * 2 * r) / step));
     for (let i = 0; i < n; i++) {
@@ -44,6 +49,7 @@ export function drawAttacks(rt, p, ground, over, { L, R, T, B }) {
     else for (let i = 0; i < 4; i++) {                                          // 감속: 끊긴 네 조각 호
       for (let j = 0; j < 10; j++) { const a = i * (Math.PI / 2) + j * 0.1 + 0.3; dot(ground, f.x + Math.cos(a) * f.r, f.y + Math.sin(a) * f.r, col, 'd2'); }
     }
+    ring(over, f.x, f.y, f.r, col, 11, -t * 0.01, 'd2'); // 버그에 덮여도 장판이 보이게 위에도 점선 테두리
     const n = Math.max(3, Math.round((f.r * f.r) / 150));
     for (let i = 0; i < n; i++) {
       const d = Math.sqrt((i + 0.5) / n) * (f.r - 4), a = i * 2.39996;
@@ -104,18 +110,18 @@ export function drawAttacks(rt, p, ground, over, { L, R, T, B }) {
         for (let i = 0; i < n; i++) {
           const a0 = (i / n) * Math.PI * 2, a1 = ((i + 1) / n) * Math.PI * 2;
           const r0 = i % 2 ? r : r - 6, r1 = i % 2 ? r - 6 : r;
-          line(ground, f.x + Math.cos(a0) * r0, f.y + Math.sin(a0) * r0, f.x + Math.cos(a1) * r1, f.y + Math.sin(a1) * r1, f.col, 2.5, 'd1');
+          line(over, f.x + Math.cos(a0) * r0, f.y + Math.sin(a0) * r0, f.x + Math.cos(a1) * r1, f.y + Math.sin(a1) * r1, f.col, 2.5, 'd1');
         }
       } else if (f.id === 'a05') {                         // 원형 파동: 굵은 두 겹 실선
-        ring(ground, f.x, f.y, r, f.col, 2, 0, 'd2');
-        ring(ground, f.x, f.y, r - 5, f.col, 2.5, 0, 'd1');
-      } else ring(ground, f.x, f.y, r, f.col, k < 0.5 ? 3 : 6);
+        ring(over, f.x, f.y, r, f.col, 2, 0, 'd2');
+        ring(over, f.x, f.y, r - 5, f.col, 2.5, 0, 'd1');
+      } else ring(over, f.x, f.y, r, f.col, k < 0.5 ? 3 : 6);
     } else if (f.type === 'boom') {
       ring(over, f.x, f.y, f.r * Math.min(1, k * 2), f.col, 3, 0, 'd3');
       ring(over, f.x, f.y, f.r * Math.min(1, k * 2) * 0.65, 'white', 4);
     } else if (f.type === 'bolt') {
       for (let i = 1; i < f.points.length; i++) {
-        line(over, f.points[i - 1].x, f.points[i - 1].y, f.points[i].x, f.points[i].y, f.age < 3 ? 'white' : f.col, 2, k < 0.6 ? 'd2' : 'd1', 4);
+        line(over, f.points[i - 1].x, f.points[i - 1].y, f.points[i].x, f.points[i].y, f.age < 2 ? 'white' : f.col, 2, k < 0.6 ? 'd3' : 'd2', 4);
       }
     } else if (f.type === 'beam') {
       const x1 = f.x + Math.cos(f.ang) * f.len, y1 = f.y + Math.sin(f.ang) * f.len;

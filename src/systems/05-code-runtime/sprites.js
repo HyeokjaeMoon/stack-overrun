@@ -3,7 +3,7 @@
 import { PAL, rgb } from '../01-pixel-render/palette.js';
 
 export const COLORS = {
-  yellow: PAL.yellow, sky: PAL.sky, red: '#ff6a2e', green: PAL.green, white: PAL.white,
+  yellow: PAL.yellow, sky: PAL.sky, red: PAL.red, green: PAL.green, white: PAL.white,
 };
 export const TINT = Object.fromEntries(Object.entries(COLORS).map(([k, hex]) => [k, [...rgb(hex).map((v) => v / 255), 1]]));
 
@@ -13,6 +13,8 @@ export function attackSprites() {
   add('d1', ['x'], { x: PAL.white });
   add('d2', ['xx', 'xx'], { x: PAL.white });
   add('d3', ['.x.', 'xxx', '.x.'], { x: PAL.white });
+  add('o4', ['oooo', 'oooo', 'oooo', 'oooo'], { o: PAL.ink });
+  add('o5', ['.ooo.', 'ooooo', 'ooooo', 'ooooo', '.ooo.'], { o: PAL.ink });
   for (const [col, hex] of Object.entries(COLORS)) {
     const key = { o: PAL.ink, c: hex, w: PAL.white };
     add(`shot-${col}`, ['..ooo..', '.occco.', 'ocwwcco', 'ocwwcco', 'occccco', '.occco.', '..ooo..'], key);

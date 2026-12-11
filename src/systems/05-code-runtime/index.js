@@ -37,15 +37,16 @@ export default {
 
     const atlas = gfx.buildAtlas(attackSprites(), 256);
     const ground = gfx.layer(atlas, 5000, { layer: 1.5, name: 'attack-ground' });
+    const outline = gfx.layer(atlas, 5000, { layer: 2.84, name: 'attack-outline' });
     const over = gfx.layer(atlas, 5000, { layer: 2.85, name: 'attack-over' });
 
     gfx.onPlace(() => {
-      ground.begin(); over.begin();
+      ground.begin(); over.begin(); outline.begin();
       drawAttacks(rt, player, ground, over, {
         L: gfx.center.x - gfx.W / 2 - 8, R: gfx.center.x + gfx.W / 2 + 8,
         T: gfx.center.y - gfx.H / 2 - 8, B: gfx.center.y + gfx.H / 2 + 8,
-      });
-      ground.end(); over.end();
+      }, outline);
+      ground.end(); over.end(); outline.end();
     });
   },
 

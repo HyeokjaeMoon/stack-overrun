@@ -15,7 +15,7 @@ const HEAL_PER_SEC = 0.5;
 const SHIELD_PER_SEC = 4;
 const SHIELD_MAX = 8;
 const ONSCREEN_X = 248, ONSCREEN_Y = 142; // 전투 범위(조건·조준이 보는 곳). 화면보다 좁다
-export const VIEW_X = 640, VIEW_Y = 360;  // 실제 화면 절반 크기
+export const VIEW_X = 480, VIEW_Y = 270;  // 실제 화면 절반 크기
 
 const round1 = (v) => Math.round(v * 10) / 10;
 

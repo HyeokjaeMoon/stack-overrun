@@ -1,7 +1,7 @@
 /* 맞았다는 표시: 화면 가장자리의 붉은 격자 띠와 머리 위로 떠오르는 피해 숫자.
  * HUD 캔버스는 반투명이 없어(알파 0/1) 격자무늬의 성김으로 옅어지게 한다. */
 import { PAL } from '../01-pixel-render/palette.js';
-import { drawText } from '../01-pixel-render/font.js';
+import { drawDigits, digitsWidth } from '../01-pixel-render/digits.js';
 
 export const HURT_TICKS = 30;
 const CELL = 2;   // 격자 한 칸(HUD px). 월드 픽셀과 같은 크기
@@ -31,13 +31,8 @@ export function drawHurt(g, gfx, age, amount, sx, sy) {
     dither(g, o, o + BAND, BAND, H - o * 2 - BAND * 2, step);
     dither(g, W - o - BAND, o + BAND, BAND, H - o * 2 - BAND * 2, step);
   }
-  // 피해 숫자: 검정 테두리를 두른 3배 글자가 위로 떠오른다
+  // 피해 숫자: 검정 테두리를 두른 큰 숫자가 위로 떠오른다
   const text = `-${Math.ceil(amount || 0)}`;
-  const x = Math.round(sx - (text.length * 6 * 3) / 2), y = Math.round(sy - 46 - Math.min(16, age));
-  g.save();
-  g.translate(x, y);
-  g.scale(3, 3);
-  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) drawText(g, text, dx, dy, PAL.ink);
-  drawText(g, text, 0, 0, age < 10 ? PAL.white : PAL.red);
-  g.restore();
+  const x = Math.round(sx - digitsWidth(text, 7) / 2), y = Math.round(sy - 46 - Math.min(16, age));
+  drawDigits(g, text, x, y, age < 10 ? PAL.white : PAL.red, { w: 7, h: 13, s: 1 });
 }

@@ -4,7 +4,7 @@
 거대 버그를 잡는 16비트풍 픽셀 서바이버 게임입니다.
 
 - **외장 에셋 0**: 메시, 텍스처, 소리를 모두 코드로 만듭니다. 글꼴 Mona S 하나만 예외입니다.
-- **바로 해 보기**: https://hyeokjaemoon.github.io/stack-overrun-play/
+- **바로 해 보기**: https://hyeokjaemoon.github.io/stack-overrun/
 - 최신 데스크톱 브라우저(WebGL2)에서 동작합니다. 모바일은 지원하지 않습니다.
 
 ![메인 화면](docs/images/menu.png)
@@ -142,7 +142,7 @@ npm install
 npm run serve
 ```
 
-그다음 http://localhost:8099/ 를 엽니다. 웹 페이지를 최신으로 올릴 때는 `npm run deploy` 를 씁니다.
+그다음 http://localhost:8099/ 를 엽니다. 웹 페이지는 이 저장소의 `main` 을 그대로 보여 주며, 최신으로 올릴 때는 `npm run deploy` 를 씁니다.
 
 URL 옵션: `?seed=<숫자>` `?tier=low|medium|high|ultra` `?flow=menu|play` `?autostart=1`
 언어를 바꾸면 주소 끝이 `/ko` `/en` `/ja` 로 바뀝니다.

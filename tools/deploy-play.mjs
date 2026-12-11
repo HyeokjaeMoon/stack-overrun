@@ -1,26 +1,19 @@
-/* 테스트용 공개 페이지 올리기: 게임 파일(index.html, src/, game.config.json, .nojekyll)만
- * 공개 저장소 HyeokjaeMoon/stack-overrun-play 의 main 에 올린다. 개발 저장소(비공개)의 다른 내용은 올라가지 않는다.
- * 사용: npm run deploy   → https://hyeokjaemoon.github.io/stack-overrun-play/  (반영까지 1~2분) */
-import { execSync } from 'node:child_process';
-import { mkdtempSync, cpSync, writeFileSync, existsSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
+/* 플레이 페이지 올리기: 이 저장소(HyeokjaeMoon/stack-overrun, 공개)의 GitHub Pages 가 main 의 루트를 그대로 보여 준다.
+ * 이 스크립트는 언어 주소용 페이지(ko·en·ja.html)를 index.html 과 맞추고, 바뀌었으면 그 파일만 커밋한 뒤 main 을 푸시한다.
+ * 사용: npm run deploy   → https://hyeokjaemoon.github.io/stack-overrun/  (반영까지 1~2분) */
+import { execFileSync } from 'node:child_process';
+import { copyFileSync, writeFileSync } from 'node:fs';
 
-const REPO = 'https://github.com/HyeokjaeMoon/stack-overrun-play.git';
-const run = (cmd, cwd) => execSync(cmd, { cwd, stdio: 'pipe', encoding: 'utf8' }).trim();
-const src = process.cwd();
-const dir = mkdtempSync(path.join(tmpdir(), 'so-play-'));
-try {
-  run(`git clone --depth 1 ${REPO} .`, dir);
-  for (const f of ['src']) rmSync(path.join(dir, f), { recursive: true, force: true });
-  for (const f of ['index.html', 'src', 'game.config.json']) if (existsSync(path.join(src, f))) cpSync(path.join(src, f), path.join(dir, f), { recursive: true });
-  // 언어 주소: GitHub Pages 는 en.html 을 /en 으로 연다
-  for (const lang of ['ko', 'en', 'ja']) cpSync(path.join(src, 'index.html'), path.join(dir, `${lang}.html`));
-  writeFileSync(path.join(dir, '.nojekyll'), '');
-  const sha = run('git rev-parse --short HEAD', src);
-  run('git add -A', dir);
-  if (!run('git status --porcelain', dir)) { console.log('바뀐 것 없음'); process.exit(0); }
-  run(`git -c user.name=HyeokjaeMoon -c user.email=HyeokjaeMoon@users.noreply.github.com commit -m "개발 ${sha} 반영"`, dir);
-  run('git push origin HEAD:main', dir);
-  console.log(`올림: 개발 ${sha} → https://hyeokjaemoon.github.io/stack-overrun-play/`);
-} finally { rmSync(dir, { recursive: true, force: true }); }
+const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
+if (git('branch', '--show-current') !== 'main') throw new Error('main 브랜치에서만 올립니다.');
+
+// GitHub Pages 는 en.html 을 /en 으로 연다
+const pages = ['ko.html', 'en.html', 'ja.html'];
+for (const p of pages) copyFileSync('index.html', p);
+writeFileSync('.nojekyll', '');
+const files = [...pages, '.nojekyll'];
+git('add', '--', ...files);
+if (git('status', '--porcelain', '--', ...files)) git('commit', '-m', '언어 주소 페이지 갱신', '--', ...files);
+git('push', 'origin', 'main');
+if (git('status', '--porcelain')) console.log('주의: 커밋하지 않은 변경은 올라가지 않았습니다.');
+console.log(`올림: ${git('rev-parse', '--short', 'HEAD')} → https://hyeokjaemoon.github.io/stack-overrun/`);

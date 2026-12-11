@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stack Overrun</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  canvas#view { display: block; width: 100vw; height: 100vh; }
+  #boot {
+    position: fixed; inset: 0; display: grid; place-items: center; z-index: 20; overflow: hidden;
+    color: #ddd; font: 400 24px/1.4 MonaS12, system-ui, sans-serif; letter-spacing: .08em; background: #06100c;
+  }
+  #boot .box { position: relative; width: min(100vw, 177.78vh); aspect-ratio: 16 / 9; container-type: inline-size; }
+  #boot canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+  #boot .st, #boot .skip { position: absolute; left: 0; right: 0; text-align: center; font-family: ui-monospace, Consolas, "Malgun Gothic", monospace; }
+  #boot .st { top: 77%; font-size: 1.7cqw; font-weight: 700; color: #62e08a; text-shadow: 0 0 .8cqw rgba(98, 224, 138, .6); }
+  #boot .skip { top: 91%; font-size: 1.1cqw; color: #3a6a4c; }
+  /* 브라운관이 꺼지듯: 위아래로 접히고 가로줄이 되어 사라진다 */
+  #boot.off .box { animation: crt .46s ease-in forwards; }
+  #boot.off { animation: crt-bg .46s ease-in forwards; pointer-events: none; }
+  @keyframes crt { 0% { transform: none; filter: none; } 55% { transform: scale(1.04, .006); filter: brightness(6); } 100% { transform: scale(0, .004); filter: brightness(8); } }
+  @keyframes crt-bg { 0%, 55% { background: #06100c; } 100% { background: transparent; } }
+  #boot.done { display: none; }
+  #boot .err { color: #f88; max-width: 36em; text-align: center; }
+</style>
+<!-- three.js는 CDN에서 버전을 고정해 불러온다. 버전을 바꾸면 네 줄을 함께 바꾼다. -->
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+    "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js",
+    "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="boot">Stack Overrun</div>
+<script src="./src/boot.js"></script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

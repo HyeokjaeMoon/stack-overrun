@@ -157,3 +157,7 @@
 - 결과: 2·3번 통과, 4·6·8번 움직임/조작 7, 6번 화면 7(주요 1건). 1번 5, 4번 화면 6, 8번 화면 5는 7에 못 미쳐 멈춤(같은 문제가 반복).
 - 성능: `npm run perf` p99 5.9~8.9ms (AMD Radeon 820M, medium, 2026-12-11) 통과.
 - **사람 확인 대기:** 1·4·8번 화면을 7점까지 올리려면 동시 버그 수를 줄이거나 공격을 훨씬 크게 그려야 한다고 본다. 게임 느낌이 바뀌므로 정해 주어야 한다.
+
+## 2026-12-11 배포 주소 변경
+- 개발 저장소 HyeokjaeMoon/stack-overrun 이 공개로 바뀌고 GitHub Pages 가 main 루트를 보여 준다: https://hyeokjaemoon.github.io/stack-overrun/
+- 예전 배포 저장소 stack-overrun-play 는 없어졌다. 위 기록의 그 주소와 "개발 저장소는 비공개"는 옛 내용이다. `npm run deploy` 는 이제 이 저장소에 올린다.

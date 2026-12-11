@@ -207,7 +207,7 @@ html:not([lang=ko]) #ui .body .nm, html:not([lang=ko]) #ui .body .nm.long { font
 #ui .stat .lv i { flex: 1; height: 16px; background: #343b49; }
 #ui .stat .lv b { display: block; height: 100%; background: #5cff7a; }
 #ui .hint { position: absolute; left: 16px; bottom: 16px; background: #0d0f14; border: 4px solid #2b303a; padding: 4px 16px; white-space: nowrap; }
-#ui .newbug { position: absolute; left: 0; right: 0; top: 120px; margin: 0 auto; width: max-content; display: flex; flex-direction: column; align-items: center; background: #0d0f14; border: 4px solid #ff5a30; padding: 8px 40px; pointer-events: none; white-space: nowrap; animation: newbug 5s steps(50) forwards; }
+#ui .newbug { position: absolute; left: 24px; bottom: 24px; width: max-content; display: flex; flex-direction: column; align-items: center; background: #0d0f14; border: 4px solid #ff5a30; padding: 8px 40px; pointer-events: none; white-space: nowrap; animation: newbug 5s steps(50) forwards; }
 #ui .newbug small { color: #ff8a5c; font-size: 48px; line-height: 60px; }
 #ui .newbug span { font-size: 48px; line-height: 60px; }
 #ui .newbug b { color: #fff2b0; font-size: 48px; line-height: 60px; font-weight: 400; }

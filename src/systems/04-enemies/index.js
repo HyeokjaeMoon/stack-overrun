@@ -34,15 +34,13 @@ export default {
       shadows.begin(); crawl.begin(); air.begin(); elite.begin(); fx.begin();
 
       for (const e of world.list) {
-        // 정예 표식: 발밑 분홍 원(몸 아래)과 머리 위 왕관(가장 위)
-        if (e.elite && on(e.x, e.y)) {
-          shadows.push(`elite-aura-${Math.floor(t / 12) % 2}`, e.x, e.y);
-          fx.push('crown', e.x, e.y - 22 - (Math.floor(t / 16) % 2), { z: 2 });
-        }
+        // 정예 표식: 몸을 두른 분홍 테두리(스프라이트)와 머리 위 왕관(가장 위). 원판은 몸을 삼켜서 쓰지 않는다
+        if (e.elite && on(e.x, e.y)) fx.push('crown', e.x, e.y - 26 - (Math.floor(t / 16) % 2), { z: 2 });
         const f = Math.floor((t + e.phase) / ANIM[e.kind]) % 2;
         const blink = Math.floor((t + e.phase) / 8) % 2;
         const suffix = e.elite ? `-e${blink}` : '';
-        const tint = e.flash > 0 ? FLASH : null;
+        // 정예는 반쯤만 번쩍여 분홍 테두리가 남는다
+        const tint = e.flash > 0 ? (e.elite ? [1, 1, 1, 0.4] : FLASH) : null;
         const opts = tint ? { tint } : undefined;
         if (e.segs) {
           const layer = e.elite ? elite : crawl;
@@ -64,16 +62,16 @@ export default {
         if (!on(e.x, e.y)) continue;
         if (e.kind === 'wasp') {
           const wind = e.state === 'windup';
-          // 예비 동작: 몸이 번쩍인다(줄무늬는 남는다)
-          const charge = wind ? { tint: Math.floor(e.stateT / 4) % 2 ? [1, 1, 1, 0.45] : null } : opts;
-          (e.elite ? elite : air).push(`wasp-${e.dir}-${(wind ? 2 : 0) + f}${suffix}`, e.x, e.y, charge);
+          // 예비 동작: 몸 색은 그대로 둔다(희게 번쩍이면 벌레 모양이 뭉개진다). 자세·고리·점선으로 알린다
+          (e.elite ? elite : air).push(`wasp-${e.dir}-${(wind ? 2 : 0) + f}${suffix}`, e.x, e.y, opts);
           if (wind && p) {
             // 경고 고리 + 쏠 방향 점선
             fx.push(`warn-${Math.floor(e.stateT / 5) % 2}`, e.x, e.y);
             const a = Math.atan2(p.y - e.y, p.x - e.x);
-            // 짧은 점선: 쏠 방향만 알려 준다(점이 하나씩 늘어난다)
-            const n = 1 + Math.floor((e.stateT / WINDUP_TICKS) * 4);
-            for (let i = 0; i < n; i++) fx.push('aim', e.x + Math.cos(a) * (18 + i * 8), e.y + Math.sin(a) * (18 + i * 8));
+            // 조준 점선: 점이 하나씩 늘어 로봇 앞까지 닿는다
+            const n = 1 + Math.floor((e.stateT / WINDUP_TICKS) * 5);
+            const gap = Math.max(8, (Math.hypot(p.x - e.x, p.y - e.y) - 32) / 5);
+            for (let i = 0; i < Math.min(6, n); i++) fx.push('aim', e.x + Math.cos(a) * (18 + i * gap), e.y + Math.sin(a) * (18 + i * gap));
           }
         } else if (e.kind === 'fly') {
           (e.elite ? elite : air).push(`fly-${e.dir}-${f}${suffix}`, e.x, e.y + (f ? -1 : 0), opts);

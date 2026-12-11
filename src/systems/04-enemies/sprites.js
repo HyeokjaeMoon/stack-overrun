@@ -9,7 +9,7 @@ const INK = '#0d0f14';
 const PALETTES = {
   ant:    { body: '#d04c32', hi: '#f48458', dk: '#7a2416', leg: '#8c5440', eye: '#f8e0b8' },
   beetle: { body: '#3c66b4', hi: '#7aa4e0', dk: '#1e3060', leg: '#50688c', eye: '#d0e4ff' },
-  fly:    { body: '#9aa0b4', hi: '#c8cede', dk: '#585e74', leg: '#6c7286', eye: '#ff3c3c', wing: '#98b4cc' },
+  fly:    { body: '#5c6684', hi: '#98a4c4', dk: '#30384e', leg: '#8c94ac', eye: '#ff3c3c', wing: '#8294b0', vein: '#5c6c88' },
   wasp:   { body: '#d4aa20', hi: '#f0d050', dk: '#8a6600', leg: '#9a8040', eye: '#ff5a30', wing: '#5c7694', dark: '#9a7a2c' },
   pede:   { body: '#b86622', hi: '#d89044', dk: '#6c340e', leg: '#b08650', eye: '#ffe880', head: '#a82e18', headHi: '#e06440' },
   flea:   { body: '#7c5cd0', hi: '#b49cf4', dk: '#3c2a74', leg: '#9684c8', eye: '#ffffff' },
@@ -25,7 +25,7 @@ const L = (x0, y0, x1, y1, c) => ['L', x0, y0, x1, y1, c];
 const T = (x0, y0, x1, y1, c) => ['L', x0, y0, x1, y1, c, 2]; // 두꺼운 선(2px): 다리
 const E = (cx, cy, rx, ry, c, o = {}) => ['E', cx, cy, rx, ry, c, o];
 const D = (x, y, c) => ['D', x, y, c];
-const WING = (cx, cy, rx, ry, ang, c) => ['W', cx, cy, rx, ry, ang, c];
+const WING = (cx, cy, rx, ry, ang, c, solid = false) => ['W', cx, cy, rx, ry, ang, c, solid];
 const pair = (f) => [...f(1), ...f(-1)];
 
 const DESIGNS = {
@@ -64,14 +64,13 @@ const DESIGNS = {
   },
   fly(f) {
     const P = PALETTES.fly;
+    // 몸보다 큰 흰 날개 두 장이 실루엣의 주인공. f 1 = 날개를 뒤로 친 장
     return [
-      ...pair((m) => [L(1.5, m, 3, m * 4.5, P.leg), L(-1, m, -2.5, m * 4.5, P.leg)]),
-      // 날개는 뒤로 비스듬히 놓인 좁은 잎 모양: 몸통과 머리가 가려지지 않는다
-      ...pair((m) => [WING(f ? -3.6 : -1.6, m * (f ? 3.6 : 4.6), 1.9, 3.6, m * (f ? 0.9 : 0.35), P.wing)]),
-      E(-2.4, 0, 3.2, 2.6, P.body, { hi: P.hi, dk: P.dk }),
-      L(-3, -2, -3, 2, P.dk),
-      E(2.2, 0, 2.3, 2.5, P.dk),
-      ...pair((m) => [D(2.6, m * 1.6, P.eye), D(3.4, m * 1.6, P.eye), D(2.6, m * 0.8, P.eye)]),
+      ...pair((m) => [L(2.5, m * 2, 4.5, m * 4, P.leg), L(4.5, m * 4, 7, m * 4, P.leg), L(-1, m * 2.5, -1.5, m * 6, P.leg), L(4, m * 1, 6.5, m * 1.8, P.leg)]),
+      E(-2, 0, 3.8, 3.1, P.body, { hi: P.hi, dk: P.dk }),
+      E(3, 0, 2.8, 3, P.dk, { hi: P.body }),
+      ...pair((m) => [E(3.8, m * 2, 1.5, 1.5, P.eye)]),
+      ...pair((m) => [WING(f ? -4 : -2.5, m * (f ? 4.2 : 5.2), 4.6, 2.8, -m * (f ? 0.55 : 0.95), P.wing, true), L(f ? -1.5 : -0.5, m * 2.5, f ? -6 : -4, m * (f ? 5.5 : 7), P.vein)]),
     ];
   },
   /* 말벌: f 0/1 날갯짓, 2/3 예비 동작(배를 앞으로 말고 침이 빛난다) */
@@ -84,7 +83,7 @@ const DESIGNS = {
         L(3, m * 2, 6, m * 6, P.leg), L(1, m * 2, 0, m * 6.5, P.leg), L(0, m * 2, -4, m * 6, P.leg),
         L(7, m * 1.2, 10, m * 3.5, P.leg), L(10, m * 3.5, 12.5, m * 3, P.leg),
       ]),
-      ...pair((m) => [WING(flap ? -2.5 : 0.5, m * 6.6, 2.1, 6, m * (flap ? 0.75 : 0.3), P.wing)]),
+      ...pair((m) => [WING(flap ? -4 : -3, m * (flap ? 6 : 4.8), 7, 1.9, -m * (flap ? 0.55 : 0.38), P.wing)]),
       L(bx - 4, 0, bx - (wind ? 7.5 : 8.5), 0, wind ? '#ffffff' : '#d8d8d8'),
       E(bx, 0, wind ? 4.2 : 5, wind ? 4.4 : 3.6, P.body, { hi: P.hi, dk: P.dk, stripe: [stripes, P.dark] }),
       ...(wind ? [D(bx - 7.5, 0, '#ff4a4a'), D(bx - 8.5, 0, '#ffffff'), D(bx - 7.5, 1, '#ff4a4a'), D(bx - 7.5, -1, '#ff4a4a')] : []),
@@ -99,13 +98,16 @@ const DESIGNS = {
     const P = PALETTES.flea;
     return [
       ...pair((m) => [
-        T(-1, m * 2.5, f ? -4 : 3, m * (f ? 7 : 8.5), P.hi), T(f ? -4 : 3, m * (f ? 7 : 8.5), f ? -11 : -7, m * (f ? 5 : 7.5), P.leg),
-        L(2, m * 2, 5, m * 4, P.leg), L(5, m * 1, 8, m * 2, P.leg),
+        T(-1, m * 3, f ? -3 : 1, m * (f ? 7.5 : 8.5), P.hi), T(f ? -3 : 1, m * (f ? 7.5 : 8.5), f ? -11 : -9, m * (f ? 6 : 7.5), P.leg),
+        L(2, m * 2, 3, m * 6, P.leg), L(3, m * 6, 5, m * 7.5, P.leg),
+        L(5, m * 1.5, 8, m * 4, P.leg), L(8, m * 4, 10, m * 4, P.leg),
+        L(8, m * 1, 10, m * 2, P.hi), L(10, m * 2, 12, m * 5, P.hi),
       ]),
-      E(-1.5, 0, 4.4, 3.6, P.body, { hi: P.hi, dk: P.dk }),
-      L(-3, -3, -3, 3, P.dk), L(-1, -3.5, -1, 3.5, P.dk),
-      E(3.6, 0, 1.9, 1.9, P.dk),
-      D(4.6, 1.2, P.eye), D(4.6, -1.2, P.eye),
+      E(-4.6, 0, 4.8, 3.9, P.body, { hi: P.hi, dk: P.dk }),
+      L(-6, -3, -6, 3, P.dk), L(-4, -3.8, -4, 3.8, P.dk),
+      E(1.8, 0, 2.2, 2.7, P.dk, { hi: P.body }),
+      E(6.2, 0, 2.5, 2.4, P.body, { hi: P.hi, dk: P.dk }),
+      D(7, 1.4, P.eye), D(7, -1.4, P.eye),
     ];
   },
   /* 분열 진드기: 앞뒤가 보이게 — 뒤의 크고 둥근 배(어두운 알 셋), 앞의 따로 선 머리와 집게, 다리는 옆으로 셋씩 */
@@ -282,7 +284,8 @@ function raster(shapes, a, k, n) {
       const own = new Set(cells.map(([x, y]) => `${x},${y}`));
       for (const [x, y] of cells) {
         const edge = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([i, j]) => !own.has(`${x + i},${y + j}`));
-        if (edge || (x + y) % 2 === 0) set(x, y, s[6]);
+        if (s[7]) set(x, y, edge ? INK : s[6]); // 꽉 찬 날개는 어두운 테두리로 몸과 떼어 놓는다
+        else if (edge || (x + y) % 2 === 0) set(x, y, s[6]);
       }
     } else if (s[0] === 'E') {
       const o = s[6];
@@ -310,14 +313,13 @@ function raster(shapes, a, k, n) {
   return g;
 }
 
-/* 정예 테두리: 몸 마디 둘레에만 두르고 다리·더듬이·날개는 그대로 둔다(실루엣이 뭉개지지 않게) */
+/* 정예 테두리: 다리 끝까지 그대로 따라가는 1px 분홍 선 + 검정. 두껍게 두르면 다리 사이가 메워져 종류가 안 보인다 */
 function eliteRing(g, color) {
-  const halo = ring(ring(ring(ring(g.body, color), color), color), INK);
-  return g.map((row, y) => row.map((c, x) => c || halo[y][x]));
+  return ring(ring(g, color), INK);
 }
+/* 마디 벌레용: 마디 뒤에 까는 꽉 찬 분홍 실루엣(겹치면 몸 전체를 두른 한 줄 테가 된다) */
 function eliteBack(g, color) {
-  const halo = ring(ring(ring(ring(g.body, color), color), color), INK);
-  return halo.map((row, y) => row.map((c, x) => (g.body[y][x] ? color : c)));
+  return ring(ring(ring(ring(g, color), color), color), INK).map((row) => row.map((c) => (c && c !== INK ? color : c)));
 }
 
 /* 바깥으로 1px 테두리 */
@@ -346,12 +348,12 @@ function toSprite(name, g) {
 
 /* [디자인, 격자 크기, 장 수, 정예 여부] */
 const SET = [
-  ['ant', 20, 2, true], ['beetle', 26, 2, true], ['fly', 20, 2, true], ['wasp', 32, 4, true],
+  ['ant', 20, 2, true], ['beetle', 26, 2, true], ['fly', 24, 2, true], ['wasp', 32, 4, true],
   ['flea', 26, 2, true], ['mite', 28, 2, true], ['mitelet', 18, 2, false], ['mantis', 34, 2, true],
   ['bomber', 30, 2, true], ['roller', 32, 2, true], ['rollball', 26, 2, true],
   ['pedeSeg', 24, 2, true], ['pedeHead', 30, 2, true], ['pedeTail', 26, 2, true], ['queen', 80, 2, false],
 ];
-export const ELITE_SCALE = 1.5;
+export const ELITE_SCALE = 1.8;
 export const ELITE_RING = ['#ff2cc4', '#ff6cd8']; // 분홍만 써서 말벌 경고(흰·빨강)와 구별
 
 /* 개미와 딱정 버그는 다리 끝(옆으로 4px 밖)을 안쪽으로 당겨 이웃과 얽히지 않게 한다 */
@@ -371,7 +373,7 @@ export function bugSprites() {
         if (name === 'queen') list.push(toSprite(`${name}-${d}-${f}`, ring(raster(shapes, a, 1.25, 100), INK)));
         else list.push(toSprite(`${name}-${d}-${f}`, raster(shapes, a, 1, n)));
         if (elite) {
-          const big = raster(shapes, a, ELITE_SCALE, Math.ceil(n * ELITE_SCALE) + 6);
+          const big = raster(shapes, a, ELITE_SCALE, Math.ceil(n * ELITE_SCALE) + 10);
           if (name.startsWith('pede')) {
             ELITE_RING.forEach((col, i) => {
               list.push(toSprite(`${name}-${d}-${f}-e${i}`, big));
@@ -386,36 +388,28 @@ export function bugSprites() {
   list.push({ name: 'fly-shadow', rows: ['.o.o.o.', 'o.o.o.o', '.o.o.o.'], key: { o: INK } });
   // 독침(8방향): 흰 촉과 붉은 꼬리
   for (let d = 0; d < 8; d++) {
-    const shapes = [L(-5, 0, 0, 0, '#ff4a6a'), L(0, 0, 4, 0, '#ffffff'), D(3, 1, '#ffffff'), D(3, -1, '#ffffff'), D(-5, 1, '#ff4a6a'), D(-5, -1, '#ff4a6a')];
+    // 화살 모양: 가는 붉은 꼬리, 굵은 흰 세모 촉
+    const shapes = [L(-7, 0, 0, 0, '#ff4a6a'), L(0, 0, 5, 0, '#ffffff'), L(1, 2, 4, 0, '#ffffff'), L(1, -2, 4, 0, '#ffffff'), L(1, 1, 3, 0, '#ffffff'), L(1, -1, 3, 0, '#ffffff')];
     list.push(toSprite(`sting-${d}`, ring(raster(shapes, d * Math.PI / 4, 1.4, 20), INK)));
   }
   // 예비 동작 경고 고리(2장): 검정 테를 두른 1px 주황 고리. 정예 표시보다 약하게, 두 크기를 번갈아 맥박처럼.
   for (let f = 0; f < 2; f++) {
-    const n = 32, r = f ? 13.5 : 12;
+    const n = 40, r = f ? 18 : 16.5;
     const g = Array.from({ length: n }, (_, y) => Array.from({ length: n }, (_, x) => {
       const d = Math.hypot(x + 0.5 - n / 2, y + 0.5 - n / 2);
-      return Math.abs(d - r) <= 0.55 ? '#ffb020' : null;
+      const dx = Math.abs(x + 0.5 - n / 2), dy = Math.abs(y + 0.5 - n / 2);
+      return Math.abs(d - r) <= 1.05 && Math.min(dx, dy) > r * 0.35 ? '#ffb020' : null;
     }));
     list.push(toSprite(`warn-${f}`, ring(g, INK)));
   }
   list.push({ name: 'aim', rows: ['.kk.', 'kook', 'kook', '.kk.'], key: { k: INK, o: '#ffb020' } });
   // 정예 머리 위 왕관 표식과 발밑 분홍 원(2장)
+  const crown = ['k...k...k', 'kk.kyk.kk', 'kykkyykyk', 'kyykyykyk', 'kyyyyyyyk', 'kpppppppk', 'kkkkkkkkk'];
   list.push({
     name: 'crown',
-    rows: ['k...k...k', 'kk.kyk.kk', 'kykkyykyk', 'kyykyykyk', 'kyyyyyyyk', 'kpppppppk', 'kkkkkkkkk'],
+    rows: crown.flatMap((r) => { const wide = [...r].map((c) => c + c).join(''); return [wide, wide]; }),
     key: { k: INK, y: '#ffd426', p: '#ff2cc4' },
   });
-  for (let f = 0; f < 2; f++) {
-    const n = 48, r = f ? 22 : 20;
-    const g = Array.from({ length: n }, (_, y) => Array.from({ length: n }, (_, x) => {
-      const dx = x + 0.5 - n / 2, dy = y + 0.5 - n / 2;
-      const d = Math.hypot(dx, dy);
-      if (d > r) return null;
-      if (d > r - 2.5) return ELITE_RING[0];
-      return (x + y) % 2 === 0 && d > r - 8 ? '#8a1a6c' : null;
-    }));
-    list.push(toSprite(`elite-aura-${f}`, g));
-  }
   for (let f = 0; f < 3; f++) {
     const n = 88, r = [20, 32, 40][f];
     const g = Array.from({ length: n }, (_, y) => Array.from({ length: n }, (_, x) => {

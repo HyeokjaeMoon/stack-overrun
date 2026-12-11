@@ -42,6 +42,9 @@ export default {
 
     /* 피해 숫자: 막 뜬 숫자 가까이에 또 뜨면 하나로 합친다(몰려 있을 때 숫자가 서로 겹쳐 안 읽히지 않게) */
     const addNum = (x, y, v) => {
+      // 로봇 위에는 숫자를 겹쳐 놓지 않고 머리 위 한 자리로 올린다(합치기보다 먼저 옮겨야 겹쳐 쌓이지 않는다)
+      const p = ctx.player;
+      if (p && Math.abs(x - p.x) < 28 && y > p.y - 42 && y < p.y + 22) { x = p.x; y = p.y - 38; }
       const near = nums.find((n) => n.age < 14 && Math.abs(n.x - x) < 30 && Math.abs(n.y - y) < 18);
       if (near) { near.v += v; near.text = String(near.v); return; }
       if (nums.length < MAX_NUMS) nums.push({ x, y, v, text: String(v), age: 0 });

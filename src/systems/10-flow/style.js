@@ -119,7 +119,7 @@ export const CSS = `
 #flow .bug.nope b { color: #7d8794; }
 #flow .tut { position: absolute; left: 50%; top: 96px; transform: translateX(-50%); max-width: 2600px; padding: 20px 48px; background: rgba(5, 12, 9, .9); border: 4px solid #62e08a; font: 700 54px/72px MonaS12, sans-serif; text-align: center; pointer-events: none; display: none; white-space: pre-line; }
 #flow .tut.on { display: block; }
-#flow .tut.hint { top: 340px; font-size: 48px; line-height: 66px; border-color: #e8c04a; width: max-content; }
+#flow .tut.hint { top: auto; bottom: 24px; font-size: 48px; line-height: 66px; border-color: #e8c04a; width: max-content; }
 #flow .tut.hint small { color: #dde5ee; }
 #flow .tut.hint.low { top: auto; bottom: 24px; }
 #flow .tut.sim { font-size: 42px; line-height: 54px; top: 72px; padding: 8px 40px; }

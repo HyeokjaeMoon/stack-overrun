@@ -163,9 +163,8 @@ export function createDemo(root) {
     for (const e of world.list) {
       const f = Math.floor((tick + e.phase) / 6) % 2;
       const tint = e.flash > 0 ? '#ffffff' : null;
-      if (e.elite) blit(`elite-aura-${Math.floor(tick / 12) % 2}`, e.x, e.y);
       blit(`${e.kind}-${e.dir}-${f}${e.elite ? '-e0' : ''}`, e.x, e.y, { tint });
-      if (e.elite) blit('crown', e.x, e.y - 22);
+      if (e.elite) blit('crown', e.x, e.y - 26);
     }
     const [face, flip] = FACE[p.dir];
     const hurt = tick - p.hitAt < 12;
